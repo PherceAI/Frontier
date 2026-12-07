@@ -1,0 +1,39 @@
+import {cache} from 'react';
+import {cookies} from 'next/headers';
+import {redirect} from 'next/navigation';
+import {getDb} from '../db/index.ts';
+import type {Perfil} from '../db/schema.ts';
+import {DURACION_MS, usuarioDeSesion, type Usuario} from '../../nucleo/personal.ts';
+import {empresaDe, type Ctx} from '../../nucleo/ctx.ts';
+import {firmarToken, leerToken} from './sesion.ts';
+
+const COOKIE = 'torre_sesion';
+export const INICIO_DE: Record<Perfil, string> = {dueno: '/torre', gerencia: '/panel', empleado: '/turno'};
+
+export async function iniciarSesion(u: Usuario) {
+  (await cookies()).set(COOKIE, firmarToken(u, new Date()), {
+    httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: DURACION_MS[u.perfil] / 1000,
+  });
+}
+
+export async function cerrarSesion() {
+  (await cookies()).delete(COOKIE);
+}
+
+/** Una sola lectura por petición, aunque la pidan el marco y la página. */
+export const usuarioActual = cache(async (): Promise<Usuario | null> =>
+  usuarioDeSesion(await getDb(), leerToken((await cookies()).get(COOKIE)?.value), new Date()));
+
+/** El contexto de quien está conectado. Si no hay sesión o el perfil no corresponde, lo lleva a donde sí. */
+export async function requerir(...perfiles: Perfil[]): Promise<Ctx> {
+  const u = await usuarioActual();
+  if (!u) redirect('/entrar');
+  if (!perfiles.includes(u.perfil)) redirect(INICIO_DE[u.perfil]);
+  return {db: await getDb(), empresaId: u.empresaId, actor: {id: u.id, nombre: u.nombre, perfil: u.perfil}, ahora: new Date()};
+}
+
+export const empresaActual = cache(async () => {
+  const u = await usuarioActual();
+  if (!u) redirect('/entrar');
+  return empresaDe({db: await getDb(), empresaId: u.empresaId, actor: u, ahora: new Date()});
+});

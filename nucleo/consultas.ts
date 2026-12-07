@@ -1,0 +1,187 @@
+import {and, asc, desc, eq, gt, inArray, isNull, ne, notInArray, or, sql} from 'drizzle-orm';
+import {alias} from 'drizzle-orm/pg-core';
+import {
+  areas, bitacora, bloqueos, categoriasItem, evidencias, excepciones, operaciones, operacionVersiones, pagos, recursos, reglas, reservas,
+  tareas, turnos, usuarioAreas, usuarios, type EstadoOperacion,
+} from '../lib/db/schema.ts';
+import {empresaDe, idActor, operacionDe, type Ctx} from './ctx.ts';
+import {nivelOperacion, nivelTarea, NIVELES, type Nivel} from './semaforo.ts';
+
+// Lecturas para las pantallas. Nada de aquí escribe.
+
+const TERMINADAS = ['verificada', 'cancelada'] as const;
+const VIVAS: EstadoOperacion[] = ['tentativa', 'confirmada', 'en_ejecucion', 'por_liquidar'];
+const gravedad = (n: Nivel) => NIVELES.indexOf(n);
+const tentativaVigente = (ctx: Ctx) => or(ne(operaciones.estado, 'tentativa'), gt(operaciones.expiraEn, ctx.ahora));
+
+export interface Franja {
+  id: string;
+  numero: number;
+  titulo: string;
+  cliente: string;
+  estado: EstadoOperacion;
+  inicio: Date;
+  fin: Date;
+  cantidad: number;
+  expiraEn: Date | null;
+  recursos: string[];
+  nivel: Nivel;
+  /** Lo más grave, en una frase: «Bodega: faltan 30 vasos». */
+  motivo: string | null;
+  areas: {nombre: string; hechas: number; total: number; nivel: Nivel}[];
+}
+
+/** Una franja por operación viva: las que vienen y las pasadas que aún tienen tareas abiertas. */
+export async function franjas(ctx: Ctx): Promise<Franja[]> {
+  const {politicas} = await empresaDe(ctx);
+  const ops = await ctx.db.select().from(operaciones).where(and(
+    eq(operaciones.empresaId, ctx.empresaId), inArray(operaciones.estado, VIVAS), tentativaVigente(ctx),
+    or(gt(operaciones.fin, ctx.ahora), inArray(operaciones.id, ctx.db.select({id: tareas.operacionId}).from(tareas)
+      .where(and(eq(tareas.empresaId, ctx.empresaId), notInArray(tareas.estado, [...TERMINADAS]))))),
+  )).orderBy(asc(operaciones.inicio));
+  if (!ops.length) return [];
+  const ids = ops.map((o) => o.id);
+  const [suyas, ocupan] = await Promise.all([
+    ctx.db.select({t: tareas, area: areas.nombre, orden: areas.orden, motivo: bloqueos.motivo}).from(tareas)
+      .innerJoin(areas, eq(areas.id, tareas.areaId))
+      .leftJoin(bloqueos, and(eq(bloqueos.tareaId, tareas.id), isNull(bloqueos.resueltoEn)))
+      .where(and(inArray(tareas.operacionId, ids), ne(tareas.estado, 'cancelada'))).orderBy(asc(areas.orden), asc(tareas.venceEn)),
+    ctx.db.select({operacionId: reservas.operacionId, nombre: recursos.nombre}).from(reservas)
+      .innerJoin(recursos, eq(recursos.id, reservas.recursoId)).where(inArray(reservas.operacionId, ids)).orderBy(asc(recursos.orden)),
+  ]);
+  return ops.map((o) => {
+    const deEsta = suyas.filter((x) => x.t.operacionId === o.id)
+      .map((x) => ({...x, nivel: nivelTarea(x.t, o.inicio, ctx.ahora, politicas.zonaCriticaHoras)}));
+    const porArea = new Map<string, Franja['areas'][number]>();
+    for (const x of deEsta) {
+      const a = porArea.get(x.area) ?? {nombre: x.area, hechas: 0, total: 0, nivel: 'verde' as Nivel};
+      a.total += 1;
+      if (x.t.estado === 'verificada') a.hechas += 1;
+      a.nivel = nivelOperacion([a.nivel, x.nivel]);
+      porArea.set(x.area, a);
+    }
+    const peor = [...deEsta].sort((a, b) => gravedad(b.nivel) - gravedad(a.nivel))[0];
+    const motivo = !peor || peor.nivel === 'verde' ? null
+      : `${peor.area}: ${peor.motivo ? peor.motivo.toLowerCase() : ctx.ahora > peor.t.venceEn ? `sin confirmar «${peor.t.titulo}»` : `pendiente «${peor.t.titulo}»`}`;
+    return {
+      id: o.id, numero: o.numero, titulo: o.titulo, cliente: o.cliente, estado: o.estado, inicio: o.inicio, fin: o.fin, cantidad: o.cantidad,
+      expiraEn: o.expiraEn, recursos: ocupan.filter((r) => r.operacionId === o.id).map((r) => r.nombre),
+      nivel: nivelOperacion(deEsta.map((x) => x.nivel)), motivo, areas: [...porArea.values()],
+    };
+  });
+}
+
+const reporta = alias(usuarios, 'reporta');
+
+/** Lo que está trabado, primero lo que ocurre antes. */
+export function necesitanAyuda(ctx: Ctx) {
+  return ctx.db.select({
+    tareaId: tareas.id, titulo: tareas.titulo, motivo: bloqueos.motivo, reportadoEn: bloqueos.reportadoEn, por: reporta.nombre,
+    contada: tareas.cantidadContada, requerida: tareas.cantidadRequerida, area: areas.nombre,
+    operacionId: operaciones.id, operacion: operaciones.titulo, inicio: operaciones.inicio,
+  }).from(bloqueos)
+    .innerJoin(tareas, eq(tareas.id, bloqueos.tareaId)).innerJoin(areas, eq(areas.id, tareas.areaId))
+    .innerJoin(operaciones, eq(operaciones.id, tareas.operacionId)).innerJoin(reporta, eq(reporta.id, bloqueos.reportadoPor))
+    .where(and(eq(bloqueos.empresaId, ctx.empresaId), isNull(bloqueos.resueltoEn), eq(tareas.estado, 'bloqueada')))
+    .orderBy(asc(operaciones.inicio), asc(bloqueos.reportadoEn));
+}
+
+/** Áreas con trabajo activo y nadie que haya marcado turno. */
+export function areasSinTurno(ctx: Ctx) {
+  return ctx.db.select({nombre: areas.nombre, pendientes: sql<number>`count(*)::int`}).from(tareas).innerJoin(areas, eq(areas.id, tareas.areaId))
+    .where(and(
+      eq(tareas.empresaId, ctx.empresaId), notInArray(tareas.estado, [...TERMINADAS]), sql`${tareas.activaEn} <= ${ctx.ahora.toISOString()}::timestamptz`,
+      sql`not exists (select 1 from ${usuarioAreas} ua join ${turnos} tu on tu.usuario_id = ua.usuario_id and tu.fin is null where ua.area_id = ${areas.id})`,
+    )).groupBy(areas.id).orderBy(asc(areas.orden));
+}
+
+const pide = alias(usuarios, 'pide');
+
+export function excepcionesPendientes(ctx: Ctx) {
+  return ctx.db.select({
+    id: excepciones.id, motivo: excepciones.motivo, en: excepciones.solicitadaEn, por: pide.nombre,
+    operacionId: operaciones.id, titulo: operaciones.titulo, cliente: operaciones.cliente, inicio: operaciones.inicio, totalCentavos: operaciones.totalCentavos,
+  }).from(excepciones).innerJoin(operaciones, eq(operaciones.id, excepciones.operacionId)).innerJoin(pide, eq(pide.id, excepciones.solicitadaPor))
+    .where(and(eq(excepciones.empresaId, ctx.empresaId), eq(excepciones.estado, 'pendiente'))).orderBy(asc(operaciones.inicio));
+}
+
+/** Lo que falta cobrar de operaciones confirmadas. */
+export async function porCobrar(ctx: Ctx) {
+  const filas = await ctx.db.select({
+    id: operaciones.id, titulo: operaciones.titulo, cliente: operaciones.cliente, fin: operaciones.fin, via: operaciones.confirmadaVia,
+    saldoCentavos: sql<number>`${operaciones.totalCentavos} - coalesce(sum(${pagos.montoCentavos}), 0)::int`,
+  }).from(operaciones).leftJoin(pagos, eq(pagos.operacionId, operaciones.id))
+    .where(and(eq(operaciones.empresaId, ctx.empresaId), inArray(operaciones.estado, ['confirmada', 'en_ejecucion', 'por_liquidar'])))
+    .groupBy(operaciones.id).orderBy(asc(operaciones.fin));
+  return filas.filter((f) => f.saldoCentavos > 0);
+}
+
+const cierra = alias(usuarios, 'cierra');
+
+export async function expediente(ctx: Ctx, id: string) {
+  const op = await operacionDe(ctx, id);
+  const {politicas} = await empresaDe(ctx);
+  const [[version], suyos, cobros, pedidos, suyas, fotos, historial] = await Promise.all([
+    ctx.db.select().from(operacionVersiones).where(and(eq(operacionVersiones.operacionId, id), eq(operacionVersiones.version, op.versionActual))),
+    ctx.db.select({nombre: recursos.nombre}).from(reservas).innerJoin(recursos, eq(recursos.id, reservas.recursoId)).where(eq(reservas.operacionId, id)).orderBy(asc(recursos.orden)),
+    ctx.db.select().from(pagos).where(eq(pagos.operacionId, id)).orderBy(asc(pagos.registradoEn)),
+    ctx.db.select().from(excepciones).where(eq(excepciones.operacionId, id)).orderBy(desc(excepciones.solicitadaEn)),
+    ctx.db.select({t: tareas, area: areas.nombre, cerro: cierra.nombre, bloqueo: bloqueos.motivo}).from(tareas).innerJoin(areas, eq(areas.id, tareas.areaId))
+      .leftJoin(cierra, eq(cierra.id, tareas.cerradaPor)).leftJoin(bloqueos, and(eq(bloqueos.tareaId, tareas.id), isNull(bloqueos.resueltoEn)))
+      .where(eq(tareas.operacionId, id)).orderBy(asc(areas.orden), asc(tareas.activaEn), asc(tareas.titulo)),
+    ctx.db.select({id: evidencias.id, tareaId: evidencias.tareaId}).from(evidencias).innerJoin(tareas, eq(tareas.id, evidencias.tareaId)).where(eq(tareas.operacionId, id)),
+    ctx.db.select().from(bitacora).where(and(eq(bitacora.empresaId, ctx.empresaId), eq(bitacora.operacionId, id))).orderBy(desc(bitacora.id)),
+  ]);
+  return {
+    op, datos: version.datos, recursos: suyos.map((r) => r.nombre), pagos: cobros, pagadoCentavos: cobros.reduce((s, p) => s + p.montoCentavos, 0),
+    excepcion: pedidos[0] ?? null, historial, politicas,
+    tareas: suyas.map((x) => ({
+      ...x.t, area: x.area, cerro: x.cerro, bloqueo: x.bloqueo, fotos: fotos.filter((f) => f.tareaId === x.t.id).map((f) => f.id),
+      nivel: nivelTarea(x.t, op.inicio, ctx.ahora, politicas.zonaCriticaHoras),
+    })),
+  };
+}
+
+const toma = alias(usuarios, 'toma');
+
+/** Mi Turno Hoy: solo las tareas de las áreas que cubre la persona. Así el relevo hereda sin que nadie reasigne. */
+export async function miTurno(ctx: Ctx) {
+  const yo = idActor(ctx);
+  const misAreas = await ctx.db.select({id: areas.id, nombre: areas.nombre}).from(usuarioAreas).innerJoin(areas, eq(areas.id, usuarioAreas.areaId))
+    .where(eq(usuarioAreas.usuarioId, yo)).orderBy(asc(areas.orden));
+  const [abierto] = await ctx.db.select().from(turnos).where(and(eq(turnos.usuarioId, yo), isNull(turnos.fin)));
+  const filas = misAreas.length ? await ctx.db.select({
+    t: tareas, area: areas.nombre, operacion: operaciones.titulo, inicio: operaciones.inicio, tomo: toma.nombre, bloqueo: bloqueos.motivo,
+  }).from(tareas).innerJoin(areas, eq(areas.id, tareas.areaId)).innerJoin(operaciones, eq(operaciones.id, tareas.operacionId))
+    .leftJoin(toma, eq(toma.id, tareas.tomadaPor)).leftJoin(bloqueos, and(eq(bloqueos.tareaId, tareas.id), isNull(bloqueos.resueltoEn)))
+    .where(and(eq(tareas.empresaId, ctx.empresaId), inArray(tareas.areaId, misAreas.map((a) => a.id)), notInArray(tareas.estado, [...TERMINADAS])))
+    .orderBy(asc(tareas.venceEn), desc(tareas.critica), asc(tareas.titulo)) : [];
+  // Lo que espera respuesta de Gerencia va al final: la persona ya hizo su parte.
+  const activas = filas.filter((f) => f.t.activaEn <= ctx.ahora).sort((a, b) => Number(a.t.estado === 'bloqueada') - Number(b.t.estado === 'bloqueada'));
+  return {areas: misAreas, enTurno: Boolean(abierto), activas, proximas: filas.filter((f) => f.t.activaEn > ctx.ahora)};
+}
+
+export async function equipo(ctx: Ctx) {
+  const [gente, cubren, dentro] = await Promise.all([
+    ctx.db.select().from(usuarios).where(and(eq(usuarios.empresaId, ctx.empresaId), eq(usuarios.perfil, 'empleado'))).orderBy(desc(usuarios.activo), asc(usuarios.nombre)),
+    ctx.db.select({usuarioId: usuarioAreas.usuarioId, nombre: areas.nombre}).from(usuarioAreas).innerJoin(areas, eq(areas.id, usuarioAreas.areaId))
+      .where(eq(usuarioAreas.empresaId, ctx.empresaId)).orderBy(asc(areas.orden)),
+    ctx.db.select({usuarioId: turnos.usuarioId}).from(turnos).where(and(eq(turnos.empresaId, ctx.empresaId), isNull(turnos.fin))),
+  ]);
+  return gente.map((u) => ({
+    id: u.id, nombre: u.nombre, usuario: u.usuario ?? '', activo: u.activo,
+    areas: cubren.filter((c) => c.usuarioId === u.id).map((c) => c.nombre), enTurno: dentro.some((d) => d.usuarioId === u.id),
+  }));
+}
+
+/** La configuración que necesitan los formularios. */
+export async function catalogo(ctx: Ctx) {
+  const de = <T extends {empresaId: any}>(t: T) => eq(t.empresaId, ctx.empresaId);
+  const [lasAreas, losRecursos, categorias, lasReglas] = await Promise.all([
+    ctx.db.select().from(areas).where(and(de(areas), eq(areas.activa, true))).orderBy(asc(areas.orden)),
+    ctx.db.select().from(recursos).where(and(de(recursos), eq(recursos.activo, true))).orderBy(asc(recursos.orden)),
+    ctx.db.select().from(categoriasItem).where(de(categoriasItem)).orderBy(asc(categoriasItem.orden)),
+    ctx.db.select().from(reglas).where(and(de(reglas), eq(reglas.activa, true))).orderBy(asc(reglas.orden)),
+  ]);
+  return {areas: lasAreas, recursos: losRecursos, categorias, reglas: lasReglas};
+}

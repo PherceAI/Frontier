@@ -1,0 +1,58 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {eq} from 'drizzle-orm';
+import {abrirPglite} from '../lib/db/index.ts';
+import {DEMO, sembrarDemo} from '../lib/db/demo.ts';
+import {usuarios} from '../lib/db/schema.ts';
+import type {Ctx} from '../nucleo/ctx.ts';
+import {areasSinTurno, equipo, excepcionesPendientes, expediente, franjas, miTurno, necesitanAyuda, porCobrar} from '../nucleo/consultas.ts';
+import {entrarConClave, entrarConPin} from '../nucleo/personal.ts';
+import {en, evento, FIN, HOY, masHoras, montar} from './ayuda.mts';
+import {pedirExcepcion, resolverExcepcion} from '../nucleo/confirmacion.ts';
+import {reservar} from '../nucleo/reservas.ts';
+
+test('el hotel demo llena las tres vistas con datos coherentes', async () => {
+  const db = await abrirPglite();
+  await sembrarDemo(db, HOY);
+  await sembrarDemo(db, HOY);
+  const d = await entrarConClave(db, DEMO.dueno, DEMO.clave, HOY);
+  const p = await entrarConPin(db, {codigo: DEMO.empresa, usuario: 'pepe', pin: DEMO.pin}, HOY);
+  const ctx = (u: typeof usuarios.$inferSelect): Ctx => ({db, empresaId: u.empresaId, actor: u, ahora: HOY});
+
+  const f = await franjas(ctx(d));
+  assert.deepEqual(f.map((x) => [x.titulo, x.nivel]), [
+    ['Taller de seguridad industrial', 'amarillo'], ['Congreso Andino de Turismo', 'naranja'], ['Sesión solemne', 'verde'], ['Boda Paredes León', 'verde'],
+  ]);
+  assert.equal(f[1].motivo, 'Bodega: faltan 30 vasos');
+  assert.deepEqual(f[1].areas.find((a) => a.nombre === 'Bodega'), {nombre: 'Bodega', hechas: 3, total: 4, nivel: 'naranja'});
+  const ayuda = await necesitanAyuda(ctx(d));
+  assert.deepEqual(ayuda.map((a) => [a.motivo, a.por, a.contada, a.requerida]), [['Faltan 30 vasos', 'Pepe Ruiz', 120, 150]]);
+  assert.deepEqual((await areasSinTurno(ctx(d))).map((a) => a.nombre), ['Recepción', 'Audio y mantenimiento', 'Montaje']);
+  assert.deepEqual((await excepcionesPendientes(ctx(d))).map((e) => e.cliente), ['Municipio']);
+  assert.equal((await porCobrar(ctx(d))).reduce((s, x) => s + x.saldoCentavos, 0), 120_000 + 310_000);
+  assert.equal((await equipo(ctx(d))).filter((e) => e.enTurno).length, 2);
+
+  const t = await miTurno(ctx(p));
+  assert.equal(t.enTurno, true);
+  assert.deepEqual(t.activas.map((x) => x.t.titulo), ['Contar vasos'], 'solo ve Bodega');
+  assert.ok(t.proximas.every((x) => x.area === 'Bodega'));
+
+  const e = await expediente(ctx(d), f[1].id);
+  assert.equal(e.pagadoCentavos, 120_000);
+  assert.ok(e.historial.length >= 7);
+  const otra = await montar();
+  await assert.rejects(expediente({...otra.gerencia, db}, f[1].id), /no existe/);
+});
+
+test('un evento pasado sigue visible mientras tenga algo abierto, y lo no confirmado desaparece al vencer', async () => {
+  const m = await montar();
+  const {id} = await reservar(m.gerencia, evento([m.salones[0].id]));
+  await reservar(m.gerencia, evento([m.salones[1].id], {titulo: 'Sin confirmar', cantidad: 50}));
+  const ex = await pedirExcepcion(m.gerencia, id, 'Paga después');
+  assert.equal((await franjas(m.dueno)).length, 2);
+  await resolverExcepcion(m.dueno, ex.id, true, null);
+  const despues = en(m.dueno, masHoras(FIN, 100));
+  const [unica, ...resto] = await franjas(despues);
+  assert.deepEqual([unica.titulo, unica.nivel, resto.length], ['Congreso Andino', 'rojo', 0]);
+  assert.deepEqual((await porCobrar(despues)).map((x) => x.saldoCentavos), [120_000]);
+});
