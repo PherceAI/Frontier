@@ -1,0 +1,10 @@
+node_modules
+.next
+data-local
+.env*
+!.env.example
+*.tsbuildinfo
+next-env.d.ts
+.claude/settings.local.json
+.impeccable/review
+.superpowers/

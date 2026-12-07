@@ -1,0 +1,55 @@
+# Entregable 5. Plan por fases
+
+Primero lo que no puede fallar, después lo proactivo y al final la IA. Cada fase deja algo que se puede usar.
+
+## Fase 1. El núcleo confiable
+
+Calendario, confirmación, tareas automáticas, PIN, Mi Turno Hoy y semáforo. Corre en local con datos de demostración.
+
+**Se acepta cuando:**
+- 20 reservas simultáneas del mismo salón dejan exactamente una.
+- Un evento de 150 personas con micrófono crea solo las tareas de Bodega, Audio, Cocina y Montaje, con sus horas.
+- Una excepción aprobada confirma el evento y crea la facturación y el cobro.
+- Bodega cuenta 120 de 150 y Gerencia ve «faltan 30» sin que nadie llame.
+- Una entrega de ferretería funciona cambiando solo configuración.
+
+## Fase 2. Proactividad y prueba real
+
+Versiones con diff y reconfirmación, vigilante, push, escalamiento, estado del vigilante y despliegue en Coolify con respaldos diarios.
+
+**Se acepta cuando:**
+- Cambiar de 120 a 150 personas pide reconfirmar a Bodega y no molesta a Audio.
+- Reiniciar el servidor no pierde ni duplica avisos.
+- El push llega a un Android y a un iPhone reales con la app instalada.
+- Un respaldo se restaura en una base vacía.
+
+**Es la primera versión para un hotel real.** Sugerencia: dos semanas con 3 a 5 eventos, en paralelo a WhatsApp.
+
+## Fase 3. IA
+
+Lectura de PDF, Word, imagen y texto; mensajes de copiloto; resúmenes de cambios.
+
+**Se acepta cuando** pasan las pruebas del [entregable 4](04-prompts.md) y, con la clave de IA apagada, todo lo demás sigue funcionando.
+
+## Fase 4. Cierre y autonomía
+
+Cierre del evento con novedades, cobro del saldo, post-mortem (áreas con más bloqueos, fallos repetidos), editor de reglas, RLS y cola sin señal.
+
+**Se acepta cuando** un evento recorre todo el ciclo hasta cobrarse y Gerencia crea una regla nueva sin ayuda técnica.
+
+## Riesgos
+
+| Riesgo | Cómo se reduce |
+|---|---|
+| El personal no lo adopta | Entrada con PIN, un toque por tarea y avisos que ayudan. Se mide en el piloto: % de tareas cerradas desde el teléfono |
+| Demasiados avisos | Uno por hito, horas de silencio y solo al área afectada |
+| iPhone sin push | La lista dentro de la app es la fuente principal |
+| Reglas mal configuradas | Vista previa de las tareas antes de reservar |
+| Datos de clientes en la IA | Clave con facturación y revisión de términos antes de usar documentos reales |
+
+## Lo que falta decidir antes del piloto
+
+1. Nombre comercial y dominio.
+2. Hotel piloto: salones, capacidades, áreas y quién cubre cada una.
+3. Si Gerencia puede aprobar excepciones hasta cierto monto.
+4. Tiempos reales de montaje y desmontaje por salón.

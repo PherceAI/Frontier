@@ -1,0 +1,143 @@
+import {and, asc, eq, gt, inArray, lt, lte, ne, or, sql} from 'drizzle-orm';
+import {excepciones, operaciones, operacionVersiones, recursos, reservas, tareas, type DatosVersion} from '../lib/db/schema.ts';
+import {registrar} from './bitacora.ts';
+import {empresaDe, enTransaccion, ErrorNucleo, exigirPerfil, idActor, operacionDe, type Ctx, type Operacion} from './ctx.ts';
+
+export interface NuevaOperacion {
+  titulo: string;
+  cliente: string;
+  contacto: string | null;
+  inicio: Date;
+  fin: Date;
+  cantidad: number;
+  totalCentavos: number;
+  recursoIds: string[];
+  montaje: string | null;
+  notas: string | null;
+  items: DatosVersion['items'];
+}
+
+const MIN = 60_000;
+const HORA = 60 * MIN;
+
+/** Lo que ocupa el calendario entre dos horas. Las tentativas vencidas ya no cuentan. */
+export function ocupacion(ctx: Ctx, desde: Date, hasta: Date, excepto?: string) {
+  return ctx.db
+    .select({
+      operacionId: operaciones.id, titulo: operaciones.titulo, estado: operaciones.estado, inicio: operaciones.inicio, fin: operaciones.fin,
+      recursoId: recursos.id, recurso: recursos.nombre, desde: reservas.desde, hasta: reservas.hasta,
+    })
+    .from(reservas)
+    .innerJoin(operaciones, eq(operaciones.id, reservas.operacionId))
+    .innerJoin(recursos, eq(recursos.id, reservas.recursoId))
+    .where(and(
+      eq(reservas.empresaId, ctx.empresaId), eq(reservas.activa, true), lt(reservas.desde, hasta), gt(reservas.hasta, desde),
+      or(ne(operaciones.estado, 'tentativa'), gt(operaciones.expiraEn, ctx.ahora)),
+      excepto ? ne(operaciones.id, excepto) : undefined,
+    ))
+    .orderBy(asc(reservas.desde));
+}
+
+async function exigirLibre(tx: Ctx, recursoIds: string[], desde: Date, hasta: Date, excepto?: string) {
+  const choque = (await ocupacion(tx, desde, hasta, excepto)).find((o) => recursoIds.includes(o.recursoId));
+  if (choque) throw new ErrorNucleo(`${choque.recurso} ya está ocupado a esa hora por «${choque.titulo}», contando preparación y retiro.`);
+}
+
+/** Suelta los recursos de las tentativas que nadie confirmó a tiempo. */
+export async function liberarVencidas(tx: Ctx) {
+  const vencidas = await tx.db.update(operaciones).set({estado: 'expirada'})
+    .where(and(eq(operaciones.empresaId, tx.empresaId), eq(operaciones.estado, 'tentativa'), lte(operaciones.expiraEn, tx.ahora)))
+    .returning({id: operaciones.id});
+  if (!vencidas.length) return;
+  await tx.db.update(reservas).set({activa: false}).where(inArray(reservas.operacionId, vencidas.map((v) => v.id)));
+  const sistema: Ctx = {...tx, actor: {id: null, nombre: 'Sistema', perfil: 'gerencia'}};
+  for (const v of vencidas) await registrar(sistema, {accion: 'reserva_expirada', operacionId: v.id});
+}
+
+const vencimiento = (ahora: Date, horas: number, inicio: Date) => new Date(Math.min(ahora.getTime() + horas * HORA, inicio.getTime()));
+
+/** Una tentativa vencida puede volver si el recurso sigue libre. */
+export async function reabrir(tx: Ctx, op: Operacion): Promise<Operacion> {
+  if (op.estado !== 'expirada') return op;
+  if (op.inicio <= tx.ahora) throw new ErrorNucleo('La reserva venció y la fecha ya pasó.');
+  const suyas = await tx.db.select().from(reservas).where(eq(reservas.operacionId, op.id));
+  await exigirLibre(tx, suyas.map((r) => r.recursoId), suyas[0].desde, suyas[0].hasta, op.id);
+  const {politicas} = await empresaDe(tx);
+  await tx.db.update(reservas).set({activa: true}).where(eq(reservas.operacionId, op.id));
+  const [abierta] = await tx.db.update(operaciones)
+    .set({estado: 'tentativa', expiraEn: vencimiento(tx.ahora, politicas.tentativaHoras, op.inicio)})
+    .where(eq(operaciones.id, op.id)).returning();
+  await registrar(tx, {accion: 'reserva_reabierta', operacionId: op.id});
+  return abierta;
+}
+
+/** Reserva tentativa: ocupa el calendario por un tiempo y guarda la versión 1 del expediente. */
+export async function reservar(ctx: Ctx, n: NuevaOperacion): Promise<{id: string; numero: number}> {
+  exigirPerfil(ctx, 'gerencia', 'dueno');
+  const recursoIds = [...new Set(n.recursoIds)];
+  if (!n.titulo.trim() || !n.cliente.trim()) throw new ErrorNucleo('Escribe el nombre y el cliente.');
+  if (!recursoIds.length) throw new ErrorNucleo('Elige al menos un espacio o recurso.');
+  if (!Number.isInteger(n.cantidad) || n.cantidad < 1) throw new ErrorNucleo('La cantidad debe ser un número mayor a cero.');
+  if (n.inicio <= ctx.ahora) throw new ErrorNucleo('Esa fecha ya pasó.');
+  if (n.fin <= n.inicio) throw new ErrorNucleo('Tiene que terminar después de empezar.');
+
+  try {
+    return await enTransaccion(ctx, async (tx) => {
+      await liberarVencidas(tx);
+      const {politicas} = await empresaDe(tx);
+      const elegidos = await tx.db.select().from(recursos)
+        .where(and(eq(recursos.empresaId, tx.empresaId), eq(recursos.activo, true), inArray(recursos.id, recursoIds))).orderBy(recursos.orden);
+      if (elegidos.length !== recursoIds.length) throw new ErrorNucleo('Uno de los espacios elegidos no existe.');
+      const cupo = elegidos.reduce((s, r) => s + (r.capacidad ?? Infinity), 0);
+      if (n.cantidad > cupo) throw new ErrorNucleo(`${elegidos.map((r) => r.nombre).join(' y ')} admite hasta ${cupo}.`);
+
+      const desde = new Date(n.inicio.getTime() - politicas.preparacionMin * MIN);
+      const hasta = new Date(n.fin.getTime() + politicas.retiroMin * MIN);
+      await exigirLibre(tx, recursoIds, desde, hasta);
+
+      const [{siguiente}] = await tx.db.select({siguiente: sql<number>`coalesce(max(${operaciones.numero}), 0)::int + 1`})
+        .from(operaciones).where(eq(operaciones.empresaId, tx.empresaId));
+      const creadoPor = idActor(tx);
+      const {titulo, cliente, contacto, inicio, fin, cantidad, totalCentavos, montaje, notas, items} = n;
+      const [op] = await tx.db.insert(operaciones).values({
+        empresaId: tx.empresaId, numero: siguiente, titulo, cliente, contacto, inicio, fin, cantidad, totalCentavos,
+        estado: 'tentativa', expiraEn: vencimiento(tx.ahora, politicas.tentativaHoras, inicio), creadoPor, creadoEn: tx.ahora,
+      }).returning();
+      await tx.db.insert(reservas).values(recursoIds.map((recursoId) => ({empresaId: tx.empresaId, operacionId: op.id, recursoId, desde, hasta})));
+      await tx.db.insert(operacionVersiones).values({
+        empresaId: tx.empresaId, operacionId: op.id, version: 1, creadoPor, creadoEn: tx.ahora,
+        datos: {
+          titulo, cliente, contacto, cantidad, totalCentavos, montaje, notas, items,
+          inicio: inicio.toISOString(), fin: fin.toISOString(), recursos: elegidos.map((r) => r.nombre),
+        },
+      });
+      await registrar(tx, {accion: 'reserva_creada', operacionId: op.id, detalle: {titulo, cantidad, recursos: elegidos.map((r) => r.nombre), expiraEn: op.expiraEn}});
+      return {id: op.id, numero: op.numero};
+    });
+  } catch (e) {
+    // Última barrera: si algo se coló entre la revisión y el guardado, la base lo rechaza (23P01).
+    const codigo = (e as {code?: string}).code ?? (e as {cause?: {code?: string}}).cause?.code;
+    if (codigo === '23P01') throw new ErrorNucleo('Alguien acaba de reservar ese espacio a la misma hora.');
+    throw e;
+  }
+}
+
+export async function cancelar(ctx: Ctx, id: string, motivo: string): Promise<void> {
+  exigirPerfil(ctx, 'gerencia', 'dueno');
+  await enTransaccion(ctx, async (tx) => {
+    const op = await operacionDe(tx, id);
+    if (!motivo.trim()) throw new ErrorNucleo('Escribe el motivo de la cancelación.');
+    if (op.estado === 'cancelada' || op.estado === 'cerrada') throw new ErrorNucleo('Este expediente ya está cerrado.');
+    await tx.db.update(operaciones).set({estado: 'cancelada'}).where(eq(operaciones.id, id));
+    await tx.db.update(reservas).set({activa: false}).where(eq(reservas.operacionId, id));
+    await tx.db.update(tareas).set({estado: 'cancelada'}).where(and(eq(tareas.operacionId, id), ne(tareas.estado, 'verificada')));
+    await descartarExcepcion(tx, id, 'El expediente se canceló');
+    await registrar(tx, {accion: 'operacion_cancelada', operacionId: id, detalle: {motivo: motivo.trim()}});
+  });
+}
+
+/** Cierra la solicitud que quedó sin sentido, para que no siga en la bandeja del dueño. */
+export async function descartarExcepcion(tx: Ctx, operacionId: string, nota: string) {
+  await tx.db.update(excepciones).set({estado: 'rechazada', resueltaEn: tx.ahora, nota})
+    .where(and(eq(excepciones.operacionId, operacionId), eq(excepciones.estado, 'pendiente')));
+}

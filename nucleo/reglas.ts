@@ -1,0 +1,130 @@
+import {z} from 'zod';
+
+// Configuración de cada empresa y motor de derivados. Todo es puro: sin base de datos, sin IA y sin reloj propio.
+
+export const Vocabulario = z.object({
+  operacion: z.string(),
+  operaciones: z.string(),
+  recurso: z.string(),
+  recursos: z.string(),
+  cantidad: z.string(),
+  montaje: z.string(),
+});
+export type Vocabulario = z.infer<typeof Vocabulario>;
+
+export const Politicas = z.object({
+  anticipoPct: z.number().int().min(0).max(100),
+  tentativaHoras: z.number().int().positive(),
+  preparacionMin: z.number().int().min(0),
+  retiroMin: z.number().int().min(0),
+  zonaCriticaHoras: z.number().int().positive(),
+  aprobadores: z.array(z.enum(['dueno', 'gerencia'])).min(1),
+});
+export type Politicas = z.infer<typeof Politicas>;
+
+export const Condicion = z.discriminatedUnion('tipo', [
+  z.object({tipo: z.literal('siempre')}),
+  z.object({tipo: z.literal('item'), categoria: z.string()}),
+  z.object({tipo: z.literal('cantidad'), min: z.number().int().positive()}),
+  z.object({tipo: z.literal('via'), via: z.enum(['anticipo', 'excepcion'])}),
+]);
+export type Condicion = z.infer<typeof Condicion>;
+
+export const PlantillaTarea = z
+  .object({
+    clave: z.string(),
+    area: z.string(),
+    titulo: z.string(),
+    detalle: z.string().optional(),
+    ancla: z.enum(['inicio', 'fin']),
+    /** Horas respecto del ancla: negativo es antes, positivo es después. */
+    activaH: z.number(),
+    venceH: z.number(),
+    evidencia: z.enum(['confirmacion', 'numero', 'foto']),
+    unidad: z.string().optional(),
+    /** Con evidencia «numero»: cuántas unidades por cada persona o unidad de la operación. */
+    factor: z.number().positive().optional(),
+    critica: z.boolean().default(false),
+    sensibleA: z.array(z.enum(['cantidad', 'horario', 'recursos', 'montaje', 'items'])).default([]),
+  })
+  .refine((t) => t.venceH > t.activaH, 'La tarea tiene que vencer después de activarse')
+  .refine((t) => t.evidencia !== 'numero' || (t.factor && t.unidad), 'Una tarea con número necesita factor y unidad');
+export type PlantillaTarea = z.infer<typeof PlantillaTarea>;
+
+export interface Regla {
+  clave: string;
+  nombre: string;
+  condicion: Condicion;
+  tareas: z.input<typeof PlantillaTarea>[];
+}
+
+export interface EntradaReglas {
+  titulo: string;
+  cliente: string;
+  inicio: Date;
+  fin: Date;
+  cantidad: number;
+  recursos: string[];
+  montaje: string | null;
+  items: {descripcion: string; cantidad: number; categoria: string | null}[];
+  via: 'anticipo' | 'excepcion';
+}
+
+export interface Derivado {
+  /** regla.tarea: identifica al mismo derivado entre versiones del expediente. */
+  clave: string;
+  area: string;
+  titulo: string;
+  detalle: string | null;
+  evidencia: PlantillaTarea['evidencia'];
+  cantidadRequerida: number | null;
+  unidad: string | null;
+  critica: boolean;
+  sensibleA: string[];
+  activaEn: Date;
+  venceEn: Date;
+  margenCorto: boolean;
+}
+
+const HORA = 3_600_000;
+/** Plazo mínimo para una tarea que nace con su vencimiento ya pasado. */
+const PLAZO_CORTO_H = 2;
+
+function cumple(c: Condicion, e: EntradaReglas): boolean {
+  switch (c.tipo) {
+    case 'siempre': return true;
+    case 'item': return e.items.some((i) => i.categoria === c.categoria);
+    case 'cantidad': return e.cantidad >= c.min;
+    case 'via': return e.via === c.via;
+  }
+}
+
+/** Causa → reacción: convierte una operación en sus tareas, con hora de activación y de vencimiento. */
+export function explotar(e: EntradaReglas, reglas: Regla[], ahora: Date): Derivado[] {
+  return reglas.filter((r) => cumple(r.condicion, e)).flatMap((r) => {
+    const c = r.condicion;
+    const items = (c.tipo === 'item' ? e.items.filter((i) => i.categoria === c.categoria) : e.items)
+      .map((i) => (i.cantidad > 1 ? `${i.cantidad} × ${i.descripcion}` : i.descripcion)).join(', ');
+    return r.tareas.map((cruda): Derivado => {
+      const t = PlantillaTarea.parse(cruda);
+      const requerida = t.evidencia === 'numero' ? Math.ceil(e.cantidad * t.factor!) : null;
+      const textos: Record<string, string> = {
+        operacion: e.titulo, cliente: e.cliente, cantidad: String(e.cantidad), recurso: e.recursos.join(' y '),
+        montaje: e.montaje || 'Montaje por definir', items, requerida: `${requerida} ${t.unidad}`,
+      };
+      const llenar = (s: string) => s.replace(/\{(\w+)\}/g, (todo, k) => textos[k] ?? todo);
+      const ancla = (t.ancla === 'inicio' ? e.inicio : e.fin).getTime();
+      const activa = ancla + t.activaH * HORA;
+      let vence = ancla + t.venceH * HORA;
+      if (vence <= ahora.getTime()) {
+        vence = ahora.getTime() + PLAZO_CORTO_H * HORA;
+        if (ancla > ahora.getTime()) vence = Math.min(vence, ancla);
+      }
+      return {
+        clave: `${r.clave}.${t.clave}`, area: t.area, titulo: llenar(t.titulo), detalle: t.detalle ? llenar(t.detalle) : null,
+        evidencia: t.evidencia, cantidadRequerida: requerida, unidad: t.unidad ?? null, critica: t.critica, sensibleA: t.sensibleA,
+        activaEn: new Date(Math.max(activa, ahora.getTime())), venceEn: new Date(vence), margenCorto: activa < ahora.getTime(),
+      };
+    });
+  });
+}

@@ -1,0 +1,258 @@
+DOCUMENTO MAESTRO DE PRODUCTO Y ARQUITECTURA (PRD / BLUEPRINT)
+Proyecto: Sistema Operativo Proactivo y Torre de Control Empresarial (MVP Piloto: Gestión
+de Eventos Hoteleros)
+Propósito de este documento: Proveer el contexto de negocio, la filosofía de usuario, las
+reglas operativas reales y la arquitectura conceptual para que el equipo o agente de
+ingeniería diseñe la base de datos, lógica de negocio, backend, frontend (Web + PWA) y
+flujos de Inteligencia Artificial.
+1. Visión, Problema y Filosofía del Producto
+El Problema Real (La Fuga Silenciosa)
+En empresas con múltiples áreas, turnos rotativos o sucursales (hoteles, ferreterías,
+restaurantes, comercios), el software tradicional (ERPs, CRMs, hojas de cálculo) funciona
+como una base de datos pasiva: espera a que un humano recuerde registrar y avisar. En la
+práctica, la operación diaria ocurre en chats desordenados de WhatsApp, llamadas y
+acuerdos verbales.
+Esto provoca fallos sistémicos que las empresas ni siquiera tienen en sus KPIs:
+* Cambios de último minuto perdidos en un chat que nunca llegan a cocina, bodega o
+mantenimiento.
+* Falta de responsables claros cuando el personal rota de turno ("yo pensé que se
+encargaba el turno anterior").
+* Imprevistos evitables horas antes de entregar un servicio (faltan vasos, el micrófono no
+tiene pilas, doble agendamiento de un salón).
+* Pérdidas económicas directas, reclamos de clientes y una cultura de acusaciones mutuas.
+La Solución: Una "Torre de Control" Proactiva
+Este sistema no es otro gestor de tareas pasivo. Es un sistema nervioso operativo basado
+en dos conceptos claros:
+* Trazabilidad blindada (inspirada en la lógica documental tipo Quipux): Todo compromiso,
+cambio, excepción o entrega tiene dueño, marca de tiempo y rastro verificable. Se elimina la
+amnesia institucional.
+* Visibilidad tipo "rastreo de paquete" + Auditoría Proactiva: Cualquier operación crítica
+avanza por estados claros en tiempo real, mientras un agente de IA vigila preventivamente
+los tiempos y dependencias para alertar antes de que el problema ocurra.
+Filosofía "Ganar-Ganar" (Regla de Oro de Diseño)
+* Para el Dueño y Gerencia: Tranquilidad operativa, visibilidad sin depender de estar
+físicamente presentes y control real de excepciones.
+* Para el Empleado: El sistema NO debe sentirse como un policía ni una herramienta de
+vigilancia. Debe sentirse como un copiloto/aliado que le quita carga mental, le recuerda a
+tiempo lo que necesita para quedar bien y lo respalda cuando necesita apoyo o insumos.
+Estrategia Core Agnóstico + Empaquetado Vertical
+El motor interno (Core) debe diseñarse de forma 100% agnóstica a la industria (basado en
+la ley de causa-reacción: Operación → Compromisos → Derivados → Roles → Auditoría
+Proactiva). Sin embargo, el MVP Piloto se empaquetará y validará específicamente en el
+flujo de Eventos de un Hotel, dejando la estructura lista para adaptarse mediante
+configuración a cualquier otra industria (ferreterías, restaurantes, clínicas, etc.).
+2. Arquitectura Conceptual del Core (4 Capas)
+Para garantizar confiabilidad y evitar errores probabilísticos en datos críticos, la arquitectura
+debe separar estrictamente el código determinista de la Inteligencia Artificial:
+* Capa de Ingesta Inteligente (Traductor de Caos a Estructura):
+  * Recibe información no estructurada tal como existe hoy en los negocios (PDF de
+cotización, archivo Word, imagen o texto copiado de WhatsApp, además de formulario
+manual).
+
+  * Rol de la IA: Extraer entidades clave (fechas, horarios, cantidad de personas/unidades,
+ítems solicitados, condiciones de pago, observaciones) y proponer un plan estructurado.
+
+  * Control Humano (Human-in-the-loop): Gerencia o Recepción revisa el borrador extraído
+por la IA y confirma con un clic antes de disparar las tareas al equipo.
+* Motor de Causalidad y Máquina de Estados (Código Determinista — Sin IA):
+
+  * Base de datos transaccional que controla el calendario único (bloqueo contra doble
+reserva), versiones de la operación, explosión de tareas derivadas, asignaciones a roles/
+turnos, estados (Pendiente, En Proceso, Bloqueado, Verificado) y registro de auditoría
+inmutable.
+* Auditor Proactivo / Watchdog (Cron Determinista + Agente de IA):
+
+  * Procesos programados revisan la base de datos en hitos clave (ej. T-72h, T-24h, T-3h
+antes de la fecha límite).
+
+  * Cuando detecta tareas pendientes, bloqueos o riesgos, invoca al agente de IA para
+redactar recordatorios empáticos, contextuales y accionables para el empleado, o
+resúmenes ejecutivos de alerta para gerencia.
+* Interfaz Dual (Torre de Control Web + PWA Móvil de Fricción Cero):
+
+  * Experiencia web completa para planificación, calendario y supervisión ejecutiva.
+  * Aplicación Web Progresiva (PWA) instalable en el teléfono para empleados operativos,
+con notificaciones Push y acciones de un solo toque.
+3. Roles, Accesos y Experiencia de Usuario (UX/UI)
+Es indispensable diferenciar los tres perfiles reales de una empresa:
+A. El Dueño (Visión Ejecutiva y Tranquilidad)
+* Dispositivo: Web (PC) y Móvil (responsivo).
+* Qué ve:
+  * Torre de Control (Semáforo Global): Lista de operaciones/eventos activos clasificados en
+Verde (en orden), Amarillo (atención/pendientes próximos) y Rojo (riesgo crítico o bloqueo
+sin resolver).
+  * Bandeja de Excepciones: Aprobación rápida de casos fuera de política (ej. aprobar un
+evento sin anticipo para una entidad pública).
+  * Resumen de Salud y Post-Mortem: Qué áreas acumulan más bloqueos, qué fallos se
+repiten (ej. falta recurrente de insumos) y saldo pendiente por cobrar.
+* Qué NO quiere: Menús saturados ni operar el día a día; quiere claridad en 15 segundos.
+B. Gerencia / Coordinación Operativa (El Controlador Aéreo)
+* Dispositivo: Principalmente Web (PC), con acceso móvil para emergencias.
+* Qué hace:
+  * Gestiona el Calendario Maestro (disponibilidad de espacios/recursos para evitar cruces).
+  * Carga cotizaciones (PDF/Word/texto) o registra modificaciones (Versiones N+1).
+  * Administra empleados, áreas, roles, reglas de derivados y turnos.
+  * Recibe alertas de Nivel 2 (bloqueos reportados por empleados o tareas sin cerrar a
+tiempo) y reasigna o destraba recursos.
+C. Empleado Operativo (Ejecución sin Fricción)
+* Dispositivo: 100% Móvil (PWA instalable en pantalla de inicio) sin obligar a descargar
+desde App Store/Play Store.
+* Acceso Simplificado (Clave contra alta rotación): No exigir correos corporativos ni
+contraseñas complejas. Ingreso mediante número de teléfono o usuario corto + PIN de 4
+dígitos (o enlace mágico generado por Gerencia). Dar de alta o baja a un empleado debe
+tomar menos de 15 segundos.
+* Qué ve y hace:
+
+  * Mi Turno Hoy: Al abrir la app, solo ve las tareas activas asignadas a su Rol/Área actual,
+ordenadas por prioridad. Cero ruido de otras áreas.
+
+  * Interacción de 1 toque + Evidencia: Botones claros: "Listo / Verificado" (con opción de
+adjuntar foto rápida de evidencia si la tarea lo exige, ej. montaje del salón o prueba de
+micrófono) y "Reportar problema / Necesito ayuda" (dispara alerta inmediata a Gerencia
+antes de que sea tarde).
+
+  * Notificaciones Push con Tono de Copiloto: Mensajes humanos y colaborativos
+redactados con apoyo de IA (ej. "¡Hola! Para el evento del viernes (150 personas), ¿me
+ayudas validando si tenemos los vasos completos en bodega o hace falta pedir más?").
+4. Lógica de Negocio Real y Reglas Innegociables
+El diseño de la base de datos y el backend debe contemplar estas seis realidades del
+mundo empresarial para evitar que el sistema sea rígido e inutilizable:
+* Políticas Flexibles con Excepciones Auditables:
+
+  * Las reglas de negocio (ej. "requiere 50% de anticipo para confirmar") nunca deben ser
+candados absolutos.
+
+  * Una operación puede pasar a estado Confirmado por dos vías: cumplimiento normal
+(comprobante de anticipo) o Excepción Autorizada (ej. entidad gubernamental o cliente
+corporativo con pago post-evento). Toda excepción registra quién la aprobó, el motivo y
+dispara automáticamente tareas derivadas (ej. recordatorio de facturación y cobranza al
+finalizar el evento).
+* Asignación por Roles/Áreas y Relevo de Turnos (No a personas fijas):
+
+  * Debido a la rotación de personal y cambios de turno ("hoy tocaba Juanito, pero vino
+Pepito"), las tareas se asignan a un Rol Operativo (ej. Bodega, Audio/Mantenimiento,
+Cocina, Recepción).
+
+  * El empleado activo en ese rol/turno hereda automáticamente las tareas vigentes. El
+sistema registra qué persona específica cerró cada tarea para mantener la trazabilidad sin
+bloquear la operación si alguien falta.
+* Explosión de Derivados (Causa → Reacción):
+
+  * Un ítem en una cotización no es una sola línea de texto; dispara dependencias
+operativas configurables.
+
+  * Ejemplo 1: Ítem "Micrófono / Amplificación" → dispara tareas derivadas: verificar pilas de
+repuesto (T-24h), prueba de sonido e interferencia en el salón (T-3h).
+
+  * Ejemplo 2: Cantidad "150 PAX" → dispara auditoría física preventiva en bodega (T-72h):
+confirmar stock real de 150 vasos, platos, cubiertos y sillas; si faltan, se reporta con 3 días
+de margen para comprar/alquilar.
+* Control de Versiones con Detección de Impacto (Diff Inteligente):
+
+  * Si el cliente cambia algo después de confirmar (cambia horario, sube de 120 a 150
+personas, cambia montaje de auditorio a escuela), el sistema genera una Versión N+1 del
+expediente.
+
+  * La IA compara la versión anterior contra la nueva, genera un resumen exacto del cambio
+y notifica únicamente a las áreas afectadas, reseteando a "Requiere Re-confirmación" las
+tareas impactadas para que nadie trabaje con información vieja.
+* Prueba de Vida (Evidencia Anti-Falsos Positivos):
+  * Las tareas críticas no se cierran solo con "visto". Según su configuración, requieren
+confirmación explícita, un valor numérico (ej. "Cantidad contada en bodega: 120 de 150") o
+una fotografía rápida desde la cámara del celular.
+* Escalamiento por Semáforo (Tiempos Preventivos):
+
+  * Nivel 1 (Aliado — Amarillo): Aviso amigable al Rol responsable con anticipación
+suficiente.
+
+  * Nivel 2 (Alerta Operativa — Naranja): Si falta evidencia cerca de la hora límite o el
+empleado reporta un bloqueo ("faltan 30 vasos"), alerta inmediata a Gerencia con contexto
+completo.
+
+  * Nivel 3 (Riesgo Crítico — Rojo): Si el bloqueo sigue sin resolverse en zona crítica,
+aparece destacado en la Torre de Control del Dueño.
+5. Capa de Ingesta en el MVP (Cómo Entra la Información)
+Para lograr adopción inmediata sin depender de integraciones frágiles desde el día uno:
+* Entradas soportadas en el MVP:
+
+  * Subida de archivo PDF o Word (.docx) de la cotización existente del negocio.
+  * Pegado directo de texto (copiado de WhatsApp o correo) o subida de captura/imagen de
+la comanda.
+  * Formulario estructurado guiado (creación desde cero).
+* Flujo de procesamiento:
+  Archivo/Texto → Parser + LLM → Extracción estructurada + Sugerencia de tareas y
+derivados según reglas del negocio → Pantalla de revisión rápida por Gerencia/Recepción
+→ Publicación oficial en Calendario y despliegue a Roles.
+* Evolución futura (preparar arquitectura desacoplada): Dejar conectores listos para recibir
+disparadores vía Webhooks, WhatsApp Business API o ERPs externos sin alterar el Core.
+6. Separación Arquitectónica: Core Fijo vs. Configurable (Multi-Industria)
+Para que el sistema funcione como SaaS escalable (modelo: Implementación +
+Capacitación + Suscripción Mensual) y pueda replicarse fuera del sector hotelero, el modelo
+de datos debe respetar esta división:
+| Componente | Fijo en el Core (No cambia entre industrias) | Configurable por Empresa /
+Industria (Multi-tenant) |
+|---|---|---|
+| Estructura | Arquitectura multi-empresa (tenants), usuarios, bitácora inmutable de auditoría
+(audit log). | Nombre de áreas, roles operativos, turnos y jerarquía de escalamiento. |
+| Operaciones | Entidad genérica de "Operación/Expediente", calendario con bloqueo de
+colisiones, control de versiones (V1, V2...) y máquina de estados. | Tipos de recursos/
+espacios (salones, sucursales, vehículos), campos personalizados de la operación. |
+| Reglas y Derivados | Motor que evalúa condiciones y genera tareas hijas con fechas
+relativas (T - X horas). | Catálogo de reglas de negocio y plantillas de derivados (ej. Si
+incluye audio → crear tareas X, Y; Si supera N unidades → auditar stock). |
+| Políticas y Excepciones | Flujo de aprobación de excepciones con rastro de responsable y
+disparador de seguimiento. | Políticas de pago/confirmación y qué roles tienen permiso de
+aprobar excepciones. |
+| Auditor IA | Orquestador de alertas por niveles, generador de diffs entre versiones y
+extractor de documentos. | Tono de comunicación, ventanas de tiempo para alertas (T-72h,
+T-24h, T-3h) y prompts de contexto del rubro. |
+7. Alcance Exacto del MVP Piloto (Flujo de Eventos Hoteleros)
+El primer entregable funcional debe cubrir de extremo a extremo el ciclo de vida de un
+evento hotelero:
+* Disponibilidad y Reserva Tentativa: Verificación en calendario único por salón/fecha/hora
+(impidiendo doble agendamiento) con fecha de expiración si no se confirma.
+* Confirmación Flexible: Registro de anticipo (ej. 50%) o solicitud/aprobación de excepción
+(ej. cliente público con pago post-evento).
+* Ingesta y Explosión de Derivados: Subida de cotización (PDF/Word/texto) → IA extrae
+datos y genera el checklist de montaje, cocina, audio/micrófonos y validación de insumos/
+vajilla según PAX → Gerencia aprueba.
+* Ejecución y Gestión de Cambios: Relevo de tareas por roles/turnos en la PWA móvil;
+manejo de modificaciones con detección inteligente de diferencias y re-confirmación de
+áreas afectadas.
+* Pre-Vuelo Proactivo (Auditoría IA): Notificaciones Push preventivas en T-72h (stock/
+vajilla), T-24h (limpieza/equipos/pilas) y T-3h (montaje y prueba final), con evidencia
+fotográfica o reporte rápido de bloqueos.
+* Cierre y Liquidación: Validación de cumplimiento del evento, registro de novedades para
+mejora continua y control de cobro del saldo pendiente (especialmente crítico en
+excepciones post-pago).
+Fuera de Alcance del MVP (No construir en Fase 1)
+* Integración directa con ERPs contables o facturación electrónica.
+* Lectura automática de chats personales de WhatsApp o grabación de llamadas
+telefónicas.
+* Control de inventario perpetuo/kardex en tiempo real (se sustituye en Fase 1 por
+auditorías físicas preventivas disparadas 72h antes).
+* Aplicaciones nativas en tiendas (iOS/Android); se utiliza PWA móvil para iteración rápida y
+despliegue inmediato.
+8. Directrices para el Agente de Ingeniería (Siguiente Paso)
+Instrucción directa para la IA de desarrollo al recibir este documento:
+Con base en este Blueprint, actúa como Arquitecto de Software Senior y Diseñador de
+Producto. Antes de escribir código de aplicación, genera la especificación técnica para el
+MVP dividida en cinco entregables claros:
+* Diseño de Base de Datos Relacional (Esquema ERD/SQL): Multi-tenant, desacoplado de
+la industria (Core genérico + tablas de configuración/reglas de derivados), incluyendo
+control de versiones de operaciones, asignaciones por rol/turno, excepciones y registro de
+auditoría.
+* Arquitectura de Backend y Pipelines de IA: Endpoints principales, diseño del servicio de
+ingesta de documentos (PDF/Word/Texto → JSON validado con esquemas estrictos), motor
+de Diff para cambios de versión y diseño del Watchdog proactivo + colas de notificaciones
+Push.
+* Estructura de Frontend y Experiencia PWA: Mapa de pantallas y flujos exactos para los 3
+perfiles (Torre de Control del Dueño, Centro Operativo/Calendario de Gerencia y PWA Móvil
+Ultra-Simple de Empleados con login por código/PIN).
+* Diseño de Prompts del Sistema (IA): Prompts estructurados para: (a) Extracción de
+cotizaciones, (b) Comparación de versiones (Diff), y (c) Redacción de mensajes proactivos
+con tono de copiloto/aliado.
+* Plan de Implementación Modular por Fases: Orden lógico de construcción del MVP para
+tener una primera versión desplegable y testeable en operación real en el menor tiempo
+posible.
+
