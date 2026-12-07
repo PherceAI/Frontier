@@ -3,9 +3,9 @@
 Lee `README.md`, `PRODUCT.md` y `DESIGN.md`. El plan completo está en `docs/05-plan-por-fases.md`.
 
 ## Estado (7 de diciembre de 2026)
-- Fase 1 terminada en local. Sin desplegar y sin repositorio remoto.
+- Fases 1 y 2 funcionando en local. Sin desplegar y sin repositorio remoto. De la Fase 2 falta probar el push en teléfonos reales (exige HTTPS) y el despliegue.
 - Torre habla con reglas (`nucleo/vigia.ts`). No presentarla como IA hasta la Fase 3.
-- Fases 2 (avisos y cambios de versión), 3 (IA con Gemini) y 4 (cierre): cada una espera el visto bueno de la persona.
+- Fases 3 (IA con Gemini) y 4 (cierre): cada una espera el visto bueno de la persona.
 
 ## Reglas
 - Código, textos y documentación en español. Los imports llevan extensión.

@@ -1,13 +1,13 @@
 @import 'tailwindcss';
 
 /* Sistema visual de Torre de Control (DESIGN.md).
-   Misma familia que Vela, Pragma y Pherce: Instrument Sans en peso medio, tarjetas blancas de filo fino.
-   El azul manda: botones, menú, día elegido y panel principal. Verde, amarillo, naranja y rojo son solo del semáforo. */
+   Una cabina de noche para lo que está vivo y hojas blancas para lo que se hace.
+   La firma son las luces de pista: una por tarea. El azul manda; verde, amarillo, naranja y rojo son solo del semáforo. */
 @theme {
   --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
   --font-weight-bold: 600;
 
-  --color-pista: #f3f6fc;
+  --color-pista: #edf2fc;
   --color-papel: #ffffff;
   --color-suave: #f2f5fb;
   --color-linea: #e4e9f4;
@@ -19,6 +19,8 @@
   --color-azul-2: #1239b8;
   --color-azul-suave: #eaf0ff;
   --color-azul-linea: #c5d4ff;
+  --color-noche: #070f2c;
+  --color-noche-2: #0d1a47;
   --color-foco: #1a4ae0;
 
   --color-verde: #23a566;
@@ -34,9 +36,10 @@
   --color-rojo-suave: #fdeced;
   --color-rojo-tinta: #b01f29;
 
-  --shadow-hoja: 0 1px 2px rgb(12 30 92 / 0.03), 0 14px 36px -28px rgb(12 30 92 / 0.22);
+  /* Doble bisel: la hoja descansa en un marco de vidrio. */
+  --shadow-hoja: 0 0 0 1px rgb(12 30 92 / 0.055), 0 0 0 6px rgb(255 255 255 / 0.5), 0 0 0 7px rgb(12 30 92 / 0.045), 0 30px 50px -36px rgb(12 30 92 / 0.4);
   --shadow-flota: 0 1px 2px rgb(12 30 92 / 0.06), 0 18px 44px -16px rgb(12 30 92 / 0.28);
-  --ease-salida: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-salida: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @layer base {
@@ -63,33 +66,41 @@
   summary::-webkit-details-marker { display: none; }
 }
 
-/* La superficie azul de la casa. El foco ahí es blanco para que se vea. */
-@utility panel-azul {
-  background: linear-gradient(155deg, #1f54ee, #1440c4);
+/* La cabina: azul noche con una aurora cobalto. Ahí el foco es blanco para que se vea. */
+@utility cabina {
+  background:
+    radial-gradient(75% 120% at 92% -20%, #2c62ff 0%, rgb(34 82 235 / 0.62) 32%, transparent 68%),
+    radial-gradient(60% 90% at -8% 112%, #1641c9 0%, transparent 62%), var(--color-noche);
   color: #fff;
   & :focus-visible { outline-color: #fff; }
 }
 
 @layer components {
   .boton {
-    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1.125rem; border-radius: 12px;
-    border: 1px solid transparent; background: var(--color-azul); color: #fff; font-weight: 500; white-space: nowrap;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 1px 2px rgb(12 30 92 / 0.16);
-    transition: background-color 160ms ease, border-color 160ms ease, opacity 160ms ease, transform 160ms var(--ease-salida);
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.875rem; padding: 0 1.25rem; border-radius: 99px;
+    background: linear-gradient(#3467f5, #1843d2); color: #fff; font-weight: 600; white-space: nowrap; user-select: none;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 0 0 1px rgb(10 35 130 / 0.35), 0 10px 20px -12px rgb(20 60 200 / 0.75);
+    transition: filter 200ms ease, background-color 200ms ease, opacity 200ms ease, transform 260ms var(--ease-salida);
   }
-  .boton:active:not(:disabled) { transform: scale(0.98); }
-  .boton:disabled { background: #e9edf6; color: var(--color-tinta-3); box-shadow: none; }
-  .boton-2 { background: var(--color-papel); color: var(--color-tinta); border-color: var(--color-linea-2); box-shadow: 0 1px 2px rgb(12 30 92 / 0.04); }
-  .boton-peligro { background: var(--color-papel); color: var(--color-rojo-tinta); border-color: var(--color-linea-2); box-shadow: 0 1px 2px rgb(12 30 92 / 0.04); }
-  .boton-grande { min-height: 3.375rem; font-size: 1rem; border-radius: 14px; }
-  .boton-chico { min-height: 2.5rem; padding: 0 0.875rem; font-size: 0.875rem; border-radius: 10px; }
+  .boton:active:not(:disabled) { transform: scale(0.97); }
+  .boton:disabled { background: #dfe6f5; color: var(--color-tinta-3); box-shadow: none; }
+  .boton-2, .boton-peligro { background: var(--color-papel); color: var(--color-tinta); box-shadow: inset 0 0 0 1px rgb(12 30 92 / 0.12), 0 2px 4px -2px rgb(12 30 92 / 0.16); }
+  .boton-peligro { color: var(--color-rojo-tinta); }
+  .boton-claro { background: #fff; color: #1339b5; box-shadow: 0 14px 30px -14px rgb(0 0 0 / 0.6); }
+  .boton-vidrio { background: rgb(255 255 255 / 0.13); color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16); }
+  .boton-grande { min-height: 3.75rem; padding: 0 1.5rem; font-size: 1.0625rem; }
+  .boton-chico { min-height: 2.5rem; padding: 0 1rem; font-size: 0.875rem; }
+  /* El ícono vive en su propio círculo y se mueve al acercarse. */
+  .boton .isla { display: flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; margin: 0 -0.8125rem 0 0.25rem; border-radius: 50%; background: rgb(255 255 255 / 0.2); transition: transform 320ms var(--ease-salida); }
   @media (hover: hover) {
-    .boton:hover:not(:disabled) { background: var(--color-azul-2); }
-    .boton-2:hover:not(:disabled) { background: var(--color-suave); }
-    .boton-peligro:hover:not(:disabled) { background: var(--color-rojo-suave); border-color: transparent; }
+    .boton:hover:not(:disabled) { filter: brightness(1.08); }
+    .boton-2:hover:not(:disabled) { filter: none; background: #f6f9ff; }
+    .boton-vidrio:hover:not(:disabled) { background: rgb(255 255 255 / 0.2); }
+    .boton-peligro:hover:not(:disabled) { filter: none; background: var(--color-rojo-suave); }
+    .boton:hover:not(:disabled) .isla { transform: translate(2px, -1px) scale(1.06); }
   }
   .campo {
-    width: 100%; min-height: 2.875rem; padding: 0.5rem 0.875rem; border: 1px solid var(--color-linea-2); border-radius: 12px; background: var(--color-papel);
+    width: 100%; min-height: 2.875rem; padding: 0.5rem 0.875rem; border: 1px solid var(--color-linea-2); border-radius: 14px; background: var(--color-papel);
     color: var(--color-tinta); font-size: 1rem; transition: border-color 160ms ease, box-shadow 160ms ease;
   }
   .campo:focus { outline: none; border-color: var(--color-azul); box-shadow: 0 0 0 4px rgb(26 74 224 / 0.13); }
@@ -100,7 +111,7 @@
   }
   .campo:disabled { background: var(--color-suave); color: var(--color-tinta-3); }
   .etiqueta { display: block; margin-bottom: 0.4375rem; font-size: 0.875rem; font-weight: 500; }
-  .hoja { background: var(--color-papel); border: 1px solid var(--color-linea); border-radius: 20px; box-shadow: var(--shadow-hoja); }
+  .hoja { background: var(--color-papel); border-radius: 24px; box-shadow: var(--shadow-hoja); }
   .opcion {
     display: flex; align-items: center; gap: 0.75rem; border: 1px solid var(--color-linea-2); border-radius: 14px; cursor: pointer;
     transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
@@ -110,13 +121,35 @@
   .enlace { color: var(--color-azul); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--color-azul-linea); }
   .pastilla { display: inline-flex; align-items: center; gap: 0.4375rem; height: 1.75rem; padding: 0 0.6875rem; border-radius: 99px; font-size: 0.8125rem; font-weight: 500; white-space: nowrap; }
   .entra { animation: entra 420ms var(--ease-salida) both; }
-  /* El radar gira y la luz late: alguien está pendiente. */
-  .barrido { border-radius: 50%; background: conic-gradient(transparent 72%, rgb(255 255 255 / 0.13)); animation: barrido 9s linear infinite; }
   .luz::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: luz 2.8s var(--ease-salida) infinite; }
+  /* Luces de pista. Al cargar se encienden en fila. */
+  .foco { position: relative; display: inline-block; width: 0.4375rem; height: 1.125rem; border-radius: 99px; background: #d6dff2; animation: enciende 500ms var(--ease-salida) both; animation-delay: calc(var(--i, 0) * 22ms); }
+  .foco-hecha { background: linear-gradient(#4a7bff, #1a4ae0); box-shadow: 0 3px 7px -2px rgb(26 74 224 / 0.6); }
+  .foco-activa { background: #fff; box-shadow: inset 0 0 0 1.5px #6f97ff; }
+  .foco-amarillo { background: linear-gradient(#ffcb45, #eaa50d); box-shadow: 0 3px 8px -2px rgb(232 168 23 / 0.8); }
+  .foco-naranja { background: linear-gradient(#ff9455, #ee6419); box-shadow: 0 3px 8px -2px rgb(240 112 42 / 0.8); }
+  .foco-rojo { background: linear-gradient(#ff6b6f, #dc2f39); box-shadow: 0 3px 8px -2px rgb(224 58 66 / 0.85); }
+  .noche .foco { background: rgb(255 255 255 / 0.17); }
+  .noche .foco-hecha { background: #fff; box-shadow: 0 2px 12px rgb(140 175 255 / 0.9); }
+  .noche .foco-activa { background: rgb(255 255 255 / 0.08); box-shadow: inset 0 0 0 1.5px #a9c1ff; }
+  .noche .foco-amarillo { background: #ffc83d; box-shadow: 0 2px 12px rgb(255 200 61 / 0.75); }
+  .noche .foco-naranja { background: #ff8a47; box-shadow: 0 2px 12px rgb(255 138 71 / 0.75); }
+  .noche .foco-rojo { background: #ff6166; box-shadow: 0 2px 12px rgb(255 97 102 / 0.8); }
+  /* El destello que corre hacia la pista, como en un aeropuerto: alguien está guiando. */
+  .destello { animation: destello 3.4s linear infinite; animation-delay: calc(var(--i) * 95ms); }
+  .cajon { animation: sube 420ms var(--ease-salida) both; box-shadow: 0 30px 80px rgb(7 15 44 / 0.4); }
+  .cajon::backdrop { background: rgb(7 15 44 / 0.5); animation: aparece 260ms ease both; }
+  .tilde { stroke-dasharray: 1; stroke-dashoffset: 0; animation: tilde 520ms 160ms var(--ease-salida) backwards; }
+  .brota { animation: brota 520ms var(--ease-salida) both; }
 }
 
+@keyframes sube { from { transform: translateY(2.5rem); opacity: 0; } }
+@keyframes aparece { from { opacity: 0; } }
+@keyframes enciende { from { opacity: 0; transform: scaleY(0.2); } }
+@keyframes destello { 0%, 14%, 100% { opacity: 0.34; } 5% { opacity: 1; } }
+@keyframes tilde { from { stroke-dashoffset: 1; } }
+@keyframes brota { from { opacity: 0; transform: scale(0.6); } }
 @keyframes entra { from { opacity: 0; transform: translateY(10px); } }
-@keyframes barrido { to { transform: rotate(1turn); } }
 @keyframes luz { 70%, 100% { opacity: 0; transform: scale(2.6); } }
 
 @media (prefers-reduced-motion: reduce) {

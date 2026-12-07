@@ -75,7 +75,7 @@ CREATE TRIGGER bitacora_sin_truncar BEFORE TRUNCATE ON bitacora
 
 Un administrador de la base podría quitar el trigger. Por eso cada fila guarda `huella = sha256(huella_anterior + contenido)`: si alguien altera una fila, la cadena deja de cuadrar y `verificarBitacora()` dice desde dónde.
 
-Límite conocido: la cadena no detecta que se borren las **últimas** filas. Se cubre copiando la última huella fuera del servidor una vez al día (Fase 2).
+Límite conocido: la cadena no detecta que se borren las **últimas** filas. Se cubre copiando la última huella fuera del servidor una vez al día (pendiente, al desplegar).
 
 ### 3. Una empresa nunca toca datos de otra
 
@@ -290,14 +290,19 @@ CREATE TABLE push_suscripciones (
 );
 CREATE TABLE avisos (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  clave text NOT NULL UNIQUE,             -- tarea:hito:version:destinatario
-  empresa_id uuid NOT NULL REFERENCES empresas, operacion_id uuid, tarea_id uuid,
-  usuario_id uuid NOT NULL, nivel smallint NOT NULL CHECK (nivel BETWEEN 1 AND 3),
-  datos jsonb NOT NULL, texto text, redactado_por text,   -- 'ia' o 'plantilla'
-  enviar_desde timestamptz NOT NULL, intentos int NOT NULL DEFAULT 0,
-  enviado_en timestamptz, leido_en timestamptz, error text
+  clave text NOT NULL UNIQUE,             -- el hecho + el destinatario
+  empresa_id uuid NOT NULL, usuario_id uuid NOT NULL, operacion_id uuid,
+  tarea_ids uuid[] NOT NULL DEFAULT '{}', -- si ya están todas resueltas, no suena
+  nivel integer NOT NULL CHECK (nivel BETWEEN 1 AND 3),
+  titulo text NOT NULL, texto text NOT NULL, creado_en timestamptz NOT NULL,
+  enviar_desde timestamptz NOT NULL, intentos integer NOT NULL DEFAULT 0,
+  enviado_en timestamptz, leido_en timestamptz, error text,
+  FOREIGN KEY (empresa_id, usuario_id) REFERENCES usuarios (empresa_id, id)
 );
 CREATE INDEX avisos_por_enviar ON avisos (enviar_desde) WHERE enviado_en IS NULL;
+CREATE INDEX avisos_de_persona ON avisos (usuario_id, creado_en);
+ALTER TABLE empresas ADD COLUMN revisada_en timestamptz;  -- última vuelta del vigilante
+ALTER TABLE tareas ADD COLUMN cambio text;                -- «Personas: 150 → 160»
 
 -- Fase 3
 CREATE TABLE documentos (

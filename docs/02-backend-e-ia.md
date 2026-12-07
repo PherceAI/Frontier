@@ -22,7 +22,9 @@ Cada función recibe un contexto `{db, empresaId, actor, ahora}`. Sin empresa no
 | `tareas` | `tomar`, `cerrar`, `reportar`, `destrabar` | Sin evidencia válida no se cierra |
 | `semaforo` | `nivelTarea`, `nivelOperacion` (puras) | Se calcula al leer, nunca se guarda |
 | `bitacora` | `registrar`, `verificarBitacora` | Dentro de la misma transacción que el cambio |
-| `versiones` (Fase 2) | `comparar` (pura), `publicarVersion` | El diff lo hace el código |
+| `versiones` | `comparar` y `planear` (puras), `prever`, `publicarVersion` | El diff lo hace el código; `prever` muestra el efecto sin guardar |
+| `avisos` | `avisar`, `repartir`, `misAvisos`, `suscribir` | El mismo hecho llega una sola vez a cada persona |
+| `vigilante` | `revisar`, `recordar` | Repetir la vuelta no repite avisos |
 
 Las escrituras de una misma empresa se serializan con `pg_advisory_xact_lock`. A la escala de un hotel no se nota, y mantiene íntegra la cadena de huellas.
 
@@ -30,19 +32,19 @@ Las escrituras de una misma empresa se serializan con `pg_advisory_xact_lock`. A
 
 ## Endpoints
 
-Las pantallas usan acciones del servidor de Next.js. Estas rutas son la misma lógica para integraciones y archivos.
+Las pantallas usan acciones del servidor de Next.js. Estas rutas son la misma lógica para integraciones y archivos. Las de integración se construyen cuando exista quien las use.
 
 | Método y ruta | Quién | Qué hace | Fase |
 |---|---|---|---|
-| `POST /api/operaciones` | Gerencia | Crea una reserva tentativa. 409 si hay choque | 2 |
-| `POST /api/operaciones/:id/pagos` | Gerencia | Registra un pago y confirma si alcanza | 2 |
-| `POST /api/operaciones/:id/excepciones` | Gerencia | Pide una excepción | 2 |
-| `POST /api/excepciones/:id/resolver` | Aprobador | Aprueba o rechaza | 2 |
-| `POST /api/operaciones/:id/versiones` | Gerencia | Publica V N+1 | 2 |
-| `POST /api/tareas/:id/cerrar` y `/reportar` | Área | Cierra con evidencia o pide ayuda. Cabecera `Idempotency-Key` | 2 |
+| `POST /api/operaciones` | Gerencia | Crea una reserva tentativa. 409 si hay choque | Al integrar |
+| `POST /api/operaciones/:id/pagos` | Gerencia | Registra un pago y confirma si alcanza | Al integrar |
+| `POST /api/operaciones/:id/excepciones` | Gerencia | Pide una excepción | Al integrar |
+| `POST /api/excepciones/:id/resolver` | Aprobador | Aprueba o rechaza | Al integrar |
+| `POST /api/operaciones/:id/versiones` | Gerencia | Publica V N+1 | Al integrar |
+| `POST /api/tareas/:id/cerrar` y `/reportar` | Área | Cierra con evidencia o pide ayuda. Cabecera `Idempotency-Key` | Al integrar |
 | `GET /api/evidencias/:id` | Misma empresa | Foto de evidencia, con sesión | 1 |
 | `GET /api/salud` | Público | Estado de la app y la base | 1 |
-| `POST /api/push/suscribir` | Cualquiera | Registra el teléfono | 2 |
+| `GET /api/push` | Público | Llave pública para activar avisos. El teléfono se registra con una acción del servidor | 2 |
 | `POST /api/documentos` | Gerencia | Sube una cotización y devuelve el borrador | 3 |
 | `POST /api/entrada/:conector` | Firma HMAC | Webhook, WhatsApp Business o ERP: crea un `documento`, nunca una operación | Futuro |
 
@@ -77,7 +79,7 @@ const Borrador = z.object({
 - **Datos de clientes.** Se envía solo el documento. Antes de usar cotizaciones reales hay que usar una clave de Gemini con facturación y revisar sus términos vigentes: el plan gratuito puede permitir que Google use el contenido para mejorar sus productos.
 - **Retención.** Documentos y fotos viven en el servidor, fuera de la carpeta pública, y se sirven solo con sesión. Plazo de borrado configurable; propuesta inicial: 12 meses.
 
-## Diff entre versiones (Fase 2)
+## Diff entre versiones
 
 `comparar(anterior, nueva)` devuelve cambios tipados, sin IA:
 
@@ -93,12 +95,14 @@ Después, en una sola transacción:
    - tarea nueva → se crea;
    - tarea que ya no aplica → `cancelada`;
    - tarea cuyo `sensible_a` incluye un campo cambiado → `reconfirmar`, con cantidades y horas nuevas;
+   - si lo ya contado alcanza para la cantidad nueva, sigue verificada y no se molesta a nadie;
+   - si estaba trabada por un faltante, el número se recalcula solo: «faltan 30» pasa a «faltan 40»;
    - el resto no se toca y esa área no recibe nada.
 3. Se avisa solo a las áreas afectadas. La IA redacta el resumen a partir del diff; si falla, se usa una plantilla: «Cambió Personas: 120 → 150».
 
-## Vigilante (Fase 2)
+## Vigilante
 
-Corre cada 5 minutos dentro de la app, con `pg_try_advisory_lock` para que solo trabaje una instancia.
+Da una vuelta por minuto dentro de la app (`lib/vigilante.ts`) y otra después de cada acción, así un faltante llega a Gerencia en el momento. Varias instancias a la vez no estorban: las transacciones de una empresa se serializan y las claves de los avisos son únicas.
 
 | Nivel | Cuándo | A quién |
 |---|---|---|
@@ -108,7 +112,9 @@ Corre cada 5 minutos dentro de la app, con `pg_try_advisory_lock` para que solo 
 
 En cada vuelta también libera tentativas vencidas, pasa los eventos a `en_ejecucion` y `por_liquidar`, y guarda la hora de revisión. La Torre muestra «última revisión hace X min» y se pone en rojo si pasan 15.
 
-**Cola de avisos.** El vigilante inserta en `avisos` con clave única, así que repetir no duplica. Un repartidor toma filas con `FOR UPDATE SKIP LOCKED`, pide el texto a la IA (8 segundos como máximo, o plantilla) y envía. Reintenta a 1, 5 y 15 minutos. Una suscripción que responde 404 o 410 se borra.
+**Cola de avisos.** El vigilante inserta en `avisos` con clave única, así que repetir no duplica. Un repartidor toma filas con `FOR UPDATE SKIP LOCKED` y, en el mismo paso, deja programado el reintento: si el servidor se apaga a la mitad, el aviso sale después. Reintenta a 1, 5 y 15 minutos. No suena lo ya leído, lo ya resuelto ni lo de hace más de 24 horas. Un teléfono que responde 404 o 410 se olvida. Los textos son plantillas; en la Fase 3 podrá redactarlos la IA.
+
+**Sin ruido.** Si a alguien se le acaba de escribir por un evento, el recordatorio de plazo espera media hora. «Preguntar al área» y «Preguntar a Gerencia» salen como máximo una vez por hora.
 
 **Horas de silencio.** De 21:00 a 7:00 no se molesta a quien no está en turno. El nivel 3 siempre pasa.
 

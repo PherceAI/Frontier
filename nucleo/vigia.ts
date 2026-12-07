@@ -17,14 +17,15 @@ export interface Nota {
   nivel: Nivel;
   texto: string;
   operacionId: string | null;
+  /** A quién se le puede preguntar con un toque. */
+  preguntar?: 'area' | 'gerencia';
 }
 
 const juntar = (n: string[]) => new Intl.ListFormat('es', {type: 'conjunction'}).format([...new Set(n)]);
 const cuantas = (n: number) => `${n} ${n === 1 ? 'tarea' : 'tareas'}`;
 
-/** De lo más grave a lo más tranquilo. Gerencia ya ve los avisos y los turnos en su pantalla; al Dueño se los cuenta la Torre. */
-export async function vigilar(ctx: Ctx): Promise<Nota[]> {
-  const dueno = ctx.actor.perfil === 'dueno';
+/** De lo más grave a lo más tranquilo. La pantalla Hoy ya muestra los avisos y los turnos; en la Torre, al Dueño se los cuenta ella. */
+export async function vigilar(ctx: Ctx, dueno = ctx.actor.perfil === 'dueno'): Promise<Nota[]> {
   const {politicas} = await empresaDe(ctx);
   const luego = (horas: number) => new Date(ctx.ahora.getTime() + horas * HORA);
   const [abiertas, tentativas, trabadas, solas, [cerradas]] = await Promise.all([
@@ -52,13 +53,13 @@ export async function vigilar(ctx: Ctx): Promise<Nota[]> {
     const plazo = new Date(Math.min(...hablan.map((x) => x.t.venceEn.getTime())));
     const quienes = juntar(hablan.map((x) => x.area));
     return {
-      clave: `plazo:${id}`, operacionId: id, nivel: nivelOperacion(suyas.map(nivelDe)),
+      clave: `plazo:${id}`, operacionId: id, preguntar: 'area' as const, nivel: nivelOperacion(suyas.map(nivelDe)),
       texto: tarde.length
         ? `«${suyas[0].titulo}» tiene ${cuantas(tarde.length)} fuera de hora. Conviene hablar con ${quienes}.`
         : `A «${suyas[0].titulo}» le ${suyas.length === 1 ? 'falta' : 'faltan'} ${cuantas(suyas.length)} y el plazo termina ${faltan(plazo, ctx.ahora)}: ${quienes}.`,
     };
   });
-  for (const b of trabadas) notas.push({clave: `aviso:${b.id}`, operacionId: b.operacionId, nivel: nivelDe(b), texto: `${b.area} espera respuesta de Gerencia desde ${faltan(b.en, ctx.ahora)}: ${b.motivo.toLowerCase()}, para «${b.titulo}».`});
+  for (const b of trabadas) notas.push({clave: `aviso:${b.id}`, operacionId: b.operacionId, preguntar: 'gerencia', nivel: nivelDe(b), texto: `${b.area} espera respuesta de Gerencia desde ${faltan(b.en, ctx.ahora)}: ${b.motivo.toLowerCase()}, para «${b.titulo}».`});
   for (const o of tentativas) notas.push({clave: `lugar:${o.id}`, operacionId: o.id, nivel: 'amarillo', texto: `«${o.titulo}» pierde su lugar ${faltan(o.expiraEn!, ctx.ahora)} si no se confirma.`});
   if (solas.length) notas.push({clave: 'turnos', operacionId: null, nivel: 'amarillo', texto: `${juntar(solas.map((s) => s.nombre))} ${solas.length === 1 ? 'tiene' : 'tienen'} tareas activas y nadie en turno.`});
   notas.sort((a, b) => NIVELES.indexOf(b.nivel) - NIVELES.indexOf(a.nivel));

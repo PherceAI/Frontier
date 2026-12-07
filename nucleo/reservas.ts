@@ -1,7 +1,10 @@
 import {and, asc, eq, gt, inArray, lt, lte, ne, or, sql} from 'drizzle-orm';
 import {excepciones, operaciones, operacionVersiones, recursos, reservas, tareas, type DatosVersion} from '../lib/db/schema.ts';
+import {enumerar} from '../lib/cambios.ts';
+import {avisar, directorio} from './avisos.ts';
 import {registrar} from './bitacora.ts';
-import {empresaDe, enTransaccion, ErrorNucleo, exigirPerfil, idActor, operacionDe, type Ctx, type Operacion} from './ctx.ts';
+import {comoTorre, empresaDe, enTransaccion, ErrorNucleo, exigirPerfil, idActor, operacionDe, type Ctx, type Operacion} from './ctx.ts';
+import type {Politicas} from './reglas.ts';
 
 export interface NuevaOperacion {
   titulo: string;
@@ -38,7 +41,7 @@ export function ocupacion(ctx: Ctx, desde: Date, hasta: Date, excepto?: string) 
     .orderBy(asc(reservas.desde));
 }
 
-async function exigirLibre(tx: Ctx, recursoIds: string[], desde: Date, hasta: Date, excepto?: string) {
+export async function exigirLibre(tx: Ctx, recursoIds: string[], desde: Date, hasta: Date, excepto?: string) {
   const choque = (await ocupacion(tx, desde, hasta, excepto)).find((o) => recursoIds.includes(o.recursoId));
   if (choque) throw new ErrorNucleo(`${choque.recurso} ya está ocupado a esa hora por «${choque.titulo}», contando preparación y retiro.`);
 }
@@ -50,8 +53,7 @@ export async function liberarVencidas(tx: Ctx) {
     .returning({id: operaciones.id});
   if (!vencidas.length) return;
   await tx.db.update(reservas).set({activa: false}).where(inArray(reservas.operacionId, vencidas.map((v) => v.id)));
-  const sistema: Ctx = {...tx, actor: {id: null, nombre: 'Sistema', perfil: 'gerencia'}};
-  for (const v of vencidas) await registrar(sistema, {accion: 'reserva_expirada', operacionId: v.id});
+  for (const v of vencidas) await registrar(comoTorre(tx), {accion: 'reserva_expirada', operacionId: v.id});
 }
 
 const vencimiento = (ahora: Date, horas: number, inicio: Date) => new Date(Math.min(ahora.getTime() + horas * HORA, inicio.getTime()));
@@ -71,55 +73,61 @@ export async function reabrir(tx: Ctx, op: Operacion): Promise<Operacion> {
   return abierta;
 }
 
-/** Reserva tentativa: ocupa el calendario por un tiempo y guarda la versión 1 del expediente. */
-export async function reservar(ctx: Ctx, n: NuevaOperacion): Promise<{id: string; numero: number}> {
-  exigirPerfil(ctx, 'gerencia', 'dueno');
-  const recursoIds = [...new Set(n.recursoIds)];
+/** Lo que debe cumplir una operación, al crearla y al cambiarla. Devuelve lo elegido y el tramo que ocupa. */
+export async function validar(tx: Ctx, n: NuevaOperacion, politicas: Politicas) {
+  const ids = [...new Set(n.recursoIds)];
   if (!n.titulo.trim() || !n.cliente.trim()) throw new ErrorNucleo('Escribe el nombre y el cliente.');
-  if (!recursoIds.length) throw new ErrorNucleo('Elige al menos un espacio o recurso.');
+  if (!ids.length) throw new ErrorNucleo('Elige al menos un espacio o recurso.');
   if (!Number.isInteger(n.cantidad) || n.cantidad < 1) throw new ErrorNucleo('La cantidad debe ser un número mayor a cero.');
-  if (n.inicio <= ctx.ahora) throw new ErrorNucleo('Esa fecha ya pasó.');
+  if (n.inicio <= tx.ahora) throw new ErrorNucleo('Esa fecha ya pasó.');
   if (n.fin <= n.inicio) throw new ErrorNucleo('Tiene que terminar después de empezar.');
+  const elegidos = await tx.db.select().from(recursos)
+    .where(and(eq(recursos.empresaId, tx.empresaId), eq(recursos.activo, true), inArray(recursos.id, ids))).orderBy(recursos.orden);
+  if (elegidos.length !== ids.length) throw new ErrorNucleo('Uno de los espacios elegidos no existe.');
+  const cupo = elegidos.reduce((s, r) => s + (r.capacidad ?? Infinity), 0);
+  if (n.cantidad > cupo) throw new ErrorNucleo(`${elegidos.map((r) => r.nombre).join(' y ')} admite hasta ${cupo}.`);
+  return {elegidos, desde: new Date(n.inicio.getTime() - politicas.preparacionMin * MIN), hasta: new Date(n.fin.getTime() + politicas.retiroMin * MIN)};
+}
 
+export const datosDe = ({recursoIds, inicio, fin, ...n}: NuevaOperacion, elegidos: {nombre: string}[]): DatosVersion =>
+  ({...n, inicio: inicio.toISOString(), fin: fin.toISOString(), recursos: elegidos.map((r) => r.nombre)});
+
+/** Última barrera: si algo se coló entre la revisión y el guardado, la base lo rechaza (23P01). */
+export async function sinChoques<T>(fn: () => Promise<T>): Promise<T> {
   try {
-    return await enTransaccion(ctx, async (tx) => {
-      await liberarVencidas(tx);
-      const {politicas} = await empresaDe(tx);
-      const elegidos = await tx.db.select().from(recursos)
-        .where(and(eq(recursos.empresaId, tx.empresaId), eq(recursos.activo, true), inArray(recursos.id, recursoIds))).orderBy(recursos.orden);
-      if (elegidos.length !== recursoIds.length) throw new ErrorNucleo('Uno de los espacios elegidos no existe.');
-      const cupo = elegidos.reduce((s, r) => s + (r.capacidad ?? Infinity), 0);
-      if (n.cantidad > cupo) throw new ErrorNucleo(`${elegidos.map((r) => r.nombre).join(' y ')} admite hasta ${cupo}.`);
-
-      const desde = new Date(n.inicio.getTime() - politicas.preparacionMin * MIN);
-      const hasta = new Date(n.fin.getTime() + politicas.retiroMin * MIN);
-      await exigirLibre(tx, recursoIds, desde, hasta);
-
-      const [{siguiente}] = await tx.db.select({siguiente: sql<number>`coalesce(max(${operaciones.numero}), 0)::int + 1`})
-        .from(operaciones).where(eq(operaciones.empresaId, tx.empresaId));
-      const creadoPor = idActor(tx);
-      const {titulo, cliente, contacto, inicio, fin, cantidad, totalCentavos, montaje, notas, items} = n;
-      const [op] = await tx.db.insert(operaciones).values({
-        empresaId: tx.empresaId, numero: siguiente, titulo, cliente, contacto, inicio, fin, cantidad, totalCentavos,
-        estado: 'tentativa', expiraEn: vencimiento(tx.ahora, politicas.tentativaHoras, inicio), creadoPor, creadoEn: tx.ahora,
-      }).returning();
-      await tx.db.insert(reservas).values(recursoIds.map((recursoId) => ({empresaId: tx.empresaId, operacionId: op.id, recursoId, desde, hasta})));
-      await tx.db.insert(operacionVersiones).values({
-        empresaId: tx.empresaId, operacionId: op.id, version: 1, creadoPor, creadoEn: tx.ahora,
-        datos: {
-          titulo, cliente, contacto, cantidad, totalCentavos, montaje, notas, items,
-          inicio: inicio.toISOString(), fin: fin.toISOString(), recursos: elegidos.map((r) => r.nombre),
-        },
-      });
-      await registrar(tx, {accion: 'reserva_creada', operacionId: op.id, detalle: {titulo, cantidad, recursos: elegidos.map((r) => r.nombre), expiraEn: op.expiraEn}});
-      return {id: op.id, numero: op.numero};
-    });
+    return await fn();
   } catch (e) {
-    // Última barrera: si algo se coló entre la revisión y el guardado, la base lo rechaza (23P01).
     const codigo = (e as {code?: string}).code ?? (e as {cause?: {code?: string}}).cause?.code;
     if (codigo === '23P01') throw new ErrorNucleo('Alguien acaba de reservar ese espacio a la misma hora.');
     throw e;
   }
+}
+
+/** Reserva tentativa: ocupa el calendario por un tiempo y guarda la versión 1 del expediente. */
+export async function reservar(ctx: Ctx, n: NuevaOperacion): Promise<{id: string; numero: number}> {
+  exigirPerfil(ctx, 'gerencia', 'dueno');
+  return sinChoques(() => enTransaccion(ctx, async (tx) => {
+    await liberarVencidas(tx);
+    const {politicas} = await empresaDe(tx);
+    const {elegidos, desde, hasta} = await validar(tx, n, politicas);
+    await exigirLibre(tx, elegidos.map((r) => r.id), desde, hasta);
+
+    const [{siguiente}] = await tx.db.select({siguiente: sql<number>`coalesce(max(${operaciones.numero}), 0)::int + 1`})
+      .from(operaciones).where(eq(operaciones.empresaId, tx.empresaId));
+    const creadoPor = idActor(tx);
+    const {titulo, cliente, contacto, inicio, fin, cantidad, totalCentavos} = n;
+    const [op] = await tx.db.insert(operaciones).values({
+      empresaId: tx.empresaId, numero: siguiente, titulo, cliente, contacto, inicio, fin, cantidad, totalCentavos,
+      estado: 'tentativa', expiraEn: vencimiento(tx.ahora, politicas.tentativaHoras, inicio), creadoPor, creadoEn: tx.ahora,
+    }).returning();
+    await tx.db.insert(reservas).values(elegidos.map((r) => ({empresaId: tx.empresaId, operacionId: op.id, recursoId: r.id, desde, hasta})));
+    await tx.db.insert(operacionVersiones).values({
+      empresaId: tx.empresaId, operacionId: op.id, version: 1, creadoPor, creadoEn: tx.ahora,
+      datos: datosDe(n, elegidos),
+    });
+    await registrar(tx, {accion: 'reserva_creada', operacionId: op.id, detalle: {titulo, cantidad, recursos: elegidos.map((r) => r.nombre), expiraEn: op.expiraEn}});
+    return {id: op.id, numero: op.numero};
+  }));
 }
 
 export async function cancelar(ctx: Ctx, id: string, motivo: string): Promise<void> {
@@ -130,9 +138,18 @@ export async function cancelar(ctx: Ctx, id: string, motivo: string): Promise<vo
     if (op.estado === 'cancelada' || op.estado === 'cerrada') throw new ErrorNucleo('Este expediente ya está cerrado.');
     await tx.db.update(operaciones).set({estado: 'cancelada'}).where(eq(operaciones.id, id));
     await tx.db.update(reservas).set({activa: false}).where(eq(reservas.operacionId, id));
-    await tx.db.update(tareas).set({estado: 'cancelada'}).where(and(eq(tareas.operacionId, id), ne(tareas.estado, 'verificada')));
+    const sueltas = await tx.db.update(tareas).set({estado: 'cancelada'}).where(and(eq(tareas.operacionId, id), ne(tareas.estado, 'verificada'))).returning();
     await descartarExcepcion(tx, id, 'El expediente se canceló');
     await registrar(tx, {accion: 'operacion_cancelada', operacionId: id, detalle: {motivo: motivo.trim()}});
+    // Solo se avisa a quien ya lo tenía en su lista.
+    const activas = sueltas.filter((t) => t.activaEn <= tx.ahora);
+    const quien = await directorio(tx);
+    for (const areaId of new Set(activas.map((t) => t.areaId))) {
+      await avisar(tx, {
+        clave: `cancelada:${id}:${areaId}`, nivel: 1, operacionId: id, titulo: `Se canceló «${op.titulo}»`,
+        texto: `Ya no hace falta: ${enumerar(activas.filter((t) => t.areaId === areaId).map((t) => t.titulo))}.`, a: quien.area(areaId),
+      });
+    }
   });
 }
 

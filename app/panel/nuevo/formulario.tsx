@@ -2,14 +2,18 @@
 
 import {useRouter} from 'next/navigation';
 import {useEffect, useMemo, useState} from 'react';
-import {Plus, X} from 'lucide-react';
-import {accionOcupados, accionReservar} from '@/app/acciones.ts';
+import {accionOcupados, accionPrever, accionPublicar, accionReservar} from '@/app/acciones.ts';
 import {IconoArea} from '@/componentes/area.tsx';
-import {Aviso, Logo} from '@/componentes/ui.tsx';
+import {CheckIcon, PlusIcon, XIcon} from '@/componentes/iconos.ts';
+import {Aviso} from '@/componentes/ui.tsx';
 import {usarAccion} from '@/componentes/usar-accion.ts';
 import {aCentavos, dinero} from '@/lib/dinero.ts';
 import {aUtc, cuando, sumarDias} from '@/lib/fechas.ts';
+import type {Efecto} from '@/nucleo/versiones.ts';
 import {explotar, type Politicas, type Regla, type Vocabulario} from '@/nucleo/reglas.ts';
+
+const VACIO = {titulo: '', cliente: '', contacto: '', fecha: '', desde: '09:00', hasta: '13:00', cantidad: '', total: '', montaje: '', notas: ''};
+const ITEM = {descripcion: '', cantidad: '1', categoria: ''};
 
 interface Props {
   zona: string;
@@ -22,17 +26,21 @@ interface Props {
   recursos: {id: string; nombre: string; capacidad: number | null}[];
   categorias: {clave: string; nombre: string; sinonimos: string[]}[];
   reglas: Regla[];
+  /** Para cambiar una reserva que ya existe. */
+  editar?: {id: string; confirmada: boolean; campos: typeof VACIO; recursoIds: string[]; items: (typeof ITEM)[]};
 }
 
-const ITEM = {descripcion: '', cantidad: '1', categoria: ''};
+const tranquila = (a: Efecto) => !a.revisan.length && !a.nuevas.length && !a.yaNo.length;
 const simple = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 
 export function Formulario(p: Props) {
   const router = useRouter();
   const v = p.vocabulario;
-  const [f, setF] = useState({titulo: '', cliente: '', contacto: '', fecha: p.fecha, desde: '09:00', hasta: '13:00', cantidad: '', total: '', montaje: '', notas: ''});
-  const [elegidos, setElegidos] = useState<string[]>(p.recurso ? [p.recurso] : []);
-  const [items, setItems] = useState([ITEM]);
+  const [f, setF] = useState(p.editar?.campos ?? {...VACIO, fecha: p.fecha});
+  const [elegidos, setElegidos] = useState<string[]>(p.editar?.recursoIds ?? (p.recurso ? [p.recurso] : []));
+  const [items, setItems] = useState(p.editar?.items.length ? p.editar.items : [ITEM]);
+  const [motivo, setMotivo] = useState('');
+  const [efecto, setEfecto] = useState<{cambios: string[]; areas: Efecto[]; error?: string} | null>(null);
   const [ocupados, setOcupados] = useState<{recursoId: string; titulo: string}[]>([]);
   const {ocupado, aviso, correr} = usarAccion();
 
@@ -45,10 +53,10 @@ export function Formulario(p: Props) {
   useEffect(() => {
     let vigente = true;
     const id = setTimeout(() => {
-      accionOcupados(f.fecha, f.desde, f.hasta).then((o) => vigente && setOcupados(o)).catch(() => {});
+      accionOcupados(f.fecha, f.desde, f.hasta, p.editar?.id).then((o) => vigente && setOcupados(o)).catch(() => {});
     }, 250);
     return () => { vigente = false; clearTimeout(id); };
-  }, [f.fecha, f.desde, f.hasta]);
+  }, [f.fecha, f.desde, f.hasta, p.editar?.id]);
 
   const pasaMedianoche = Boolean(f.desde && f.hasta && f.hasta <= f.desde);
   const cantidad = Number(f.cantidad);
@@ -71,9 +79,23 @@ export function Formulario(p: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [f, items, elegidos, ocupados]);
 
+  // Al cambiar una reserva, el servidor dice a quién afecta. Nada se guarda hasta publicar.
+  useEffect(() => {
+    if (!p.editar) return;
+    let vigente = true;
+    const id = setTimeout(() => {
+      accionPrever(p.editar!.id, {...f, cantidad, recursoIds: libres, items: limpios})
+        .then((r) => vigente && setEfecto(r.ok ? r.datos! : {cambios: [], areas: [], error: r.mensaje})).catch(() => {});
+    }, 400);
+    return () => { vigente = false; clearTimeout(id); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [f, items, elegidos, ocupados]);
+
   function enviar(e: React.FormEvent) {
     e.preventDefault();
-    correr(() => accionReservar({...f, cantidad, recursoIds: libres, items: limpios}), (d) => d && router.push(`/panel/eventos/${d.id}`));
+    const datos = {...f, cantidad, recursoIds: libres, items: limpios};
+    if (p.editar) { const {id} = p.editar; correr(() => accionPublicar(id, datos, motivo), () => router.push(`/panel/eventos/${id}`)); return; }
+    correr(() => accionReservar(datos), (d) => d && router.push(`/panel/eventos/${d.id}`));
   }
 
   return (
@@ -143,11 +165,11 @@ export function Formulario(p: Props) {
                   {p.categorias.map((c) => <option key={c.clave} value={c.clave}>{c.nombre}</option>)}
                 </select>
                 <input className="campo px-2 text-center" aria-label={`Cantidad del ítem ${i + 1}`} inputMode="numeric" value={it.cantidad} onChange={(e) => cambiarItem(i, {cantidad: e.target.value.replace(/\D/g, '').slice(0, 6)})} />
-                <button type="button" className="boton boton-2 w-11 px-0" aria-label={`Quitar ítem ${i + 1}`} onClick={() => setItems(items.length > 1 ? items.filter((_, j) => j !== i) : [ITEM])}><X size={18} /></button>
+                <button type="button" className="boton boton-2 w-11 px-0" aria-label={`Quitar ítem ${i + 1}`} onClick={() => setItems(items.length > 1 ? items.filter((_, j) => j !== i) : [ITEM])}><XIcon size={16} weight="bold" /></button>
               </li>
             ))}
           </ul>
-          <button type="button" className="mt-2 flex min-h-11 items-center gap-2 text-sm font-medium text-azul" onClick={() => setItems([...items, ITEM])}><Plus size={18} aria-hidden /> Agregar otro</button>
+          <button type="button" className="mt-2 flex min-h-11 items-center gap-2 text-sm font-medium text-azul" onClick={() => setItems([...items, ITEM])}><PlusIcon size={16} weight="bold" aria-hidden /> Agregar otro</button>
         </fieldset>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -169,13 +191,44 @@ export function Formulario(p: Props) {
         </div>
       </div>
 
-      <aside className="hoja p-5 sm:p-6 xl:sticky xl:top-10">
-        <h2 className="flex items-center gap-2.5 text-lg"><Logo className="size-7" /> Torre repartirá esto</h2>
+      {p.editar ? (
+        <aside className="hoja p-5 sm:p-6 xl:sticky xl:top-8">
+          <h2 className="text-2xl tracking-[-0.03em]">A quién afecta</h2>
+          {efecto?.error ? <p className="mt-3 rounded-2xl bg-rojo-suave px-4 py-3 text-sm font-medium text-rojo-tinta">{efecto.error}</p>
+            : !efecto?.cambios.length ? <p className="mt-2 text-tinta-2">Cambia algo y aquí verás quién tiene que revisar y quién puede seguir tranquilo.</p> : (
+              <>
+                <ul className="mt-4 grid gap-1.5">{efecto.cambios.map((c) => <li key={c} className="entra rounded-2xl bg-azul-suave px-4 py-2.5 font-semibold text-azul-2">{c}</li>)}</ul>
+                {p.editar.confirmada ? (
+                  <ul className="mt-4 divide-y divide-linea">
+                    {[...efecto.areas].sort((a, b) => Number(tranquila(a)) - Number(tranquila(b))).map((a) => (
+                      <li key={a.clave} className={`flex items-start gap-3.5 py-3.5 transition-opacity duration-500 ${tranquila(a) ? 'opacity-70' : ''}`}>
+                        <IconoArea clave={a.clave} />
+                        <div className="min-w-0 flex-1 text-sm">
+                          <p className="text-base leading-snug font-semibold">{a.nombre}</p>
+                          {tranquila(a) && <p className="flex items-center gap-1.5 text-tinta-2"><CheckIcon size={13} weight="bold" aria-hidden /> Sigue igual, no se le avisa</p>}
+                          {a.revisan.length > 0 && <p className="text-amarillo-tinta"><b>Revisa otra vez:</b> {a.revisan.join(', ')}</p>}
+                          {a.nuevas.length > 0 && <p className="text-azul-2"><b>Se suma:</b> {a.nuevas.join(', ')}</p>}
+                          {a.yaNo.length > 0 && <p className="text-tinta-2"><b>Ya no hace falta:</b> {a.yaNo.join(', ')}</p>}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="mt-4 text-tinta-2">Aún no está confirmada, así que nadie tiene tareas todavía.</p>}
+                <label className="etiqueta mt-4" htmlFor="motivo">¿Por qué cambia? (opcional)</label>
+                <input id="motivo" className="campo" value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} />
+              </>
+            )}
+          <button className="boton boton-grande mt-5 w-full" disabled={ocupado || !efecto?.cambios.length}>{ocupado ? 'Publicando…' : 'Publicar cambio'}</button>
+          <Aviso aviso={aviso} />
+        </aside>
+      ) : (
+      <aside className="hoja p-5 sm:p-6 xl:sticky xl:top-8">
+        <h2 className="text-2xl tracking-[-0.03em]">Torre repartirá esto</h2>
         {previa ? (
           <dl className="mt-4 divide-y divide-linea border-y border-linea">
             {previa.map((a) => (
               <div key={a.clave} className="py-3.5">
-                <dt className="mb-2 flex items-center gap-2.5 text-sm font-semibold"><IconoArea clave={a.clave} className="size-8 rounded-[10px]" tamano={16} /> {a.nombre}</dt>
+                <dt className="mb-2 flex items-center gap-2.5 text-sm font-semibold"><IconoArea clave={a.clave} className="size-8" tamano={17} /> {a.nombre}</dt>
                 {a.tareas.map((t) => (
                   <dd key={t.clave} className="mt-1 flex justify-between gap-3 text-sm">
                     <span>{t.titulo}{t.cantidadRequerida ? ` (${t.cantidadRequerida})` : ''}</span>
@@ -190,6 +243,7 @@ export function Formulario(p: Props) {
         <p className="mt-3 text-center text-sm text-tinta-2">{libres.length ? 'El equipo recibe las tareas cuando se confirme.' : 'Elige dónde será para poder reservar.'}</p>
         <Aviso aviso={aviso} />
       </aside>
+      )}
     </form>
   );
 }

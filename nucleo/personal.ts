@@ -2,7 +2,7 @@ import {and, eq, inArray, isNull, lte, sql} from 'drizzle-orm';
 import type {Db} from '../lib/db/index.ts';
 import {hashClave, hashToken, pinNuevo, tokenNuevo, verificarClave} from '../lib/auth/clave.ts';
 import type {Token} from '../lib/auth/sesion.ts';
-import {areas, empresas, enlacesMagicos, turnos, usuarioAreas, usuarios, type Perfil} from '../lib/db/schema.ts';
+import {areas, empresas, enlacesMagicos, pushSuscripciones, turnos, usuarioAreas, usuarios, type Perfil} from '../lib/db/schema.ts';
 import {registrar} from './bitacora.ts';
 import {enTransaccion, ErrorNucleo, exigirPerfil, idActor, type Ctx} from './ctx.ts';
 
@@ -126,6 +126,7 @@ export async function cambiarActivo(ctx: Ctx, id: string, activo: boolean): Prom
     if (!activo) {
       await tx.db.update(turnos).set({fin: tx.ahora}).where(and(eq(turnos.usuarioId, id), isNull(turnos.fin)));
       await tx.db.delete(enlacesMagicos).where(eq(enlacesMagicos.usuarioId, id));
+      await tx.db.delete(pushSuscripciones).where(eq(pushSuscripciones.usuarioId, id));
     }
     await registrar(tx, {accion: activo ? 'empleado_reactivado' : 'empleado_de_baja', detalle: {nombre: u.nombre}});
   });

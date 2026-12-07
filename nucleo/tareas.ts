@@ -1,5 +1,6 @@
 import {and, eq, isNull} from 'drizzle-orm';
 import {bloqueos, evidencias, tareas, usuarioAreas, usuarios} from '../lib/db/schema.ts';
+import {avisar, directorio} from './avisos.ts';
 import {registrar} from './bitacora.ts';
 import {enTransaccion, ErrorNucleo, exigirPerfil, idActor, type Ctx} from './ctx.ts';
 
@@ -68,7 +69,7 @@ export async function cerrar(ctx: Ctx, id: string, p: Prueba): Promise<{estado: 
     }
     await resolver(tx, id, 'Resuelto por el área');
     await tx.db.update(tareas).set({
-      estado: 'verificada', cerradaPor: idActor(tx), cerradaEn: tx.ahora, cantidadContada: cantidad ?? null, nota: p.nota?.trim() || t.nota,
+      estado: 'verificada', cerradaPor: idActor(tx), cerradaEn: tx.ahora, cantidadContada: cantidad ?? null, nota: p.nota?.trim() || t.nota, cambio: null,
     }).where(eq(tareas.id, id));
     await registrar(tx, {accion: 'tarea_verificada', ...rastro, detalle: {titulo: t.titulo, contado: cantidad, foto: p.foto?.archivo}});
     return {estado: 'verificada' as const, faltante: 0};
@@ -93,8 +94,14 @@ export async function destrabar(ctx: Ctx, id: string, solucion: string): Promise
     const t = await abierta(tx, id);
     if (t.estado !== 'bloqueada') throw new ErrorNucleo('Esta tarea ya no está bloqueada.');
     if (!solucion.trim()) throw new ErrorNucleo('Escribe cómo se resuelve.');
-    await resolver(tx, id, solucion.trim());
+    const [b] = await resolver(tx, id, solucion.trim()).returning();
     await tx.db.update(tareas).set({estado: 'pendiente', tomadaPor: null, nota: solucion.trim()}).where(eq(tareas.id, id));
     await registrar(tx, {accion: 'tarea_destrabada', operacionId: t.operacionId, tareaId: id, detalle: {titulo: t.titulo, solucion: solucion.trim()}});
+    // La respuesta llega a quien pidió ayuda y a quien esté ahora en el área.
+    const quien = await directorio(tx);
+    await avisar(tx, {
+      clave: `respuesta:${b.id}`, nivel: 1, operacionId: t.operacionId, tareaIds: [id], titulo: `${tx.actor.nombre} respondió`, texto: `${solucion.trim()} (${t.titulo})`,
+      a: [...new Map([...quien.una(b.reportadoPor), ...quien.area(t.areaId)].map((p) => [p.id, p])).values()],
+    });
   });
 }

@@ -3,7 +3,7 @@ import type {MetadataRoute} from 'next';
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/', name: 'Torre de Control', short_name: 'Torre', description: 'Tu operación, con alguien siempre pendiente.', lang: 'es',
-    start_url: '/', scope: '/', display: 'standalone', background_color: '#f3f6fc', theme_color: '#1a4ae0',
+    start_url: '/', scope: '/', display: 'standalone', background_color: '#070f2c', theme_color: '#0d1a47',
     icons: [
       {src: '/icono-192.png', sizes: '192x192', type: 'image/png', purpose: 'any'},
       {src: '/icono-512.png', sizes: '512x512', type: 'image/png', purpose: 'any'},

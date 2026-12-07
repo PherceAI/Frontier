@@ -1,7 +1,8 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
-import {ChevronLeft, ChevronRight, Plus} from 'lucide-react';
-import {Encabezado, NIVEL} from '@/componentes/ui.tsx';
+import {CaretLeftIcon, CaretRightIcon, PlusIcon} from '@/componentes/iconos.ts';
+import {Luces} from '@/componentes/luces.tsx';
+import {Encabezado} from '@/componentes/ui.tsx';
 import {empresaActual, requerir} from '@/lib/auth/cookies.ts';
 import {aUtc, diaCorto, diaSemana, fechaLocal, horario, partesDia, sumarDias} from '@/lib/fechas.ts';
 import {catalogo, franjas} from '@/nucleo/consultas.ts';
@@ -19,20 +20,18 @@ export default async function Calendario({searchParams}: {searchParams: Promise<
   const lunes = sumarDias(base, -((diaSemana(base) + 6) % 7));
   const dias = Array.from({length: 7}, (_, i) => sumarDias(lunes, i));
   const [{recursos}, ocupados, lista] = await Promise.all([catalogo(ctx), ocupacion(ctx, aUtc(lunes, '00:00', zona)!, aUtc(sumarDias(lunes, 7), '00:00', zona)!), franjas(ctx)]);
-  const nivelDe = new Map(lista.map((f) => [f.id, f.nivel]));
+  const lucesDe = new Map(lista.map((f) => [f.id, f.luces]));
   const del = (d: string, recursoId?: string) => ocupados.filter((o) => (!recursoId || o.recursoId === recursoId) && fechaLocal(o.inicio, zona) === d);
   const numero = (d: string) => partesDia(aUtc(d, '12:00', zona)!, zona);
   const nombreDe = new Map(recursos.map((r) => [r.id, r.nombre]));
 
   const ficha = (o: (typeof ocupados)[number], conLugar = false) => (
     <Link key={o.operacionId + o.recursoId} href={`/panel/eventos/${o.operacionId}`}
-      className={`block rounded-xl px-3 py-2.5 text-sm leading-snug transition-colors ${o.estado === 'tentativa' ? 'border border-dashed border-[#a9b5d0] hover:bg-suave' : 'bg-azul-suave hover:bg-[#dbe6ff]'}`}>
-      <span className="flex items-center gap-1.5 text-[0.8125rem] text-tinta-2">
-        <span className={`size-2 shrink-0 rounded-full ${o.estado === 'tentativa' ? 'bg-[#98a4c0]' : NIVEL[nivelDe.get(o.operacionId) ?? 'verde'].punto}`} aria-hidden />
-        {horario(o.inicio, o.fin, zona)}
-      </span>
+      className={`block rounded-2xl px-3 py-3 text-sm leading-snug transition-transform duration-300 ease-salida hover:-translate-y-0.5 ${o.estado === 'tentativa' ? 'border-[1.5px] border-dashed border-[#a9b5d0] bg-papel' : 'noche bg-linear-160 from-[#2f61f2] to-[#102f9c] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_12px_20px_-12px_rgb(16_47_156/0.9)]'}`}>
+      <span className={`block text-[0.8125rem] ${o.estado === 'tentativa' ? 'text-tinta-2' : 'text-white/90'}`}>{horario(o.inicio, o.fin, zona)}</span>
       <span className="mt-0.5 block font-semibold break-words">{o.titulo}</span>
-      {(conLugar || o.estado === 'tentativa') && <span className="block text-[0.8125rem] text-tinta-2">{[conLugar && nombreDe.get(o.recursoId), o.estado === 'tentativa' && 'Sin confirmar'].filter(Boolean).join('. ')}</span>}
+      {(conLugar || o.estado === 'tentativa') && <span className={`block text-[0.8125rem] ${o.estado === 'tentativa' ? 'text-tinta-2' : 'text-white/90'}`}>{[conLugar && nombreDe.get(o.recursoId), o.estado === 'tentativa' && 'Sin confirmar'].filter(Boolean).join('. ')}</span>}
+      {o.estado !== 'tentativa' && (lucesDe.get(o.operacionId)?.length ?? 0) > 0 && <Luces luces={lucesDe.get(o.operacionId)!} className="mt-2.5 !gap-1 [&_.foco]:h-3 [&_.foco]:w-[5px]" />}
     </Link>
   );
 
@@ -40,9 +39,9 @@ export default async function Calendario({searchParams}: {searchParams: Promise<
     <>
       <Encabezado titulo="Calendario" detalle={`Del ${diaCorto(lunes)} al ${diaCorto(dias[6])}`}>
         <div className="flex gap-2">
-          <Link className="boton boton-2 w-11 px-0" href={`?semana=${sumarDias(lunes, -7)}`} aria-label="Semana anterior"><ChevronLeft size={18} /></Link>
+          <Link className="boton boton-2 w-11 px-0" href={`?semana=${sumarDias(lunes, -7)}`} aria-label="Semana anterior"><CaretLeftIcon size={17} weight="bold" /></Link>
           <Link className="boton boton-2" href="/panel/calendario">Hoy</Link>
-          <Link className="boton boton-2 w-11 px-0" href={`?semana=${sumarDias(lunes, 7)}`} aria-label="Semana siguiente"><ChevronRight size={18} /></Link>
+          <Link className="boton boton-2 w-11 px-0" href={`?semana=${sumarDias(lunes, 7)}`} aria-label="Semana siguiente"><CaretRightIcon size={17} weight="bold" /></Link>
         </div>
       </Encabezado>
 
@@ -56,7 +55,7 @@ export default async function Calendario({searchParams}: {searchParams: Promise<
             </span>
             <span className="space-y-2">
               {del(d).map((o) => ficha(o, true))}
-              {d >= hoy && <Link href={`/panel/nuevo?fecha=${d}`} className="flex min-h-11 items-center gap-2 px-1 text-sm font-medium text-azul"><Plus size={16} aria-hidden /> Reservar</Link>}
+              {d >= hoy && <Link href={`/panel/nuevo?fecha=${d}`} className="flex min-h-11 items-center gap-2 px-1 text-sm font-medium text-azul"><PlusIcon size={15} weight="bold" aria-hidden /> Reservar</Link>}
             </span>
           </li>
         ))}
@@ -85,8 +84,8 @@ export default async function Calendario({searchParams}: {searchParams: Promise<
                       {del(d, r.id).map((o) => ficha(o))}
                       {d >= hoy && (
                         <Link href={`/panel/nuevo?fecha=${d}&recurso=${r.id}`} aria-label={`Reservar ${r.nombre} el ${diaCorto(d)}`}
-                          className="flex min-h-9 flex-1 items-center justify-center rounded-xl text-[#a9b5d0] transition-colors hover:bg-azul-suave hover:text-azul">
-                          <Plus size={17} strokeWidth={1.7} />
+                          className="flex min-h-9 flex-1 items-center justify-center rounded-xl text-azul opacity-0 transition-[opacity,background-color] duration-200 group-hover:opacity-60 hover:bg-azul-suave hover:opacity-100! focus-visible:opacity-100 [@media(hover:none)]:opacity-60">
+                          <PlusIcon size={17} weight="bold" />
                         </Link>
                       )}
                     </div>

@@ -1,5 +1,7 @@
 import {and, asc, eq, sql} from 'drizzle-orm';
 import {areas, excepciones, operaciones, operacionVersiones, pagos, reglas, tareas, type EstadoOperacion} from '../lib/db/schema.ts';
+import {dinero} from '../lib/dinero.ts';
+import {avisar, directorio} from './avisos.ts';
 import {registrar} from './bitacora.ts';
 import {empresaDe, enTransaccion, ErrorNucleo, exigirPerfil, idActor, operacionDe, type Ctx, type Operacion} from './ctx.ts';
 import {explotar} from './reglas.ts';
@@ -9,7 +11,7 @@ import {descartarExcepcion, liberarVencidas, reabrir} from './reservas.ts';
 
 export const anticipoDe = (totalCentavos: number, pct: number) => Math.ceil((totalCentavos * pct) / 100);
 
-async function confirmar(tx: Ctx, op: Operacion, via: 'anticipo' | 'excepcion') {
+export async function confirmar(tx: Ctx, op: Operacion, via: 'anticipo' | 'excepcion') {
   await tx.db.update(operaciones).set({estado: 'confirmada', confirmadaVia: via, confirmadaEn: tx.ahora, expiraEn: null}).where(eq(operaciones.id, op.id));
   const [{datos}] = await tx.db.select().from(operacionVersiones)
     .where(and(eq(operacionVersiones.operacionId, op.id), eq(operacionVersiones.version, op.versionActual)));
@@ -63,6 +65,11 @@ export async function pedirExcepcion(ctx: Ctx, operacionId: string, motivo: stri
       solicitadaPor: idActor(tx), solicitadaEn: tx.ahora,
     }).returning({id: excepciones.id});
     await registrar(tx, {accion: 'excepcion_solicitada', operacionId: op.id, detalle: {motivo: motivo.trim()}});
+    const {politicas} = await empresaDe(tx);
+    await avisar(tx, {
+      clave: `excepcion:${ex.id}`, nivel: 2, operacionId: op.id, titulo: 'Espera tu decisión',
+      texto: `Confirmar «${op.titulo}» sin anticipo, por ${dinero(op.totalCentavos)}. ${motivo.trim()}`, a: (await directorio(tx)).jefes(...politicas.aprobadores),
+    });
     return ex;
   });
 }
@@ -77,6 +84,10 @@ export async function resolverExcepcion(ctx: Ctx, id: string, aprobar: boolean, 
     await tx.db.update(excepciones)
       .set({estado: aprobar ? 'aprobada' : 'rechazada', resueltaPor: idActor(tx), resueltaEn: tx.ahora, nota}).where(eq(excepciones.id, id));
     await registrar(tx, {accion: aprobar ? 'excepcion_aprobada' : 'excepcion_rechazada', operacionId: ex.operacionId, detalle: {motivo: ex.motivo, nota}});
+    await avisar(tx, {
+      clave: `decision:${id}`, nivel: 2, operacionId: ex.operacionId, titulo: aprobar ? 'Excepción aprobada' : 'Excepción rechazada',
+      texto: `${tx.actor.nombre} ${aprobar ? 'aprobó' : 'rechazó'} confirmar «${(await operacionDe(tx, ex.operacionId)).titulo}» sin anticipo.`, a: (await directorio(tx)).una(ex.solicitadaPor),
+    });
     if (!aprobar) return;
     await liberarVencidas(tx);
     await confirmar(tx, await reabrir(tx, await operacionDe(tx, ex.operacionId)), 'excepcion');

@@ -4,19 +4,19 @@ import {accionTurno} from '@/app/acciones.ts';
 import {Aviso} from '@/componentes/ui.tsx';
 import {usarAccion} from '@/componentes/usar-accion.ts';
 
+/** Un interruptor: encendido, los avisos de tu área te llegan a ti. Fuera de turno ocupa su propia fila para que no se olvide. */
 export function Marcar({enTurno}: {enTurno: boolean}) {
   const {ocupado, aviso, correr} = usarAccion();
   return (
-    <div className="mt-5">
-      <div className="flex items-center justify-between gap-3 rounded-[18px] bg-white/15 py-2 pr-2 pl-4">
-        <span className="flex items-center gap-2.5 font-medium">
-          <span className={`size-2 rounded-full ${enTurno ? 'bg-[#6ff0b0]' : 'bg-white/40'}`} aria-hidden />{enTurno ? 'Estás de turno' : '¿Ya empezaste tu turno?'}
+    <div className={enTurno ? '' : 'order-last mt-2 basis-full'}>
+      <button type="button" role="switch" aria-checked={enTurno} aria-label="En turno" disabled={ocupado} onClick={() => correr(() => accionTurno(!enTurno))}
+        className={`flex items-center justify-between gap-3 rounded-full text-left font-semibold transition-colors duration-300 disabled:opacity-70 ${enTurno ? 'min-h-11' : 'min-h-14 w-full bg-white py-1.5 pr-2 pl-5 text-azul-2'}`}>
+        {!enTurno && 'Toca para empezar tu turno'}
+        <span className={`relative h-10 w-[4.25rem] shrink-0 rounded-full transition-colors duration-300 ${enTurno ? 'bg-[#2fbf77]' : 'bg-[#c9d5ee]'}`} aria-hidden>
+          <span className={`absolute top-1 left-1 size-8 rounded-full bg-white shadow-[0_3px_8px_rgb(7_15_44/0.35)] transition-transform duration-500 ease-salida ${enTurno ? 'translate-x-7' : ''}`} />
         </span>
-        <button className={`min-h-11 rounded-xl px-4 font-medium transition-transform active:scale-[0.98] disabled:opacity-60 ${enTurno ? 'bg-white/20 text-white' : 'bg-white text-azul'}`} disabled={ocupado} onClick={() => correr(() => accionTurno(!enTurno))}>
-          {enTurno ? 'Terminar' : 'Empezar'}
-        </button>
-      </div>
-      <Aviso aviso={aviso} />
+      </button>
+      {!aviso?.ok && <Aviso aviso={aviso} />}
     </div>
   );
 }

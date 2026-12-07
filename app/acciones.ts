@@ -3,6 +3,7 @@
 import {headers} from 'next/headers';
 import {revalidatePath} from 'next/cache';
 import {redirect} from 'next/navigation';
+import {after} from 'next/server';
 import {z} from 'zod';
 import {falloDeIp, ipFrenada} from '@/lib/auth/clave.ts';
 import {cerrarSesion, iniciarSesion, INICIO_DE, requerir} from '@/lib/auth/cookies.ts';
@@ -11,11 +12,15 @@ import type {Perfil} from '@/lib/db/schema.ts';
 import {aCentavos, dinero} from '@/lib/dinero.ts';
 import {aUtc, sumarDias} from '@/lib/fechas.ts';
 import {borrarFoto, guardarFoto} from '@/lib/fotos.ts';
+import {vuelta} from '@/lib/vigilante.ts';
+import {desuscribir, leerAvisos, suscribir} from '@/nucleo/avisos.ts';
 import {pedirExcepcion, registrarPago, resolverExcepcion} from '@/nucleo/confirmacion.ts';
 import {empresaDe, ErrorNucleo, type Ctx} from '@/nucleo/ctx.ts';
 import {cambiarActivo, crearEmpleado, crearEnlace, entrarConClave, entrarConPin, marcarTurno, nuevoPin, usarEnlace, type Usuario} from '@/nucleo/personal.ts';
-import {cancelar, ocupacion, reservar} from '@/nucleo/reservas.ts';
+import {cancelar, ocupacion, reservar, type NuevaOperacion} from '@/nucleo/reservas.ts';
 import {cerrar, destrabar, reportar, tomar} from '@/nucleo/tareas.ts';
+import {prever, publicarVersion, type Efecto} from '@/nucleo/versiones.ts';
+import {recordar} from '@/nucleo/vigilante.ts';
 
 export type Respuesta<T = undefined> = {ok: true; mensaje?: string; datos?: T} | {ok: false; mensaje: string};
 
@@ -28,6 +33,8 @@ async function con<T>(perfiles: Perfil[], fn: (ctx: Ctx) => Promise<{mensaje?: s
   const ctx = await requerir(...perfiles);
   try {
     const r = await fn(ctx);
+    // La Torre mira de nuevo enseguida: si esto afecta a alguien, se entera ya y no en el próximo minuto.
+    after(vuelta);
     revalidatePath('/', 'layout');
     return {ok: true, ...r};
   } catch (e) {
@@ -71,7 +78,10 @@ export async function accionEnlace(token: string): Promise<Respuesta> {
   return entrar(async () => usarEnlace(await getDb(), Texto.parse(token), new Date()));
 }
 
-export async function accionSalir() {
+/** Al salir, este teléfono deja de recibir los avisos de esa persona. */
+export async function accionSalir(endpoint: string | null) {
+  const ctx = await requerir('empleado', 'gerencia', 'dueno');
+  if (endpoint) await desuscribir(ctx, Texto.max(2000).parse(endpoint));
   await cerrarSesion();
   redirect('/entrar');
 }
@@ -92,29 +102,44 @@ function tramo(f: {fecha: string; desde: string; hasta: string}, zona: string) {
   return inicio && fin ? {inicio, fin} : null;
 }
 
-export async function accionOcupados(fecha: string, desde: string, hasta: string): Promise<{recursoId: string; titulo: string}[]> {
+export async function accionOcupados(fecha: string, desde: string, hasta: string, excepto?: string): Promise<{recursoId: string; titulo: string}[]> {
   const ctx = await requerir(...JEFES);
   const e = await empresaDe(ctx);
   const t = tramo({fecha: String(fecha), desde: String(desde), hasta: String(hasta)}, e.zonaHoraria);
   if (!t) return [];
   const antes = new Date(t.inicio.getTime() - e.politicas.preparacionMin * 60_000);
   const despues = new Date(t.fin.getTime() + e.politicas.retiroMin * 60_000);
-  return (await ocupacion(ctx, antes, despues)).map((o) => ({recursoId: o.recursoId, titulo: o.titulo}));
+  return (await ocupacion(ctx, antes, despues, excepto && Id.parse(excepto))).map((o) => ({recursoId: o.recursoId, titulo: o.titulo}));
+}
+
+async function leerFormulario(ctx: Ctx, entrada: FormularioOperacion): Promise<NuevaOperacion> {
+  const f = FormularioOperacion.parse(entrada);
+  const t = tramo(f, (await empresaDe(ctx)).zonaHoraria);
+  if (!t) throw new ErrorNucleo('Revisa la fecha y las horas.');
+  const totalCentavos = f.total.trim() ? aCentavos(f.total) : 0;
+  if (totalCentavos === null) throw new ErrorNucleo('El valor total no se entiende. Ejemplo: 1200 o 1.200,50');
+  return {
+    ...t, titulo: f.titulo.trim(), cliente: f.cliente.trim(), contacto: f.contacto.trim() || null, cantidad: f.cantidad, totalCentavos,
+    recursoIds: f.recursoIds, montaje: f.montaje.trim() || null, notas: f.notas.trim() || null, items: f.items.filter((i) => i.descripcion.trim()),
+  };
 }
 
 export async function accionReservar(entrada: FormularioOperacion): Promise<Respuesta<{id: string}>> {
-  return con(JEFES, async (ctx) => {
-    const f = FormularioOperacion.parse(entrada);
-    const t = tramo(f, (await empresaDe(ctx)).zonaHoraria);
-    if (!t) throw new ErrorNucleo('Revisa la fecha y las horas.');
-    const totalCentavos = f.total.trim() ? aCentavos(f.total) : 0;
-    if (totalCentavos === null) throw new ErrorNucleo('El valor total no se entiende. Ejemplo: 1200 o 1.200,50');
-    const {id} = await reservar(ctx, {
-      ...t, titulo: f.titulo.trim(), cliente: f.cliente.trim(), contacto: f.contacto.trim() || null, cantidad: f.cantidad, totalCentavos,
-      recursoIds: f.recursoIds, montaje: f.montaje.trim() || null, notas: f.notas.trim() || null, items: f.items.filter((i) => i.descripcion.trim()),
-    });
-    return {datos: {id}};
-  });
+  return con(JEFES, async (ctx) => ({datos: {id: (await reservar(ctx, await leerFormulario(ctx, entrada))).id}}));
+}
+
+/** Muestra a quién afecta un cambio antes de publicarlo. No guarda nada. */
+export async function accionPrever(id: string, entrada: FormularioOperacion): Promise<Respuesta<{cambios: string[]; areas: Efecto[]}>> {
+  const ctx = await requerir(...JEFES);
+  try {
+    return {ok: true, datos: await prever(ctx, Id.parse(id), await leerFormulario(ctx, entrada))};
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+export async function accionPublicar(id: string, entrada: FormularioOperacion, motivo: string): Promise<Respuesta<{version: number}>> {
+  return con(JEFES, async (ctx) => ({datos: {version: (await publicarVersion(ctx, Id.parse(id), await leerFormulario(ctx, entrada), Texto.parse(motivo).trim() || null)).version}}));
 }
 
 export async function accionPago(id: string, monto: string, referencia: string): Promise<Respuesta> {
@@ -193,6 +218,30 @@ export async function accionTurno(entra: boolean): Promise<Respuesta> {
     await marcarTurno(ctx, entra === true);
     return {};
   });
+}
+
+// ---------- avisos ----------
+
+export async function accionRecordar(operacionId: string, a: 'area' | 'gerencia'): Promise<Respuesta> {
+  return con(JEFES, async (ctx) => ({mensaje: `Listo, le avisamos a ${new Intl.ListFormat('es').format(await recordar(ctx, Id.parse(operacionId), a === 'gerencia' ? a : 'area'))}.`}));
+}
+
+export async function accionLeerAvisos() {
+  await leerAvisos(await requerir(...TODOS));
+  revalidatePath('/', 'layout');
+}
+
+const Suscripcion = z.object({endpoint: z.url().max(2000), keys: z.object({p256dh: z.string().max(200), auth: z.string().max(100)})});
+
+export async function accionSuscribir(entrada: unknown): Promise<Respuesta> {
+  const ctx = await requerir(...TODOS);
+  try {
+    const s = Suscripcion.parse(entrada);
+    await suscribir(ctx, s.endpoint, s.keys);
+    return {ok: true};
+  } catch (e) {
+    return fallo(e);
+  }
 }
 
 // ---------- equipo ----------

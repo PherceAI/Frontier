@@ -1,32 +1,38 @@
-import Link from 'next/link';
-import {ChevronRight} from 'lucide-react';
-import type {Nota} from '@/nucleo/vigia.ts';
-import {Logo, NIVEL} from './ui.tsx';
+'use client';
 
-/** La Torre como compañera de trabajo: cuenta lo que notó, de lo más urgente a lo que salió bien. */
+import Link from 'next/link';
+import {accionRecordar} from '@/app/acciones.ts';
+import type {Nota} from '@/nucleo/vigia.ts';
+import {BellRingingIcon, CaretRightIcon} from './iconos.ts';
+import {Aviso, IconoNivel} from './ui.tsx';
+import {usarAccion} from './usar-accion.ts';
+
+function Fila({n}: {n: Nota}) {
+  const {ocupado, aviso, correr} = usarAccion();
+  return (
+    <li className="flex gap-4 px-5 py-5 sm:px-6">
+      <IconoNivel nivel={n.nivel} />
+      <div className="min-w-0 flex-1">
+        <p className="pt-0.5 text-[1.0625rem] leading-snug font-medium tracking-[-0.012em] text-pretty">{n.texto}</p>
+        {(n.preguntar || n.operacionId || n.clave === 'turnos') && !aviso?.ok && (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {n.preguntar && <button className="boton boton-chico" disabled={ocupado} onClick={() => correr(() => accionRecordar(n.operacionId!, n.preguntar!))}><BellRingingIcon size={16} weight="fill" aria-hidden /> {ocupado ? 'Avisando…' : n.preguntar === 'area' ? 'Preguntar al área' : 'Preguntar a Gerencia'}</button>}
+            <Link href={n.operacionId ? `/panel/eventos/${n.operacionId}` : '/panel/equipo'} className="boton boton-2 boton-chico">{n.operacionId ? 'Ver' : 'Ver equipo'} <CaretRightIcon size={13} weight="bold" aria-hidden /></Link>
+          </div>
+        )}
+        <Aviso aviso={aviso} />
+      </div>
+    </li>
+  );
+}
+
+/** La Torre como compañera de trabajo: cuenta lo que notó y deja actuar ahí mismo. */
 export function NotasTorre({notas, className}: {notas: Nota[]; className?: string}) {
   if (!notas.length) return null;
   return (
     <section className={className}>
-      <h2 className="mb-4 flex items-center gap-2.5 text-xl"><Logo className="size-7" /> Torre notó esto</h2>
-      <ul className="hoja divide-y divide-linea overflow-hidden">
-        {notas.map((n) => {
-          const {Icono, suave, texto} = NIVEL[n.nivel];
-          const cuerpo = (
-            <>
-              <span className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${suave}`}><Icono size={18} strokeWidth={2} aria-hidden /><span className="sr-only">{texto}: </span></span>
-              <span className="min-w-0 flex-1 pt-1.5 leading-snug">{n.texto}</span>
-            </>
-          );
-          return (
-            <li key={n.clave}>
-              {n.operacionId
-                ? <Link href={`/panel/eventos/${n.operacionId}`} className="group flex gap-3.5 px-5 py-3.5 transition-colors hover:bg-[#f8faff]">{cuerpo}<ChevronRight size={16} className="mt-2.5 shrink-0 text-[#98a4c0] transition-transform group-hover:translate-x-0.5" aria-hidden /></Link>
-                : <div className="flex gap-3.5 px-5 py-3.5">{cuerpo}</div>}
-            </li>
-          );
-        })}
-      </ul>
+      <h2 className="mb-4 text-2xl tracking-[-0.03em]">Torre notó esto</h2>
+      <ul className="hoja divide-y divide-linea">{notas.map((n) => <Fila key={n.clave} n={n} />)}</ul>
     </section>
   );
 }

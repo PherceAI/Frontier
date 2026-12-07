@@ -24,14 +24,14 @@ export function Entrada() {
 
   const pestana = (m: typeof modo, texto: string) => (
     <button type="button" aria-pressed={modo === m} onClick={() => { setModo(m); setAviso(null); }}
-      className={`min-h-11 flex-1 rounded-[11px] text-sm font-medium transition-colors ${modo === m ? 'bg-papel text-azul shadow-[0_1px_3px_rgb(12_30_92/0.14)]' : 'text-tinta-2 hover:text-tinta'}`}>
+      className={`min-h-11 flex-1 rounded-full text-sm font-semibold transition-colors ${modo === m ? 'bg-papel text-azul shadow-[0_1px_3px_rgb(12_30_92/0.14)]' : 'text-tinta-2 hover:text-tinta'}`}>
       {texto}
     </button>
   );
 
   return (
     <>
-      <div className="flex gap-1 rounded-[14px] bg-[#e0e7f5] p-1">
+      <div className="flex gap-1 rounded-full bg-[#dbe4f6] p-1">
         {pestana('pin', 'Soy del equipo')}
         {pestana('clave', 'Dueño o Gerencia')}
       </div>

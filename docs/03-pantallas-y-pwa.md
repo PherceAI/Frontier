@@ -8,10 +8,11 @@
 
 /turno             EMPLEADO   Mi Turno Hoy
 
-/panel             GERENCIA   Necesitan tu ayuda + próximos eventos
+/panel             GERENCIA   Línea de 72 horas + para destrabar + equipo ahora
 /panel/calendario             Semana por salón
 /panel/nuevo                  Formulario guiado con vista previa de tareas
 /panel/eventos/[id]           Expediente: estado, pagos, tareas por área, historial
+/panel/eventos/[id]/cambiar   Cambiar algo y ver a quién afecta antes de publicar
 /panel/equipo                 Personas, áreas, PIN y enlaces
 /panel/ajustes     (Fase 4)   Reglas, políticas y recursos
 
@@ -21,16 +22,9 @@
 
 Cada perfil entra directo a su pantalla. El Dueño también puede abrir el panel; Gerencia no aprueba excepciones salvo que la política lo permita.
 
-## Idea visual: un vistazo basta
+## Idea visual: luces de pista
 
-Interfaz premium, limpia y en azul corporativo. Cada evento es una fila con los mismos datos en el mismo lugar: **día · evento y salón · áreas · avance · estado**. Quien aprende a leer una, las lee todas.
-
-- **Letra:** Instrument Sans.
-- **Azul:** todo lo que se puede tocar o está elegido.
-- **Verde, amarillo, naranja y rojo:** solo para el estado, siempre con una palabra.
-- **Cada área con su ícono y su color,** para reconocerla sin leer.
-
-El detalle está en `DESIGN.md`.
+Una cabina de noche para lo que está vivo y hojas blancas para lo que se hace. Cada tarea es una luz: llena si está lista, aro si toca ahora, apagada si es para después, de color si necesita atención. El detalle está en `DESIGN.md`.
 
 ## Torre, la presencia que acompaña
 
@@ -44,40 +38,31 @@ Torre lee la operación cada vez que alguien abre su pantalla y cuenta hasta cua
 | Áreas con tareas activas y nadie en turno | Dueño (Gerencia lo ve en su propia lista) |
 | Tareas cerradas en las últimas 24 horas | Dueño y Gerencia |
 
-Son reglas, no IA. En la Fase 2 estas notas también saldrán como notificación; en la Fase 3 la IA las redactará mejor, sin decidir nada.
+Cada nota se puede resolver ahí mismo: **Preguntar al área** o **Preguntar a Gerencia** les manda un aviso. Son reglas, no IA; en la Fase 3 la IA las redactará mejor, sin decidir nada.
+
+Lo que no puede esperar a que alguien abra la app sale como aviso: queda en la campana y, si la persona lo activó, suena en su teléfono.
 
 ## Empleado: Mi Turno Hoy
 
-**Al abrir:** «Hola, Pepe», un botón para marcar turno y las tareas activas de sus áreas, la más urgente primero.
-
-```
-┌────────────────────────────────────┐
-│ Contar vasos                       │
-│ Se necesitan 150 para Congreso     │
-│ Andino, viernes 18:00              │
-│ Hasta mañana, 18:00                │
-│ [   −   ]     [ 120 ]     [   +   ]│
-│ [ Listo                          ] │
-│ [ Necesito ayuda                 ] │
-└────────────────────────────────────┘
-```
+**Al abrir:** «Hola, Pepe», un interruptor para el turno y **una sola tarea**, la más urgente. Arriba qué hacer y cuánto tiempo queda; abajo con qué responder: teclado grande, cámara o un botón. Con las flechas pasa a otra y con «1 de 8» ve la lista completa.
 
 | Situación | Qué pasa |
 |---|---|
 | Tarea de confirmación | Un toque en **Listo** |
-| Tarea con número | Escribe lo contado. Si falta, el botón cambia a **Avisar que faltan 30** |
+| Tarea con número | Cuenta con el teclado o toca **Hay 150**. Si falta, el botón cambia a **Avisar que faltan 30** |
 | Tarea con foto | **Tomar foto** abre la cámara; al elegirla se envía y se cierra |
 | Necesito ayuda | Motivos rápidos (falta material, está dañado, no alcanzo) y una nota opcional |
 | Gerencia destrabó | La tarea vuelve con el mensaje: «Gerencia: llegan 30 alquilados mañana a las 9» |
 | Otro la cerró antes | «Ya lo cerró Pepito a las 10:42» |
 | Sin tareas | «Todo al día. Lo próximo: Prueba de sonido, viernes 15:00» |
 | Sin señal | Fase 1: «No se guardó, revisa tu señal» y se conserva lo escrito. Fase 4: se guarda y se envía al volver |
+| Cambió el evento | La tarea vuelve con «Personas: 150 → 160» |
 
-Las tareas futuras van plegadas y sin botones. Una prueba de sonido no se puede cerrar tres días antes.
+Las tareas futuras van en la lista, sin botones. Una prueba de sonido no se puede cerrar tres días antes.
 
 ## Gerencia
 
-**Inicio.** Primero lo que está trabado, con quién lo reportó y un campo para responder ahí mismo. Luego las áreas con tareas y sin nadie en turno. Al final, los próximos eventos, una fila cada uno.
+**Inicio.** La línea de 72 horas: un carril por evento, cada pieza donde vence. Después lo que está trabado, con quién lo reportó y respuestas listas («Compramos los 8»). Al lado, quién está en turno en cada área. Al final, los eventos como pases de abordar.
 
 **Nuevo evento.** Una sola página:
 1. Qué, para quién, cuándo y cuántas personas.
@@ -91,18 +76,18 @@ El botón dice **Reservar 48 horas**. Las tareas se crean al confirmar, no antes
 
 **Equipo.** Alta en una línea: nombre, usuario o teléfono y área. El PIN se genera solo y se muestra una vez, junto al enlace para enviar por WhatsApp. Dar de baja es un botón con confirmación.
 
-**Cambios (Fase 2).** Se edita el expediente y, antes de publicar, se ve el impacto: «Se vuelve a pedir confirmación a Bodega y Cocina. Audio no cambia».
+**Cambios.** Se edita el expediente y, antes de publicar, se ve el impacto por área: quién revisa otra vez, qué se suma, qué ya no hace falta y quién sigue igual y no recibe nada.
 
 **Revisión de documentos (Fase 3).** Documento a la izquierda, datos a la derecha, con los dudosos marcados.
 
 ## Dueño: 15 segundos
 
-1. **Una frase:** «Todo en orden» o «2 eventos necesitan atención».
-2. **Agenda** ordenada por riesgo. En rojo o amarillo se lee el motivo: «Bodega: faltan 30 vasos».
-3. **Excepciones por aprobar**, con motivo, monto y quién la pide. Aprobar o rechazar ahí mismo.
+1. **Una frase** con su causa: «Tu equipo resuelve 2 cosas. Bodega: faltan 40 vasos».
+2. **La cuenta regresiva** de lo próximo, con una luz por tarea.
+3. **Lo que espera su decisión**, con motivo, monto y quién lo pide.
 4. **Saldo por cobrar**, total y por evento.
 
-Sin menú lateral y sin gráficos. El naranja de Gerencia lo ve como amarillo: todavía hay alguien resolviéndolo.
+Sin menú lateral. El naranja de Gerencia lo ve como amarillo: todavía hay alguien resolviéndolo.
 
 ## PWA
 

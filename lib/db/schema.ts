@@ -4,7 +4,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import type {Condicion, PlantillaTarea, Politicas, Vocabulario} from '../../nucleo/reglas.ts';
 
-// Esquema de la Fase 1. La explicación completa está en docs/01-base-de-datos.md.
+// Esquema de las Fases 1 y 2. La explicación completa está en docs/01-base-de-datos.md.
 // La restricción contra choques y la bitácora inmutable van en drizzle/0001_garantias.sql.
 
 const id = () => uuid().primaryKey().defaultRandom();
@@ -49,6 +49,8 @@ export const empresas = pgTable('empresas', {
   zonaHoraria: text().notNull().default('America/Guayaquil'),
   vocabulario: jsonb().$type<Vocabulario>().notNull(),
   politicas: jsonb().$type<Politicas>().notNull(),
+  /** Última vuelta del vigilante. Si queda vieja, la Torre lo dice en pantalla. */
+  revisadaEn: hora(),
   creadoEn: hora().notNull().defaultNow(),
 });
 
@@ -248,6 +250,8 @@ export const tareas = pgTable('tareas', {
   cerradaEn: hora(),
   cantidadContada: integer(),
   nota: text(),
+  /** Por qué hay que mirarla otra vez: «Personas: 120 → 150». */
+  cambio: text(),
 }, (t) => [
   unique().on(t.operacionId, t.clave),
   unique().on(t.empresaId, t.id),
@@ -298,3 +302,37 @@ export const bitacora = pgTable('bitacora', {
   huellaAnterior: text().notNull(),
   huella: text().notNull(),
 }, (t) => [index('bitacora_por_operacion').on(t.empresaId, t.operacionId, t.id)]);
+
+/** Cola de avisos. La clave única hace que repetir una vuelta del vigilante no duplique nada. */
+export const avisos = pgTable('avisos', {
+  id: id(),
+  clave: text().notNull().unique(),
+  empresaId: uuid().notNull(),
+  usuarioId: uuid().notNull(),
+  operacionId: uuid(),
+  /** De qué tareas habla. Si ya están todas resueltas, no se molesta a nadie. */
+  tareaIds: uuid().array().notNull().default(sql`'{}'::uuid[]`),
+  nivel: integer().$type<1 | 2 | 3>().notNull(),
+  titulo: text().notNull(),
+  texto: text().notNull(),
+  creadoEn: hora().notNull(),
+  enviarDesde: hora().notNull(),
+  intentos: integer().notNull().default(0),
+  enviadoEn: hora(),
+  leidoEn: hora(),
+  error: text(),
+}, (t) => [
+  foreignKey({columns: [t.empresaId, t.usuarioId], foreignColumns: [usuarios.empresaId, usuarios.id]}),
+  index('avisos_por_enviar').on(t.enviarDesde).where(sql`${t.enviadoEn} is null`),
+  index('avisos_de_persona').on(t.usuarioId, t.creadoEn),
+  check('avisos_nivel', sql`${t.nivel} between 1 and 3`),
+]);
+
+/** Un teléfono o navegador que aceptó recibir avisos. Es del último que entró en ese aparato. */
+export const pushSuscripciones = pgTable('push_suscripciones', {
+  endpoint: text().primaryKey(),
+  empresaId: uuid().notNull(),
+  usuarioId: uuid().notNull(),
+  claves: jsonb().$type<{p256dh: string; auth: string}>().notNull(),
+  creadaEn: hora().notNull(),
+}, (t) => [foreignKey({columns: [t.empresaId, t.usuarioId], foreignColumns: [usuarios.empresaId, usuarios.id]})]);

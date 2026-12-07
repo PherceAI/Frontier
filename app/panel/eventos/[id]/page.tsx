@@ -1,8 +1,13 @@
 import type {Metadata} from 'next';
 import {notFound} from 'next/navigation';
+import Link from 'next/link';
 import {IconoArea} from '@/componentes/area.tsx';
+import {Aproximacion, Cabina} from '@/componentes/cabina.tsx';
+import {Cuenta} from '@/componentes/cuenta.tsx';
+import {PencilSimpleIcon} from '@/componentes/iconos.ts';
 import {Refrescar} from '@/componentes/refrescar.tsx';
-import {Avance, Marca} from '@/componentes/ui.tsx';
+import {Luces} from '@/componentes/luces.tsx';
+import {Marca} from '@/componentes/ui.tsx';
 import {empresaActual, requerir} from '@/lib/auth/cookies.ts';
 import {dinero} from '@/lib/dinero.ts';
 import {cuando, dia, faltan, horario} from '@/lib/fechas.ts';
@@ -30,6 +35,7 @@ export default async function Expediente({params}: {params: Promise<{id: string}
   const vencida = op.estado === 'expirada' || (op.estado === 'tentativa' && op.expiraEn! <= ctx.ahora);
   const pendiente = x.excepcion?.estado === 'pendiente' ? x.excepcion : null;
   const aprueba = x.politicas.aprobadores.some((p) => p === ctx.actor.perfil);
+  const cambiable = (op.estado === 'tentativa' && !vencida) || (op.estado === 'confirmada' && op.inicio > ctx.ahora);
   const areas = [...new Set(x.tareas.map((t) => t.area))];
 
   const historial = (
@@ -47,38 +53,40 @@ export default async function Expediente({params}: {params: Promise<{id: string}
       </ol>
     </>
   );
-  const dato = (nombre: string, valor: React.ReactNode) => <div><dt className="text-sm text-tinta-2">{nombre}</dt><dd className="mt-0.5 font-medium">{valor}</dd></div>;
+  const dato = (nombre: string, valor: React.ReactNode) => <div><dt className="text-sm text-white/80">{nombre}</dt><dd className="mt-0.5 text-lg leading-snug font-semibold tracking-[-0.015em]">{valor}</dd></div>;
 
   return (
     <>
       <Refrescar segundos={30} />
-      <div className="mb-6">
-        <div className="mb-3">{abierta || !viva ? <Marca nivel={null} texto={ESTADO_OPERACION[vencida ? 'expirada' : op.estado]} /> : <Marca nivel={nivelOperacion(x.tareas.map((t) => t.nivel))} />}</div>
-        <h1 className="max-w-[24ch] text-[2rem] leading-[1.1] tracking-[-0.035em] sm:text-[2.5rem]">{op.titulo}</h1>
-        <p className="mt-2 text-tinta-2">{op.cliente}{op.contacto ? `, ${op.contacto}` : ''}. Expediente {String(op.numero).padStart(4, '0')}, versión {op.versionActual}</p>
-      </div>
+      <Cabina className="p-5 sm:p-8 lg:p-10">
+        <Aproximacion className="-top-10 left-[46%] -z-10 w-[30rem] opacity-60 [mask-image:linear-gradient(#000_40%,transparent_75%)] max-xl:hidden" />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {abierta || !viva ? <Marca nivel={null} texto={ESTADO_OPERACION[vencida ? 'expirada' : op.estado]} /> : <Marca nivel={nivelOperacion(x.tareas.map((t) => t.nivel))} />}
+          {cambiable && <Link href={`/panel/eventos/${id}/cambiar`} className="boton boton-claro"><PencilSimpleIcon size={17} weight="fill" aria-hidden /> Cambiar algo</Link>}
+        </div>
+        <div className="mt-6 flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
+          <div className="min-w-0">
+            <h1 className="max-w-[18ch] text-[2.5rem] leading-none tracking-[-0.04em] sm:text-[3.5rem]">{op.titulo}</h1>
+            <p className="mt-3 text-white/90">{op.cliente}{op.contacto ? `, ${op.contacto}` : ''}. Expediente {String(op.numero).padStart(4, '0')}, versión {op.versionActual}</p>
+          </div>
+          {viva && op.inicio > ctx.ahora && <p><span className="block text-white/85">Empieza en</span><Cuenta hasta={op.inicio} ahora={ctx.ahora} className="mt-1 text-[3.5rem] leading-[0.9]" /></p>}
+        </div>
+        <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-white/15 pt-6 md:grid-cols-4">
+          {dato('Cuándo', <><span className="block first-letter:uppercase">{dia(op.inicio, ctx.ahora, zona)}</span>{horario(op.inicio, op.fin, zona)}</>)}
+          {dato(x.recursos.length > 1 ? e.vocabulario.recursos : e.vocabulario.recurso, x.recursos.join(' y '))}
+          {dato(e.vocabulario.cantidad, op.cantidad)}
+          {dato(e.vocabulario.montaje, datos.montaje ?? 'Por definir')}
+        </dl>
+        {datos.items.length > 0 && <ul className="mt-6 flex flex-wrap gap-2" aria-label="Incluye">{datos.items.map((i, n) => <li key={n} className="pastilla h-auto min-h-8 bg-white/12 py-1 whitespace-normal">{i.cantidad > 1 ? `${i.cantidad} × ${i.descripcion}` : i.descripcion}</li>)}</ul>}
+        {datos.notas && <p className="mt-5 max-w-[70ch] whitespace-pre-line text-white/90">{datos.notas}</p>}
+      </Cabina>
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_23rem]">
+      <div className="mt-10 grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_23rem]">
         <div className="min-w-0 space-y-6">
-          <section className="hoja p-5 sm:p-7">
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-4">
-              {dato('Cuándo', <><span className="block first-letter:uppercase">{dia(op.inicio, ctx.ahora, zona)}</span>{horario(op.inicio, op.fin, zona)}</>)}
-              {dato(x.recursos.length > 1 ? e.vocabulario.recursos : e.vocabulario.recurso, x.recursos.join(' y '))}
-              {dato(e.vocabulario.cantidad, op.cantidad)}
-              {dato(e.vocabulario.montaje, datos.montaje ?? 'Por definir')}
-            </dl>
-            {datos.items.length > 0 && (
-              <ul className="mt-6 flex flex-wrap gap-2 border-t border-linea pt-6" aria-label="Incluye">
-                {datos.items.map((i, n) => <li key={n} className="pastilla h-auto min-h-8 bg-azul-suave py-1 text-azul-2 whitespace-normal">{i.cantidad > 1 ? `${i.cantidad} × ${i.descripcion}` : i.descripcion}</li>)}
-              </ul>
-            )}
-            {datos.notas && <p className="mt-4 max-w-[70ch] whitespace-pre-line text-tinta-2">{datos.notas}</p>}
-          </section>
-
           <section>
-            <h2 className="mt-9 mb-4 text-xl">Tareas</h2>
+            <h2 className="mb-4 text-2xl tracking-[-0.03em]">Tareas</h2>
             {areas.length ? (
-              <div className="space-y-3">
+              <div className="grid gap-5">
                 {areas.map((area) => {
                   const suyas = x.tareas.filter((t) => t.area === area);
                   const vivas = suyas.filter((t) => t.estado !== 'cancelada');
@@ -86,7 +94,7 @@ export default async function Expediente({params}: {params: Promise<{id: string}
                     <div key={area} className="hoja px-5 sm:px-6">
                       <div className="flex items-center justify-between gap-4 pt-5 pb-3">
                         <h3 className="flex min-w-0 items-center gap-3 text-base"><IconoArea clave={suyas[0].areaClave} /> {area}</h3>
-                        <div className="w-24 shrink-0">{vivas.length > 0 && <Avance hechas={vivas.filter((t) => t.estado === 'verificada').length} total={vivas.length} />}</div>
+                        <Luces className="shrink-0" luces={vivas.map((t) => ({...t, trabada: t.estado === 'bloqueada' || ctx.ahora > t.venceEn}))} />
                       </div>
                       <ul className="divide-y divide-linea border-t border-linea">
                         {suyas.map((t) => (
@@ -97,6 +105,7 @@ export default async function Expediente({params}: {params: Promise<{id: string}
                                 {t.cerro ? `${t.cerro}, ${hora(t.cerradaEn!)}` : t.activaEn > ctx.ahora ? `Se activa ${hora(t.activaEn)}` : `${t.venceEn < ctx.ahora ? 'Venció' : 'Hasta'} ${hora(t.venceEn)}`}
                               </p>
                               {t.bloqueo && <p className="text-sm font-medium text-naranja-tinta">{t.bloqueo}</p>}
+                              {t.cambio && <p className="text-sm font-medium text-amarillo-tinta">{t.cambio}</p>}
                               {t.nota && <p className="text-sm">Gerencia: {t.nota}</p>}
                               {t.fotos.map((f) => (
                                 <a key={f} href={`/api/evidencias/${f}`} target="_blank" rel="noreferrer" className="mt-2 inline-block">

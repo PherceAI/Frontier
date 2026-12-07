@@ -1,15 +1,17 @@
 'use client';
 
 import {useEffect, useRef, useState} from 'react';
-import {Plus} from 'lucide-react';
 import {accionActivo, accionCrearEmpleado, accionCrearEnlace, accionNuevoPin} from '@/app/acciones.ts';
+import {IconoArea} from '@/componentes/area.tsx';
+import {PlusIcon} from '@/componentes/iconos.ts';
 import {Aviso, Avatar, Vacio} from '@/componentes/ui.tsx';
 import {usarAccion} from '@/componentes/usar-accion.ts';
 
 interface Persona {id: string; nombre: string; usuario: string; activo: boolean; enTurno: boolean; areas: string[]}
 interface Acceso {id: string; nombre: string; usuario: string; pin?: string; enlace?: string}
 
-export function Equipo({codigo, gente, areas}: {codigo: string; gente: Persona[]; areas: {id: string; nombre: string}[]}) {
+export function Equipo({codigo, gente, areas}: {codigo: string; gente: Persona[]; areas: {id: string; clave: string; nombre: string}[]}) {
+  const claveDe = (area: string) => areas.find((a) => a.nombre === area)?.clave ?? '';
   const [nombre, setNombre] = useState('');
   const [usuario, setUsuario] = useState('');
   const [elegidas, setElegidas] = useState<string[]>([]);
@@ -34,7 +36,7 @@ export function Equipo({codigo, gente, areas}: {codigo: string; gente: Persona[]
       <div className="xl:order-2">
         <div aria-live="polite">
           {acceso && (
-            <div ref={tarjeta} className="entra mb-6 panel-azul rounded-[20px] p-6 shadow-flota">
+            <div ref={tarjeta} className="entra mb-6 cabina rounded-[24px] p-6 shadow-flota">
               <p className="text-lg font-semibold tracking-[-0.02em]">Acceso de {acceso.nombre}</p>
               {acceso.pin && (
                 <dl className="mt-4 grid grid-cols-3 gap-3 text-sm">
@@ -54,7 +56,7 @@ export function Equipo({codigo, gente, areas}: {codigo: string; gente: Persona[]
             </div>
           )}
         </div>
-        {!abierto && <button className="boton boton-grande w-full xl:hidden" onClick={() => setAbierto(true)}><Plus size={20} aria-hidden /> Agregar a alguien</button>}
+        {!abierto && <button className="boton boton-grande w-full xl:hidden" onClick={() => setAbierto(true)}><PlusIcon size={18} weight="bold" aria-hidden /> Agregar a alguien</button>}
         <form className={`hoja p-5 sm:p-6 ${abierto ? '' : 'max-xl:hidden'}`} onSubmit={(e) => {
           e.preventDefault();
           correr(() => accionCrearEmpleado(nombre, usuario, elegidas), (d) => { if (d) { mostrar({...d, usuario: usuario.trim().toLowerCase()}); setNombre(''); setUsuario(''); setElegidas([]); setAbierto(false); } });
@@ -68,9 +70,9 @@ export function Equipo({codigo, gente, areas}: {codigo: string; gente: Persona[]
             <legend className="etiqueta">Áreas que cubre</legend>
             <div className="flex flex-wrap gap-2">
               {areas.map((a) => (
-                <label key={a.id} className="opcion min-h-10 !rounded-full px-4 text-sm has-checked:bg-azul has-checked:text-white">
+                <label key={a.id} className="opcion min-h-11 !gap-2 !rounded-full py-1.5 pr-4 pl-2 text-sm font-medium">
                   <input type="checkbox" className="sr-only" checked={elegidas.includes(a.id)} onChange={(e) => setElegidas(e.target.checked ? [...elegidas, a.id] : elegidas.filter((x) => x !== a.id))} />
-                  {a.nombre}
+                  <IconoArea clave={a.clave} className="size-7" tamano={15} /> {a.nombre}
                 </label>
               ))}
             </div>
@@ -85,14 +87,15 @@ export function Equipo({codigo, gente, areas}: {codigo: string; gente: Persona[]
           {gente.map((p) => (
             <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4">
               <span className={`relative ${p.activo ? '' : 'opacity-50'}`}>
-                <Avatar nombre={p.nombre} className="size-11" />
+                <Avatar nombre={p.nombre} className="size-12" />
                 {p.enTurno && <span className="absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full border-[3px] border-papel bg-verde" aria-hidden />}
               </span>
               <div className="min-w-0 flex-1 basis-44">
                 <p className={`font-semibold tracking-[-0.012em] ${p.activo ? '' : 'text-tinta-2'}`}>{p.nombre}</p>
-                <p className="text-sm text-tinta-2">{p.activo ? (p.enTurno ? 'En turno. ' : '') : 'De baja. '}{p.areas.join(', ')}</p>
+                <p className={`text-sm ${p.enTurno ? 'font-medium text-verde-tinta' : 'text-tinta-2'}`}>{p.activo ? (p.enTurno ? 'En turno' : 'Fuera de turno') : 'De baja'}</p>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <ul className={`flex flex-1 basis-56 flex-wrap gap-x-4 gap-y-1.5 text-sm ${p.activo ? '' : 'opacity-50'}`}>{p.areas.map((a) => <li key={a} className="flex items-center gap-2"><IconoArea clave={claveDe(a)} className="size-7" tamano={15} /> {a}</li>)}</ul>
+              <div className="flex flex-wrap gap-2 lg:w-[17.5rem] lg:justify-end">
                 {p.activo ? (baja === p.id ? (
                   <>
                     <button className="boton boton-peligro boton-chico" disabled={ocupado} onClick={() => correr(() => accionActivo(p.id, false), () => setBaja(null))}>Sí, dar de baja</button>

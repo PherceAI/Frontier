@@ -1,4 +1,4 @@
-// Levanta un Postgres desechable en Docker, corre las pruebas de concurrencia y lo borra.
+// Levanta un Postgres desechable en Docker, corre las pruebas de concurrencia y de respaldo, y lo borra.
 import {execFileSync, spawnSync} from 'node:child_process';
 
 const docker = (...a) => execFileSync('docker', a, {encoding: 'utf8'}).trim();
@@ -12,8 +12,8 @@ try {
     if (i > 60) throw new Error('Postgres no arrancó');
     await new Promise((r) => setTimeout(r, 500));
   }
-  const r = spawnSync(process.execPath, ['--import', 'tsx', '--test', 'tests/postgres/concurrencia.test.mts'], {
-    stdio: 'inherit', env: {...process.env, TEST_DATABASE_URL: `postgres://postgres:prueba@127.0.0.1:${puerto}/postgres`},
+  const r = spawnSync(process.execPath, ['--import', 'tsx', '--test', '--test-concurrency=1', 'tests/postgres/concurrencia.test.mts', 'tests/postgres/respaldo.test.mts'], {
+    stdio: 'inherit', env: {...process.env, TEST_CONTENEDOR: id, TEST_DATABASE_URL: `postgres://postgres:prueba@127.0.0.1:${puerto}/postgres`},
   });
   codigo = r.status ?? 1;
 } finally {

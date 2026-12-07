@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: path.resolve(__dirname),
   devIndicators: false,
   // PGlite (Postgres en WASM, solo en local) no se empaqueta: se carga tal cual desde node_modules.
-  serverExternalPackages: ['@electric-sql/pglite', 'pg'],
+  serverExternalPackages: ['@electric-sql/pglite', 'pg', 'web-push'],
   eslint: {ignoreDuringBuilds: true},
   // Las fotos de evidencia llegan ya comprimidas desde el teléfono.
   experimental: {serverActions: {bodySizeLimit: '6mb'}},

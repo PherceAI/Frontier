@@ -54,7 +54,7 @@ export function faltan(d: Date, ahora: Date): string {
   const min = Math.round(Math.abs(ms) / 60_000);
   const h = Math.floor(min / 60);
   const dias = Math.floor(h / 24);
-  const texto = min < 60 ? `${min} min` : h < 24 ? `${h} h` : `${dias} ${dias === 1 ? 'día' : 'días'}${h % 24 ? ` y ${h % 24} h` : ''}`;
+  const texto = min < 60 ? `${min} min` : h < 3 && min % 60 ? `${h} h ${min % 60} min` : h < 24 ? `${h} h` : `${dias} ${dias === 1 ? 'día' : 'días'}${h % 24 ? ` y ${h % 24} h` : ''}`;
   return `${ms < 0 ? 'hace' : 'en'} ${texto}`;
 }
 

@@ -1,4 +1,5 @@
 import type {EstadoOperacion, EstadoTarea} from './db/schema.ts';
+import {enumerar} from './cambios.ts';
 import {dinero} from './dinero.ts';
 
 export const ESTADO_OPERACION: Record<EstadoOperacion, string> = {
@@ -28,6 +29,10 @@ export function hecho(accion: string, d: Record<string, any>): string {
     case 'tarea_verificada': return `terminó «${d.titulo}»${d.contado !== undefined ? `, contó ${d.contado}` : ''}${d.foto ? ', con foto' : ''}`;
     case 'tarea_bloqueada': return d.faltante ? `contó ${d.contado} de ${d.requerido} en «${d.titulo}»: faltan ${d.faltante}` : `pidió ayuda en «${d.titulo}»${entre(d.motivo)}`;
     case 'tarea_destrabada': return `respondió en «${d.titulo}»${entre(d.solucion)}`;
+    case 'version_publicada': return `publicó la versión ${d.version}. ${(d.cambios ?? []).join('. ')}${d.motivo ? `. Motivo: ${d.motivo}` : ''}${d.revisan?.length ? `. Vuelve a revisar: ${d.revisan.join(', ')}` : ''}`;
+    case 'aviso_enviado': return `avisó a ${enumerar(d.a ?? [], 4)}${entre(d.titulo)}`;
+    case 'operacion_empezo': return 'marcó que empezó';
+    case 'operacion_termino': return 'marcó que terminó. Queda por liquidar';
     default: return accion.replaceAll('_', ' ');
   }
 }

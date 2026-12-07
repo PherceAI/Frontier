@@ -18,10 +18,11 @@ Calendario, confirmación, tareas automáticas, PIN, Mi Turno Hoy y semáforo. C
 Versiones con diff y reconfirmación, vigilante, push, escalamiento, estado del vigilante y despliegue en Coolify con respaldos diarios.
 
 **Se acepta cuando:**
-- Cambiar de 120 a 150 personas pide reconfirmar a Bodega y no molesta a Audio.
-- Reiniciar el servidor no pierde ni duplica avisos.
-- El push llega a un Android y a un iPhone reales con la app instalada.
-- Un respaldo se restaura en una base vacía.
+- ✅ Cambiar de 120 a 150 personas pide reconfirmar a Bodega y no molesta a Audio.
+- ✅ Reiniciar el servidor no pierde ni duplica avisos.
+- ✅ Un respaldo se restaura en una base vacía (`npm run test:postgres`).
+- ⏳ El push llega a un Android y a un iPhone reales con la app instalada. Necesita HTTPS: se comprueba al desplegar.
+- ⏳ Desplegado en Coolify con respaldo diario. Falta definir servidor y dominio.
 
 **Es la primera versión para un hotel real.** Sugerencia: dos semanas con 3 a 5 eventos, en paralelo a WhatsApp.
 

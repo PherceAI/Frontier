@@ -1,9 +1,11 @@
 import {and, asc, desc, eq, gt, inArray, isNull, ne, notInArray, or, sql} from 'drizzle-orm';
 import {alias} from 'drizzle-orm/pg-core';
+import type {EstadoTarea} from '../lib/db/schema.ts';
 import {
   areas, bitacora, bloqueos, categoriasItem, evidencias, excepciones, operaciones, operacionVersiones, pagos, recursos, reglas, reservas,
   tareas, turnos, usuarioAreas, usuarios, type EstadoOperacion,
 } from '../lib/db/schema.ts';
+import {directorio} from './avisos.ts';
 import {empresaDe, idActor, operacionDe, type Ctx} from './ctx.ts';
 import {nivelOperacion, nivelTarea, NIVELES, type Nivel} from './semaforo.ts';
 
@@ -13,6 +15,19 @@ const TERMINADAS = ['verificada', 'cancelada'] as const;
 const VIVAS: EstadoOperacion[] = ['tentativa', 'confirmada', 'en_ejecucion', 'por_liquidar'];
 const gravedad = (n: Nivel) => NIVELES.indexOf(n);
 const tentativaVigente = (ctx: Ctx) => or(ne(operaciones.estado, 'tentativa'), gt(operaciones.expiraEn, ctx.ahora));
+
+/** Una tarea vista de lejos. */
+export interface Luz {
+  id: string;
+  titulo: string;
+  area: string;
+  areaClave: string;
+  estado: EstadoTarea;
+  nivel: Nivel;
+  trabada: boolean;
+  activaEn: Date;
+  venceEn: Date;
+}
 
 export interface Franja {
   id: string;
@@ -29,6 +44,7 @@ export interface Franja {
   /** Lo más grave, en una frase: «Bodega: faltan 30 vasos». */
   motivo: string | null;
   areas: {clave: string; nombre: string; hechas: number; total: number; nivel: Nivel}[];
+  luces: Luz[];
 }
 
 /** Una franja por operación viva: las que vienen y las pasadas que aún tienen tareas abiertas. */
@@ -67,6 +83,10 @@ export async function franjas(ctx: Ctx): Promise<Franja[]> {
       id: o.id, numero: o.numero, titulo: o.titulo, cliente: o.cliente, estado: o.estado, inicio: o.inicio, fin: o.fin, cantidad: o.cantidad,
       expiraEn: o.expiraEn, recursos: ocupan.filter((r) => r.operacionId === o.id).map((r) => r.nombre),
       nivel: nivelOperacion(deEsta.map((x) => x.nivel)), motivo, areas: [...porArea.values()],
+      luces: deEsta.map((x) => ({
+        id: x.t.id, titulo: x.t.titulo, area: x.area, areaClave: x.areaClave, estado: x.t.estado, nivel: x.nivel,
+        trabada: x.t.estado === 'bloqueada' || ctx.ahora > x.t.venceEn, activaEn: x.t.activaEn, venceEn: x.t.venceEn,
+      })),
     };
   });
 }
@@ -77,7 +97,7 @@ const reporta = alias(usuarios, 'reporta');
 export function necesitanAyuda(ctx: Ctx) {
   return ctx.db.select({
     tareaId: tareas.id, titulo: tareas.titulo, motivo: bloqueos.motivo, reportadoEn: bloqueos.reportadoEn, por: reporta.nombre,
-    contada: tareas.cantidadContada, requerida: tareas.cantidadRequerida, area: areas.nombre,
+    contada: tareas.cantidadContada, requerida: tareas.cantidadRequerida, area: areas.nombre, areaClave: areas.clave,
     operacionId: operaciones.id, operacion: operaciones.titulo, inicio: operaciones.inicio,
   }).from(bloqueos)
     .innerJoin(tareas, eq(tareas.id, bloqueos.tareaId)).innerJoin(areas, eq(areas.id, tareas.areaId))
@@ -93,6 +113,15 @@ export function areasSinTurno(ctx: Ctx) {
       eq(tareas.empresaId, ctx.empresaId), notInArray(tareas.estado, [...TERMINADAS]), sql`${tareas.activaEn} <= ${ctx.ahora.toISOString()}::timestamptz`,
       sql`not exists (select 1 from ${usuarioAreas} ua join ${turnos} tu on tu.usuario_id = ua.usuario_id and tu.fin is null where ua.area_id = ${areas.id})`,
     )).groupBy(areas.id).orderBy(asc(areas.orden));
+}
+
+/** Cada área ahora mismo: quién está y qué tiene entre manos. */
+export async function areasAhora(ctx: Ctx, lista: Franja[]) {
+  const [todas, quien] = await Promise.all([ctx.db.select().from(areas).where(and(eq(areas.empresaId, ctx.empresaId), eq(areas.activa, true))).orderBy(asc(areas.orden)), directorio(ctx)]);
+  return todas.map((a) => ({
+    clave: a.clave, nombre: a.nombre, enTurno: quien.area(a.id).filter((p) => p.enTurno).map((p) => p.nombre),
+    luces: lista.flatMap((f) => f.luces).filter((l) => l.areaClave === a.clave && l.activaEn <= ctx.ahora && l.estado !== 'verificada'),
+  }));
 }
 
 const pide = alias(usuarios, 'pide');
@@ -151,14 +180,16 @@ export async function miTurno(ctx: Ctx) {
     .where(eq(usuarioAreas.usuarioId, yo)).orderBy(asc(areas.orden));
   const [abierto] = await ctx.db.select().from(turnos).where(and(eq(turnos.usuarioId, yo), isNull(turnos.fin)));
   const filas = misAreas.length ? await ctx.db.select({
-    t: tareas, area: areas.nombre, operacion: operaciones.titulo, inicio: operaciones.inicio, tomo: toma.nombre, bloqueo: bloqueos.motivo,
+    t: tareas, area: areas.nombre, areaClave: areas.clave, operacion: operaciones.titulo, inicio: operaciones.inicio, tomo: toma.nombre, bloqueo: bloqueos.motivo,
   }).from(tareas).innerJoin(areas, eq(areas.id, tareas.areaId)).innerJoin(operaciones, eq(operaciones.id, tareas.operacionId))
     .leftJoin(toma, eq(toma.id, tareas.tomadaPor)).leftJoin(bloqueos, and(eq(bloqueos.tareaId, tareas.id), isNull(bloqueos.resueltoEn)))
     .where(and(eq(tareas.empresaId, ctx.empresaId), inArray(tareas.areaId, misAreas.map((a) => a.id)), notInArray(tareas.estado, [...TERMINADAS])))
     .orderBy(asc(tareas.venceEn), desc(tareas.critica), asc(tareas.titulo)) : [];
   // Lo que espera respuesta de Gerencia va al final: la persona ya hizo su parte.
   const activas = filas.filter((f) => f.t.activaEn <= ctx.ahora).sort((a, b) => Number(a.t.estado === 'bloqueada') - Number(b.t.estado === 'bloqueada'));
-  return {areas: misAreas, enTurno: Boolean(abierto), activas, proximas: filas.filter((f) => f.t.activaEn > ctx.ahora)};
+  const [{hechas}] = await ctx.db.select({hechas: sql<number>`count(*)::int`}).from(tareas)
+    .where(and(eq(tareas.empresaId, ctx.empresaId), eq(tareas.cerradaPor, yo), eq(tareas.estado, 'verificada'), gt(tareas.cerradaEn, abierto?.inicio ?? new Date(ctx.ahora.getTime() - 12 * 3_600_000))));
+  return {areas: misAreas, enTurno: Boolean(abierto), hechas, activas, proximas: filas.filter((f) => f.t.activaEn > ctx.ahora)};
 }
 
 export async function equipo(ctx: Ctx) {

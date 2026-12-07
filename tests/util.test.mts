@@ -31,5 +31,6 @@ test('las fechas se leen como las diría una persona', () => {
   assert.equal(faltan(masHoras(HOY, 70), HOY), 'en 2 días y 22 h');
   assert.equal(faltan(masHoras(HOY, 5), HOY), 'en 5 h');
   assert.equal(faltan(masHoras(HOY, 0.5), HOY), 'en 30 min');
+  assert.equal(faltan(masHoras(HOY, 1.9), HOY), 'en 1 h 54 min', 'cerca del momento, los minutos importan');
   assert.equal(faltan(masHoras(HOY, -3), HOY), 'hace 3 h');
 });

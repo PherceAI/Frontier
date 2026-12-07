@@ -14,7 +14,7 @@ export default async function PaginaEquipo() {
     <>
       <Refrescar segundos={60} />
       <Encabezado titulo="Equipo" detalle={`${gente.filter((g) => g.enTurno).length} en turno de ${gente.filter((g) => g.activo).length}`} />
-      <Equipo codigo={e.codigo} gente={gente} areas={areas.map(({id, nombre}) => ({id, nombre}))} />
+      <Equipo codigo={e.codigo} gente={gente} areas={areas.map(({id, clave, nombre}) => ({id, clave, nombre}))} />
     </>
   );
 }

@@ -1,18 +1,23 @@
-import {AudioLines, Armchair, ConciergeBell, Package, ReceiptText, Shapes, Truck, UtensilsCrossed, Warehouse, type LucideIcon} from 'lucide-react';
+import {ArmchairIcon, CallBellIcon, ForkKnifeIcon, HandCoinsIcon, MicrophoneStageIcon, PackageIcon, ShapesIcon, TruckIcon, WarehouseIcon, type Icon} from './iconos.ts';
 
-/** Cada área se reconoce por su ícono y su color. Ninguno es verde, amarillo, naranja ni rojo: esos son del semáforo. */
-const APARIENCIA: Record<string, [LucideIcon, string]> = {
-  recepcion: [ConciergeBell, 'bg-azul-suave text-azul'],
-  cocina: [UtensilsCrossed, 'bg-[#fdebf6] text-[#a81f78]'],
-  bodega: [Package, 'bg-[#e2f5fa] text-[#0a6a84]'],
-  audio: [AudioLines, 'bg-[#f1ebff] text-[#6633cf]'],
-  montaje: [Armchair, 'bg-[#f4eee7] text-[#75563a]'],
-  cobranza: [ReceiptText, 'bg-[#e7ecf6] text-[#34446b]'],
-  patio: [Warehouse, 'bg-[#e2f5fa] text-[#0a6a84]'],
-  despacho: [Truck, 'bg-[#f1ebff] text-[#6633cf]'],
+/** Cada área tiene su pieza, como un ícono de teléfono. Ninguna es verde, amarilla, naranja ni roja: esos son del semáforo. */
+const APARIENCIA: Record<string, [Icon, string, string]> = {
+  recepcion: [CallBellIcon, '#6a97ff', '#1c4ae2'],
+  cocina: [ForkKnifeIcon, '#ff86bd', '#cf2c80'],
+  bodega: [PackageIcon, '#48cfe8', '#0a7d9f'],
+  audio: [MicrophoneStageIcon, '#a891ff', '#5a34dc'],
+  montaje: [ArmchairIcon, '#8fa3d2', '#42558f'],
+  cobranza: [HandCoinsIcon, '#4b68c4', '#12276a'],
+  patio: [WarehouseIcon, '#48cfe8', '#0a7d9f'],
+  despacho: [TruckIcon, '#a891ff', '#5a34dc'],
 };
 
-export function IconoArea({clave, className = 'size-9 rounded-xl', tamano = 18}: {clave: string; className?: string; tamano?: number}) {
-  const [Icono, color] = APARIENCIA[clave] ?? [Shapes, 'bg-azul-suave text-azul'];
-  return <span className={`flex shrink-0 items-center justify-center ${color} ${className}`} aria-hidden><Icono size={tamano} strokeWidth={1.9} /></span>;
+export function IconoArea({clave, className = 'size-10', tamano = 21}: {clave: string; className?: string; tamano?: number}) {
+  const [Icono, claro, hondo] = APARIENCIA[clave] ?? [ShapesIcon, '#6a97ff', '#1c4ae2'];
+  return (
+    <span className={`flex shrink-0 items-center justify-center rounded-[32%] text-white ${className}`} aria-hidden
+      style={{background: `linear-gradient(160deg, ${claro}, ${hondo})`, boxShadow: `inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -1px 0 rgb(0 0 0 / 0.18), 0 7px 12px -6px ${hondo}`}}>
+      <Icono size={tamano} weight="fill" />
+    </span>
+  );
 }

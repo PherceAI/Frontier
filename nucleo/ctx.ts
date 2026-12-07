@@ -31,6 +31,9 @@ export function enTransaccion<T>(ctx: Ctx, fn: (tx: Ctx) => Promise<T>): Promise
   });
 }
 
+/** La Torre cuando actúa sola: libera reservas, avisa y escala. */
+export const comoTorre = (ctx: Ctx): Ctx => ({...ctx, actor: {id: null, nombre: 'Torre', perfil: 'gerencia'}});
+
 export function exigirPerfil(ctx: Ctx, ...perfiles: Perfil[]) {
   if (!perfiles.includes(ctx.actor.perfil)) throw new ErrorNucleo('No tienes permiso para hacer esto.');
 }

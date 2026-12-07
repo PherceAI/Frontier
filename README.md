@@ -20,7 +20,7 @@ Para empezar de cero, detén el servidor y borra `data-local/`.
 | `npm test` | Pruebas del núcleo, en memoria |
 | `npm run tipos` | Revisa los tipos |
 | `npm run build` | Compila para producción |
-| `npm run test:postgres` | 20 reservas simultáneas contra Postgres real (necesita Docker) |
+| `npm run test:postgres` | 20 reservas simultáneas y restauración de un respaldo, en Postgres real (necesita Docker) |
 
 No compiles con `npm run dev` abierto: comparten la carpeta `.next`.
 
@@ -39,5 +39,5 @@ El sistema visual está en `DESIGN.md`.
 
 ## Producción
 
-`Dockerfile` listo para Coolify. Necesita `DATABASE_URL` (Postgres), `SESSION_SECRET` y un volumen en `/data` para las fotos.
+`Dockerfile` listo para Coolify. Necesita `DATABASE_URL` (Postgres), `SESSION_SECRET` y un volumen en `/data` para las fotos y las llaves de notificaciones. `APP_URL` es la dirección pública: Apple la exige para entregar avisos.
 Con HTTPS se instala en el teléfono como aplicación. `DEMO=1` carga el hotel ficticio y sus claves públicas: solo en servidores de prueba.
