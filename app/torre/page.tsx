@@ -1,11 +1,11 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
+import {Heroe} from '@/componentes/heroe.tsx';
 import {Refrescar} from '@/componentes/refrescar.tsx';
-import {Salir} from '@/componentes/salir.tsx';
-import {Franja, NIVEL, Vacio} from '@/componentes/ui.tsx';
+import {Encabezado, FilaEvento, Vacio} from '@/componentes/ui.tsx';
 import {empresaActual, requerir} from '@/lib/auth/cookies.ts';
 import {dinero} from '@/lib/dinero.ts';
-import {cuando, dia} from '@/lib/fechas.ts';
+import {cuando, dia, fechaLarga, saludo} from '@/lib/fechas.ts';
 import {excepcionesPendientes, franjas, porCobrar} from '@/nucleo/consultas.ts';
 import {nivelOperacion, NIVELES, type Nivel} from '@/nucleo/semaforo.ts';
 import {Resolver} from './resolver.tsx';
@@ -19,81 +19,70 @@ export default async function Torre() {
   const ctx = await requerir('dueno');
   const [e, todas, excepciones, saldos] = await Promise.all([empresaActual(), franjas(ctx), excepcionesPendientes(ctx), porCobrar(ctx)]);
   const v = e.vocabulario;
+  const zona = e.zonaHoraria;
   const lista = todas
     .map((f) => ({...f, nivel: paraDueno(f.nivel), areas: f.areas.map((a) => ({...a, nivel: paraDueno(a.nivel)}))}))
     .sort((a, b) => NIVELES.indexOf(b.nivel) - NIVELES.indexOf(a.nivel) || a.inicio.getTime() - b.inicio.getTime());
   const nivel = nivelOperacion(lista.map((f) => f.nivel));
   const n = lista.filter((f) => f.nivel === nivel).length;
   const cuantos = `${n} ${(n === 1 ? v.operacion : v.operaciones).toLowerCase()}`;
-  const frase = nivel === 'rojo' ? `${cuantos} en riesgo` : nivel === 'amarillo' ? `${cuantos} con pendientes` : 'Todo en orden';
-  const apoyo = nivel === 'rojo' ? 'Hay algo sin resolver y queda poco tiempo.' : nivel === 'amarillo' ? 'El equipo está en eso y todavía hay margen.' : 'No hay nada que necesite tu atención.';
-  const {Icono, celda} = NIVEL[nivel];
 
   return (
     <>
       <Refrescar segundos={30} />
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-4 pt-3">
-        <p className="font-bold">{e.nombre}</p>
-        <div className="flex items-center">
-          <Link href="/panel" className="flex min-h-11 items-center rounded-md px-3 text-sm text-tinta-2 hover:bg-[#e3e9ef]">Ver operación</Link>
-          <Salir />
-        </div>
-      </header>
-      <main className="mx-auto max-w-6xl px-4 pt-4 pb-16">
-        <div className={`flex items-center gap-4 rounded-lg px-5 py-5 ${celda}`}>
-          <Icono size={36} strokeWidth={2.25} className="shrink-0" aria-hidden />
-          <div>
-            <h1 className="text-2xl">{frase}</h1>
-            <p>{apoyo}</p>
-          </div>
-        </div>
+      <Encabezado titulo={`${saludo(ctx.ahora, zona)}, ${ctx.actor.nombre.split(' ')[0]}`} detalle={fechaLarga(ctx.ahora, zona)} />
+      <Heroe nivel={nivel} lista={lista} ahora={ctx.ahora} zona={zona}
+        frase={nivel === 'rojo' ? `${cuantos} en riesgo` : nivel === 'amarillo' ? `${cuantos} con pendientes` : 'Todo está en orden'}
+        apoyo={nivel === 'rojo' ? 'Hay algo sin resolver y queda poco tiempo.' : nivel === 'amarillo' ? 'Tu equipo está en eso y todavía hay margen.' : 'Nada necesita tu atención en este momento.'} />
 
-        {excepciones.length > 0 && (
-          <section className="mt-8">
-            <h2 className="mb-3 text-lg">Esperan tu decisión</h2>
-            <ul className="hoja divide-y divide-linea">
-              {excepciones.map((x) => (
-                <li key={x.id} className="gap-6 px-5 py-4 sm:flex sm:items-center sm:justify-between">
-                  <div className="mb-3 sm:mb-0">
-                    <p className="font-bold">{x.titulo}: confirmar sin anticipo</p>
-                    <p className="mt-0.5 max-w-[65ch]">{x.motivo}</p>
-                    <p className="mt-0.5 text-sm text-tinta-2">{x.cliente}, {dinero(x.totalCentavos)}, {cuando(x.inicio, ctx.ahora, e.zonaHoraria)}. Lo pide {x.por}.</p>
-                  </div>
-                  <Resolver id={x.id} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        <section className="mt-8">
-          <h2 className="mb-3 text-lg">Agenda</h2>
+      <div className="mt-9 grid items-start gap-9 xl:grid-cols-[minmax(0,1fr)_21rem] xl:gap-6">
+        <section className="order-2 xl:order-1">
+          <h2 className="mb-4 text-xl">Agenda</h2>
           {lista.length
-            ? <ul className="grid gap-2">{lista.map((f) => <Franja key={f.id} f={f} ahora={ctx.ahora} zona={e.zonaHoraria} cantidad={v.cantidad} href={`/panel/eventos/${f.id}`} />)}</ul>
-            : <Vacio titulo="No hay nada agendado">Lo que Gerencia reserve aparecerá aquí.</Vacio>}
+            ? <ul className="hoja divide-y divide-linea overflow-hidden">{lista.map((f) => <FilaEvento key={f.id} f={f} ahora={ctx.ahora} zona={zona} cantidad={v.cantidad} />)}</ul>
+            : <Vacio titulo="Agenda libre">Lo que Gerencia reserve aparecerá aquí.</Vacio>}
         </section>
 
-        {saldos.length > 0 && (
-          <section className="mt-8">
-            <h2 className="mb-3 flex items-baseline justify-between gap-4 text-lg">Por cobrar <span>{dinero(saldos.reduce((s, x) => s + x.saldoCentavos, 0))}</span></h2>
-            <ul className="hoja divide-y divide-linea">
-              {saldos.map((x) => (
-                <li key={x.id}>
-                  <Link href={`/panel/eventos/${x.id}`} className="flex items-center justify-between gap-4 px-5 py-3 hover:bg-[#f7f9fb]">
-                    <span>
-                      <span className="block font-bold">{x.titulo}</span>
-                      <span className={`text-sm ${x.fin < ctx.ahora ? 'font-bold text-rojo' : 'text-tinta-2'}`}>
-                        {x.cliente}. {x.fin < ctx.ahora ? `Terminó ${dia(x.fin, ctx.ahora, e.zonaHoraria)} y falta cobrar` : `Termina ${dia(x.fin, ctx.ahora, e.zonaHoraria)}`}
-                      </span>
-                    </span>
-                    <b>{dinero(x.saldoCentavos)}</b>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </main>
+        <div className="order-1 grid gap-9 md:grid-cols-2 md:gap-6 xl:order-2 xl:grid-cols-1 xl:gap-9">
+          {excepciones.length > 0 && (
+            <section>
+              <h2 className="mb-4 text-xl">Esperan tu decisión</h2>
+              <ul className="grid gap-3">
+                {excepciones.map((x) => (
+                  <li key={x.id} className="hoja p-5">
+                    <p className="text-sm text-tinta-2">Confirmar sin anticipo</p>
+                    <Link href={`/panel/eventos/${x.operacionId}`} className="mt-0.5 block text-lg leading-snug font-semibold tracking-[-0.02em] hover:underline">{x.titulo}</Link>
+                    <p className="mt-2">{x.motivo}</p>
+                    <p className="mt-2 text-sm text-tinta-2">{x.cliente}, {dinero(x.totalCentavos)}. <span className="inline-block first-letter:uppercase">{cuando(x.inicio, ctx.ahora, zona)}</span>. Lo pide {x.por}.</p>
+                    <Resolver id={x.id} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {saldos.length > 0 && (
+            <section>
+              <h2 className="mb-4 text-xl">Por cobrar</h2>
+              <div className="hoja p-5">
+                <p className="text-[2rem] leading-none font-semibold tracking-[-0.04em]">{dinero(saldos.reduce((s, x) => s + x.saldoCentavos, 0))}</p>
+                <ul className="mt-5 divide-y divide-linea border-t border-linea">
+                  {saldos.map((x) => (
+                    <li key={x.id}>
+                      <Link href={`/panel/eventos/${x.id}`} className="flex items-baseline justify-between gap-4 py-3 hover:[&_b]:underline">
+                        <span className="min-w-0">
+                          <b className="block text-sm">{x.titulo}</b>
+                          <span className={`block text-sm ${x.fin < ctx.ahora ? 'font-medium text-rojo-tinta' : 'text-tinta-2'}`}>{x.fin < ctx.ahora ? `Terminó ${dia(x.fin, ctx.ahora, zona)} y falta cobrar` : `Termina ${dia(x.fin, ctx.ahora, zona)}`}</span>
+                        </span>
+                        <span className="font-medium">{dinero(x.saldoCentavos)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+          )}
+        </div>
+      </div>
     </>
   );
 }

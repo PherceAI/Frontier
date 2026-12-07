@@ -34,6 +34,7 @@ Una línea de una cotización («micrófono», «150 personas») se convierte so
 ## Brand Commitments
 - Nombre de trabajo: Torre de Control. El nombre comercial está por decidir.
 - Voz de copiloto: cercana, de tú, sin culpar. Nunca «incumpliste»; sí «¿te ayudo a destrabarlo?».
+- Aspecto: premium, limpio y visual, al nivel de Vela, Pragma y Pherce, con azul corporativo como color principal. Ver `DESIGN.md`.
 
 ## Evidence on Hand
 Solo hay datos de demostración (Hotel Mirador, ficticio). No existen clientes, testimonios ni métricas reales: no inventarlos.

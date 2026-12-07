@@ -24,7 +24,7 @@ test('el hotel demo llena las tres vistas con datos coherentes', async () => {
     ['Taller de seguridad industrial', 'amarillo'], ['Congreso Andino de Turismo', 'naranja'], ['Sesión solemne', 'verde'], ['Boda Paredes León', 'verde'],
   ]);
   assert.equal(f[1].motivo, 'Bodega: faltan 30 vasos');
-  assert.deepEqual(f[1].areas.find((a) => a.nombre === 'Bodega'), {nombre: 'Bodega', hechas: 3, total: 4, nivel: 'naranja'});
+  assert.deepEqual(f[1].areas.find((a) => a.nombre === 'Bodega'), {clave: 'bodega', nombre: 'Bodega', hechas: 3, total: 4, nivel: 'naranja'});
   const ayuda = await necesitanAyuda(ctx(d));
   assert.deepEqual(ayuda.map((a) => [a.motivo, a.por, a.contada, a.requerida]), [['Faltan 30 vasos', 'Pepe Ruiz', 120, 150]]);
   assert.deepEqual((await areasSinTurno(ctx(d))).map((a) => a.nombre), ['Recepción', 'Audio y mantenimiento', 'Montaje']);

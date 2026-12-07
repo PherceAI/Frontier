@@ -4,6 +4,7 @@ import {useRouter} from 'next/navigation';
 import {useEffect, useMemo, useState} from 'react';
 import {Plus, X} from 'lucide-react';
 import {accionOcupados, accionReservar} from '@/app/acciones.ts';
+import {IconoArea} from '@/componentes/area.tsx';
 import {Aviso} from '@/componentes/ui.tsx';
 import {usarAccion} from '@/componentes/usar-accion.ts';
 import {aCentavos, dinero} from '@/lib/dinero.ts';
@@ -76,8 +77,8 @@ export function Formulario(p: Props) {
   }
 
   return (
-    <form onSubmit={enviar} className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
-      <div className="hoja space-y-8 p-5 sm:p-6">
+    <form onSubmit={enviar} className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_23rem]">
+      <div className="hoja space-y-9 p-5 sm:p-8">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <label className="etiqueta" htmlFor="titulo">Nombre</label>
@@ -93,7 +94,7 @@ export function Formulario(p: Props) {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-[1.35fr_1fr_1fr_1fr]">
           <div className="col-span-2 sm:col-span-1">
             <label className="etiqueta" htmlFor="fecha">Fecha</label>
             <input id="fecha" type="date" className="campo" min={p.hoy} value={f.fecha} onChange={poner('fecha')} required />
@@ -115,38 +116,38 @@ export function Formulario(p: Props) {
 
         <fieldset>
           <legend className="etiqueta">{v.recursos}</legend>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-3">
             {p.recursos.map((r) => {
               const por = ocupados.find((o) => o.recursoId === r.id);
               return (
-                <label key={r.id} className={`flex min-h-14 items-center gap-3 rounded-md border px-4 py-2 ${por ? 'border-linea bg-[#f1f4f7] text-tinta-2' : 'cursor-pointer border-[#8a9aab] has-checked:border-accion has-checked:bg-[#e4ebf3]'}`}>
-                  <input type="checkbox" className="size-5 shrink-0" disabled={Boolean(por)} checked={!por && elegidos.includes(r.id)}
+                <label key={r.id} className={`opcion min-h-18 px-4 py-3 ${por ? '!cursor-default !border-linea bg-suave text-tinta-2' : 'hover:border-[#98a4c0]'}`}>
+                  <input type="checkbox" disabled={Boolean(por)} checked={!por && elegidos.includes(r.id)}
                     onChange={(e) => setElegidos(e.target.checked ? [...elegidos, r.id] : elegidos.filter((x) => x !== r.id))} />
                   <span><b className="block">{r.nombre}</b><span className="text-sm">{por ? `Ocupado por «${por.titulo}»` : r.capacidad ? `Hasta ${r.capacidad}` : ''}</span></span>
                 </label>
               );
             })}
           </div>
-          {libres.length > 0 && cantidad > cupo && <p className="mt-2 text-sm font-bold text-rojo">No alcanza: lo elegido admite hasta {cupo}.</p>}
+          {libres.length > 0 && cantidad > cupo && <p className="mt-2 text-sm font-medium text-rojo-tinta">No alcanza: lo elegido admite hasta {cupo}.</p>}
         </fieldset>
 
         <fieldset>
           <legend className="etiqueta">Qué incluye</legend>
-          <ul className="space-y-2">
+          <ul className="space-y-5 sm:space-y-2">
             {items.map((it, i) => (
-              <li key={i} className="grid grid-cols-[minmax(0,1fr)_4.5rem_2.75rem] gap-2 sm:grid-cols-[minmax(0,1fr)_4.5rem_10rem_2.75rem]">
-                <input className="campo" aria-label={`Ítem ${i + 1}`} placeholder="Micrófono inalámbrico" value={it.descripcion} maxLength={200}
+              <li key={i} className="grid grid-cols-[minmax(0,1fr)_4.5rem_2.75rem] gap-2 sm:grid-cols-[minmax(0,1fr)_10rem_4.5rem_2.75rem]">
+                <input className="campo col-span-3 sm:col-span-1" aria-label={`Ítem ${i + 1}`} placeholder="Micrófono inalámbrico" value={it.descripcion} maxLength={200}
                   onChange={(e) => cambiarItem(i, {descripcion: e.target.value, categoria: adivinar(e.target.value) ?? it.categoria})} />
-                <input className="campo px-2 text-center" aria-label={`Cantidad del ítem ${i + 1}`} inputMode="numeric" value={it.cantidad} onChange={(e) => cambiarItem(i, {cantidad: e.target.value.replace(/\D/g, '').slice(0, 6)})} />
-                <select className="campo order-last col-span-2 sm:order-none sm:col-span-1" aria-label={`Tipo del ítem ${i + 1}`} value={it.categoria} onChange={(e) => cambiarItem(i, {categoria: e.target.value})}>
+                <select className="campo" aria-label={`Tipo del ítem ${i + 1}`} value={it.categoria} onChange={(e) => cambiarItem(i, {categoria: e.target.value})}>
                   <option value="">Tipo…</option>
                   {p.categorias.map((c) => <option key={c.clave} value={c.clave}>{c.nombre}</option>)}
                 </select>
+                <input className="campo px-2 text-center" aria-label={`Cantidad del ítem ${i + 1}`} inputMode="numeric" value={it.cantidad} onChange={(e) => cambiarItem(i, {cantidad: e.target.value.replace(/\D/g, '').slice(0, 6)})} />
                 <button type="button" className="boton boton-2 w-11 px-0" aria-label={`Quitar ítem ${i + 1}`} onClick={() => setItems(items.length > 1 ? items.filter((_, j) => j !== i) : [ITEM])}><X size={18} /></button>
               </li>
             ))}
           </ul>
-          <button type="button" className="mt-2 flex min-h-11 items-center gap-2 font-bold" onClick={() => setItems([...items, ITEM])}><Plus size={18} aria-hidden /> Agregar otro</button>
+          <button type="button" className="mt-2 flex min-h-11 items-center gap-2 text-sm font-medium text-azul" onClick={() => setItems([...items, ITEM])}><Plus size={18} aria-hidden /> Agregar otro</button>
         </fieldset>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -168,25 +169,25 @@ export function Formulario(p: Props) {
         </div>
       </div>
 
-      <aside className="lg:sticky lg:top-24">
+      <aside className="hoja p-5 sm:p-6 xl:sticky xl:top-10">
         <h2 className="text-lg">Tareas que se crearán</h2>
         {previa ? (
-          <dl className="mt-3 space-y-4">
+          <dl className="mt-4 divide-y divide-linea border-y border-linea">
             {previa.map((a) => (
-              <div key={a.clave}>
-                <dt className="font-bold">{a.nombre}</dt>
+              <div key={a.clave} className="py-3.5">
+                <dt className="mb-2 flex items-center gap-2.5 text-sm font-semibold"><IconoArea clave={a.clave} className="size-8 rounded-[10px]" tamano={16} /> {a.nombre}</dt>
                 {a.tareas.map((t) => (
                   <dd key={t.clave} className="mt-1 flex justify-between gap-3 text-sm">
                     <span>{t.titulo}{t.cantidadRequerida ? ` (${t.cantidadRequerida})` : ''}</span>
-                    <span className={`shrink-0 ${t.margenCorto ? 'font-bold text-naranja-tinta' : 'text-tinta-2'}`}>{t.margenCorto ? 'ya mismo' : t.hora}</span>
+                    <span className={`shrink-0 ${t.margenCorto ? 'font-medium text-naranja-tinta' : 'text-tinta-2'}`}>{t.margenCorto ? 'ya mismo' : t.hora}</span>
                   </dd>
                 ))}
               </div>
             ))}
           </dl>
         ) : <p className="mt-2 text-tinta-2">Pon la fecha y {v.cantidad.toLowerCase()} para verlas.</p>}
-        <button className="boton mt-6 min-h-13 w-full text-base" disabled={ocupado || !libres.length}>{ocupado ? 'Reservando…' : `Reservar ${p.politicas.tentativaHoras} horas`}</button>
-        <p className="mt-2 text-sm text-tinta-2">{libres.length ? 'El equipo recibe las tareas cuando se confirme.' : 'Elige dónde será para poder reservar.'}</p>
+        <button className="boton boton-grande mt-6 w-full" disabled={ocupado || !libres.length}>{ocupado ? 'Reservando…' : `Reservar ${p.politicas.tentativaHoras} horas`}</button>
+        <p className="mt-3 text-center text-sm text-tinta-2">{libres.length ? 'El equipo recibe las tareas cuando se confirme.' : 'Elige dónde será para poder reservar.'}</p>
         <Aviso aviso={aviso} />
       </aside>
     </form>

@@ -1,4 +1,5 @@
 import type {Metadata} from 'next';
+import {Encabezado} from '@/componentes/ui.tsx';
 import {empresaActual, requerir} from '@/lib/auth/cookies.ts';
 import {aUtc, fechaLocal, sumarDias} from '@/lib/fechas.ts';
 import {catalogo} from '@/nucleo/consultas.ts';
@@ -12,7 +13,7 @@ export default async function Nuevo({searchParams}: {searchParams: Promise<{fech
   const hoy = fechaLocal(ctx.ahora, e.zonaHoraria);
   return (
     <>
-      <h1 className="mb-4 text-xl">Nueva reserva</h1>
+      <Encabezado titulo="Nueva reserva" detalle="Al confirmarla, cada área recibe sus tareas sola." />
       <Formulario
         zona={e.zonaHoraria} hoy={hoy} vocabulario={e.vocabulario} politicas={e.politicas}
         fecha={q.fecha && aUtc(q.fecha, '00:00', e.zonaHoraria) ? q.fecha : sumarDias(hoy, 7)}

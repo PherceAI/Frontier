@@ -24,14 +24,14 @@ export function Entrada() {
 
   const pestana = (m: typeof modo, texto: string) => (
     <button type="button" aria-pressed={modo === m} onClick={() => { setModo(m); setAviso(null); }}
-      className={`min-h-11 flex-1 rounded-md text-sm font-bold ${modo === m ? 'bg-papel shadow-[0_1px_3px_rgb(16_35_59/0.2)]' : 'text-tinta-2'}`}>
+      className={`min-h-11 flex-1 rounded-[11px] text-sm font-medium transition-colors ${modo === m ? 'bg-papel text-azul shadow-[0_1px_3px_rgb(12_30_92/0.14)]' : 'text-tinta-2 hover:text-tinta'}`}>
       {texto}
     </button>
   );
 
   return (
     <>
-      <div className="mt-6 flex gap-1 rounded-lg bg-[#dbe3eb] p-1">
+      <div className="flex gap-1 rounded-[14px] bg-[#e0e7f5] p-1">
         {pestana('pin', 'Soy del equipo')}
         {pestana('clave', 'Dueño o Gerencia')}
       </div>
@@ -55,7 +55,7 @@ export function Entrada() {
             <input id="pin" name="pin" className="campo !text-2xl tracking-[0.5em]" type="password" inputMode="numeric" pattern="[0-9]{4}" maxLength={4}
               title="4 números" autoComplete="off" required />
           </div>
-          <button className="boton min-h-13 w-full text-base" disabled={ocupado}>{ocupado ? 'Entrando…' : 'Entrar'}</button>
+          <button className="boton boton-grande w-full" disabled={ocupado}>{ocupado ? 'Entrando…' : 'Entrar'}</button>
           <p className="text-sm text-tinta-2">¿Olvidaste tu PIN? Gerencia te da uno nuevo en segundos.</p>
         </form>
       ) : (
@@ -72,7 +72,7 @@ export function Entrada() {
             <label className="etiqueta" htmlFor="clave">Clave</label>
             <input id="clave" name="clave" className="campo" type="password" autoComplete="current-password" required />
           </div>
-          <button className="boton min-h-13 w-full text-base" disabled={ocupado}>{ocupado ? 'Entrando…' : 'Entrar'}</button>
+          <button className="boton boton-grande w-full" disabled={ocupado}>{ocupado ? 'Entrando…' : 'Entrar'}</button>
         </form>
       )}
       <Aviso aviso={aviso} />

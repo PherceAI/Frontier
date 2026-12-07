@@ -1,0 +1,43 @@
+# Torre de Control
+
+Avisa antes de que un evento falle. Al confirmar una reserva, cada área recibe sus tareas con hora y prueba de cumplimiento. El empleado las cierra o pide ayuda, Gerencia destraba y el Dueño ve un semáforo.
+
+## Arrancar
+
+```
+npm install
+npm run dev
+```
+
+Abre http://localhost:3300. No hace falta instalar una base: en local usa PGlite, guardada en `data-local/`.
+La primera vez crea el Hotel Mirador, ficticio. Los accesos de demostración están en la constante `DEMO` de `lib/db/demo.ts`.
+Para empezar de cero, detén el servidor y borra `data-local/`.
+
+## Comprobar
+
+| Comando | Qué hace |
+|---|---|
+| `npm test` | Pruebas del núcleo, en memoria |
+| `npm run tipos` | Revisa los tipos |
+| `npm run build` | Compila para producción |
+| `npm run test:postgres` | 20 reservas simultáneas contra Postgres real (necesita Docker) |
+
+No compiles con `npm run dev` abierto: comparten la carpeta `.next`.
+
+## Estructura
+
+```
+nucleo/       reglas y transacciones; no conoce la industria ni usa IA
+rubros/       configuración por industria (hotel de eventos; ferretería como prueba)
+lib/          base de datos, sesión, fechas, dinero y fotos
+app/          /entrar  /turno (Empleado)  /panel (Gerencia)  /torre (Dueño)
+componentes/  piezas de interfaz
+docs/         los 5 entregables técnicos
+```
+
+El sistema visual está en `DESIGN.md`.
+
+## Producción
+
+`Dockerfile` listo para Coolify. Necesita `DATABASE_URL` (Postgres), `SESSION_SECRET` y un volumen en `/data` para las fotos.
+Con HTTPS se instala en el teléfono como aplicación. `DEMO=1` carga el hotel ficticio y sus claves públicas: solo en servidores de prueba.

@@ -28,7 +28,7 @@ export interface Franja {
   nivel: Nivel;
   /** Lo más grave, en una frase: «Bodega: faltan 30 vasos». */
   motivo: string | null;
-  areas: {nombre: string; hechas: number; total: number; nivel: Nivel}[];
+  areas: {clave: string; nombre: string; hechas: number; total: number; nivel: Nivel}[];
 }
 
 /** Una franja por operación viva: las que vienen y las pasadas que aún tienen tareas abiertas. */
@@ -42,7 +42,7 @@ export async function franjas(ctx: Ctx): Promise<Franja[]> {
   if (!ops.length) return [];
   const ids = ops.map((o) => o.id);
   const [suyas, ocupan] = await Promise.all([
-    ctx.db.select({t: tareas, area: areas.nombre, orden: areas.orden, motivo: bloqueos.motivo}).from(tareas)
+    ctx.db.select({t: tareas, area: areas.nombre, areaClave: areas.clave, orden: areas.orden, motivo: bloqueos.motivo}).from(tareas)
       .innerJoin(areas, eq(areas.id, tareas.areaId))
       .leftJoin(bloqueos, and(eq(bloqueos.tareaId, tareas.id), isNull(bloqueos.resueltoEn)))
       .where(and(inArray(tareas.operacionId, ids), ne(tareas.estado, 'cancelada'))).orderBy(asc(areas.orden), asc(tareas.venceEn)),
@@ -54,7 +54,7 @@ export async function franjas(ctx: Ctx): Promise<Franja[]> {
       .map((x) => ({...x, nivel: nivelTarea(x.t, o.inicio, ctx.ahora, politicas.zonaCriticaHoras)}));
     const porArea = new Map<string, Franja['areas'][number]>();
     for (const x of deEsta) {
-      const a = porArea.get(x.area) ?? {nombre: x.area, hechas: 0, total: 0, nivel: 'verde' as Nivel};
+      const a = porArea.get(x.area) ?? {clave: x.areaClave, nombre: x.area, hechas: 0, total: 0, nivel: 'verde' as Nivel};
       a.total += 1;
       if (x.t.estado === 'verificada') a.hechas += 1;
       a.nivel = nivelOperacion([a.nivel, x.nivel]);
@@ -88,7 +88,7 @@ export function necesitanAyuda(ctx: Ctx) {
 
 /** Áreas con trabajo activo y nadie que haya marcado turno. */
 export function areasSinTurno(ctx: Ctx) {
-  return ctx.db.select({nombre: areas.nombre, pendientes: sql<number>`count(*)::int`}).from(tareas).innerJoin(areas, eq(areas.id, tareas.areaId))
+  return ctx.db.select({clave: areas.clave, nombre: areas.nombre, pendientes: sql<number>`count(*)::int`}).from(tareas).innerJoin(areas, eq(areas.id, tareas.areaId))
     .where(and(
       eq(tareas.empresaId, ctx.empresaId), notInArray(tareas.estado, [...TERMINADAS]), sql`${tareas.activaEn} <= ${ctx.ahora.toISOString()}::timestamptz`,
       sql`not exists (select 1 from ${usuarioAreas} ua join ${turnos} tu on tu.usuario_id = ua.usuario_id and tu.fin is null where ua.area_id = ${areas.id})`,
@@ -126,7 +126,7 @@ export async function expediente(ctx: Ctx, id: string) {
     ctx.db.select({nombre: recursos.nombre}).from(reservas).innerJoin(recursos, eq(recursos.id, reservas.recursoId)).where(eq(reservas.operacionId, id)).orderBy(asc(recursos.orden)),
     ctx.db.select().from(pagos).where(eq(pagos.operacionId, id)).orderBy(asc(pagos.registradoEn)),
     ctx.db.select().from(excepciones).where(eq(excepciones.operacionId, id)).orderBy(desc(excepciones.solicitadaEn)),
-    ctx.db.select({t: tareas, area: areas.nombre, cerro: cierra.nombre, bloqueo: bloqueos.motivo}).from(tareas).innerJoin(areas, eq(areas.id, tareas.areaId))
+    ctx.db.select({t: tareas, area: areas.nombre, areaClave: areas.clave, cerro: cierra.nombre, bloqueo: bloqueos.motivo}).from(tareas).innerJoin(areas, eq(areas.id, tareas.areaId))
       .leftJoin(cierra, eq(cierra.id, tareas.cerradaPor)).leftJoin(bloqueos, and(eq(bloqueos.tareaId, tareas.id), isNull(bloqueos.resueltoEn)))
       .where(eq(tareas.operacionId, id)).orderBy(asc(areas.orden), asc(tareas.activaEn), asc(tareas.titulo)),
     ctx.db.select({id: evidencias.id, tareaId: evidencias.tareaId}).from(evidencias).innerJoin(tareas, eq(tareas.id, evidencias.tareaId)).where(eq(tareas.operacionId, id)),
@@ -136,7 +136,7 @@ export async function expediente(ctx: Ctx, id: string) {
     op, datos: version.datos, recursos: suyos.map((r) => r.nombre), pagos: cobros, pagadoCentavos: cobros.reduce((s, p) => s + p.montoCentavos, 0),
     excepcion: pedidos[0] ?? null, historial, politicas,
     tareas: suyas.map((x) => ({
-      ...x.t, area: x.area, cerro: x.cerro, bloqueo: x.bloqueo, fotos: fotos.filter((f) => f.tareaId === x.t.id).map((f) => f.id),
+      ...x.t, area: x.area, areaClave: x.areaClave, cerro: x.cerro, bloqueo: x.bloqueo, fotos: fotos.filter((f) => f.tareaId === x.t.id).map((f) => f.id),
       nivel: nivelTarea(x.t, op.inicio, ctx.ahora, politicas.zonaCriticaHoras),
     })),
   };

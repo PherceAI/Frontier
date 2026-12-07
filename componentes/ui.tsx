@@ -1,22 +1,34 @@
 import Link from 'next/link';
-import {AlertTriangle, Check, Clock3, OctagonAlert, type LucideIcon} from 'lucide-react';
-import type {Franja as DatosFranja} from '@/nucleo/consultas.ts';
+import {BellRing, ChevronRight, CircleCheckBig, Clock, TriangleAlert, type LucideIcon} from 'lucide-react';
+import type {Franja} from '@/nucleo/consultas.ts';
 import type {Nivel} from '@/nucleo/semaforo.ts';
-import {dia, horaLocal} from '@/lib/fechas.ts';
+import {dia, horario, partesDia} from '@/lib/fechas.ts';
+import {IconoArea} from './area.tsx';
 
-export const NIVEL: Record<Nivel, {texto: string; celda: string; suave: string; Icono: LucideIcon}> = {
-  verde: {texto: 'En orden', celda: 'bg-verde text-white', suave: 'bg-verde-suave text-verde', Icono: Check},
-  amarillo: {texto: 'Pendiente', celda: 'bg-amarillo text-tinta', suave: 'bg-amarillo-suave text-amarillo-tinta', Icono: Clock3},
-  naranja: {texto: 'Atención', celda: 'bg-naranja text-tinta', suave: 'bg-naranja-suave text-naranja-tinta', Icono: AlertTriangle},
-  rojo: {texto: 'Riesgo', celda: 'bg-rojo text-white', suave: 'bg-rojo-suave text-rojo', Icono: OctagonAlert},
+export const NIVEL: Record<Nivel, {texto: string; punto: string; suave: string; tinta: string; Icono: LucideIcon; icono: string}> = {
+  verde: {texto: 'En orden', punto: 'bg-verde', suave: 'bg-verde-suave text-verde-tinta', tinta: 'text-verde-tinta', Icono: CircleCheckBig, icono: 'text-verde'},
+  amarillo: {texto: 'Pendiente', punto: 'bg-amarillo', suave: 'bg-amarillo-suave text-amarillo-tinta', tinta: 'text-amarillo-tinta', Icono: Clock, icono: 'text-[#c07f00]'},
+  naranja: {texto: 'Atención', punto: 'bg-naranja', suave: 'bg-naranja-suave text-naranja-tinta', tinta: 'text-naranja-tinta', Icono: BellRing, icono: 'text-[#e05a12]'},
+  rojo: {texto: 'Riesgo', punto: 'bg-rojo', suave: 'bg-rojo-suave text-rojo-tinta', tinta: 'text-rojo-tinta', Icono: TriangleAlert, icono: 'text-rojo'},
 };
 
-export function Marca({nivel, texto}: {nivel: Nivel; texto?: string}) {
-  const n = NIVEL[nivel];
+/** `claro` es para ponerlo sobre el panel azul. */
+export function Logo({className = 'size-9', claro = false}: {className?: string; claro?: boolean}) {
+  const trazo = claro ? '#1a4ae0' : '#fff';
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-sm font-bold whitespace-nowrap ${n.suave}`}>
-      <n.Icono size={14} strokeWidth={2.5} aria-hidden />
-      {texto ?? n.texto}
+    <svg viewBox="0 0 512 512" className={`shrink-0 rounded-[28%] ${className}`} aria-hidden>
+      <rect width="512" height="512" fill={claro ? '#fff' : '#1a4ae0'} /><circle cx="256" cy="122" r="26" fill={claro ? '#23a566' : '#6ff0b0'} />
+      <rect x="112" y="172" width="288" height="84" rx="32" fill={trazo} /><rect x="214" y="274" width="84" height="132" rx="32" fill={trazo} />
+    </svg>
+  );
+}
+
+export function Marca({nivel, texto}: {nivel: Nivel | null; texto?: string}) {
+  const n = nivel && NIVEL[nivel];
+  return (
+    <span className={`pastilla ${n ? n.suave : 'bg-suave text-tinta-2'}`}>
+      <span className={`size-1.5 rounded-full ${n ? n.punto : 'bg-[#98a4c0]'}`} aria-hidden />
+      {texto ?? n?.texto}
     </span>
   );
 }
@@ -24,45 +36,94 @@ export function Marca({nivel, texto}: {nivel: Nivel; texto?: string}) {
 export function Aviso({aviso}: {aviso: {ok: boolean; texto: string} | null}) {
   return (
     <div aria-live="polite">
-      {aviso && <p className={`mt-3 rounded-md px-3 py-2 text-sm ${aviso.ok ? 'bg-verde-suave text-verde' : 'bg-rojo-suave text-rojo'}`}>{aviso.texto}</p>}
+      {aviso && <p className={`entra mt-3 rounded-xl px-4 py-3 text-sm ${aviso.ok ? 'bg-verde-suave text-verde-tinta' : 'bg-rojo-suave text-rojo-tinta'}`}>{aviso.texto}</p>}
     </div>
   );
 }
 
-/** La franja de vuelo: estado · hora · evento · cantidad · áreas. Siempre en ese orden. */
-export function Franja({f, ahora, zona, cantidad, href}: {f: DatosFranja; ahora: Date; zona: string; cantidad: string; href: string}) {
-  const tentativa = f.estado === 'tentativa';
-  const n = NIVEL[f.nivel];
+export function Encabezado({titulo, detalle, children}: {titulo: string; detalle?: React.ReactNode; children?: React.ReactNode}) {
   return (
-    <li className="hoja overflow-hidden">
-      <Link
-        href={href}
-        className="grid grid-cols-[3.25rem_1fr] transition-colors hover:bg-[#f7f9fb] md:grid-cols-[3.25rem_7.5rem_minmax(0,1fr)_6rem_minmax(14rem,22rem)]"
-      >
-        <span className={`row-span-4 flex items-center justify-center md:row-span-1 ${tentativa ? 'bg-[#dfe6ed] text-tinta-2' : n.celda}`}>
-          {tentativa ? <Clock3 size={22} aria-hidden /> : <n.Icono size={22} strokeWidth={2.5} aria-hidden />}
-          <span className="sr-only">{tentativa ? 'Sin confirmar' : n.texto}</span>
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0">
+        <h1 className="text-[1.75rem] tracking-[-0.032em] sm:text-[2rem]">{titulo}</h1>
+        {detalle && <p className="mt-1 text-tinta-2 first-letter:uppercase">{detalle}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+const TONOS = ['bg-azul-suave text-azul', 'bg-[#f1ebff] text-[#6633cf]', 'bg-[#e2f5fa] text-[#0a6a84]', 'bg-[#fdebf6] text-[#a81f78]', 'bg-[#e7ecf6] text-[#34446b]'];
+
+/** Cada persona conserva siempre su mismo color. */
+export function Avatar({nombre, className = ''}: {nombre: string; className?: string}) {
+  const letras = nombre.split(/\s+/).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
+  const tono = TONOS[[...nombre].reduce((n, l) => (n * 7 + l.charCodeAt(0)) % 997, 0) % TONOS.length];
+  return <span aria-hidden className={`flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${tono} ${className}`}>{letras}</span>;
+}
+
+/** Cuánto va hecho, en una línea. */
+export function Avance({hechas, total}: {hechas: number; total: number}) {
+  return (
+    <span className="block">
+      <span className="block text-sm text-tinta-2"><span className="font-medium text-tinta">{hechas}</span> de {total} listas</span>
+      <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-[#e0e7f5]" aria-hidden>
+        <span className={`block h-full rounded-full ${hechas === total ? 'bg-verde' : 'bg-azul'}`} style={{width: `${total ? (hechas / total) * 100 : 0}%`}} />
+      </span>
+    </span>
+  );
+}
+
+/** El día como una hoja de calendario pequeña. */
+export function Dia({fecha, zona}: {fecha: Date; zona: string}) {
+  const p = partesDia(fecha, zona);
+  return (
+    <span className="flex size-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-azul-suave text-azul" aria-hidden>
+      <span className="text-[0.75rem] leading-none">{p.semana}</span>
+      <span className="mt-1 text-xl leading-none font-semibold tracking-[-0.03em]">{p.numero}</span>
+    </span>
+  );
+}
+
+/** Las áreas de un evento de un vistazo: quién terminó y a quién le falta. */
+function FilaAreas({areas}: {areas: Franja['areas']}) {
+  return (
+    <span className="flex flex-wrap gap-2">
+      {areas.map((a) => {
+        const lista = a.hechas === a.total;
+        return (
+          <span key={a.clave} className="relative" title={`${a.nombre}: ${a.hechas} de ${a.total}`}>
+            <IconoArea clave={a.clave} className="size-8 rounded-[10px]" tamano={16} />
+            {(lista || a.nivel !== 'verde') && <span className={`absolute -top-0.5 -right-0.5 size-2.5 rounded-full ring-2 ring-papel ${lista ? 'bg-verde' : NIVEL[a.nivel].punto}`} aria-hidden />}
+            <span className="sr-only">{a.nombre}: {a.hechas} de {a.total}. </span>
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+/** Una fila por evento: cuándo, qué, cuánto va y cómo está. Siempre en ese orden. */
+export function FilaEvento({f, ahora, zona, cantidad}: {f: Franja; ahora: Date; zona: string; cantidad: string}) {
+  const tentativa = f.estado === 'tentativa';
+  const total = f.areas.reduce((s, a) => s + a.total, 0);
+  return (
+    <li>
+      <Link href={`/panel/eventos/${f.id}`}
+        className="group grid grid-cols-[3.5rem_minmax(0,1fr)] items-start gap-x-4 gap-y-3 px-4 py-4 transition-colors hover:bg-[#f8faff] sm:px-5 md:grid-cols-[3.5rem_minmax(0,1fr)_7rem_7.5rem_1rem] md:items-center">
+        <Dia fecha={f.inicio} zona={zona} />
+        <span className="min-w-0">
+          <span className="block font-semibold tracking-[-0.012em]">{f.titulo}</span>
+          <span className="mt-0.5 block text-sm text-tinta-2"><span className="inline-block first-letter:uppercase">{dia(f.inicio, ahora, zona)}</span>, {horario(f.inicio, f.fin, zona)}</span>
+          <span className="block text-sm text-tinta-2">{f.recursos.join(' y ')}, {f.cantidad} {cantidad.toLowerCase()}</span>
+          {f.motivo && <span className={`mt-1 block text-sm font-medium ${NIVEL[f.nivel].tinta}`}>{f.motivo}</span>}
+          {f.areas.length > 0 && <span className="mt-2.5 block"><FilaAreas areas={f.areas} /></span>}
         </span>
-        <span className="flex items-baseline gap-2 px-4 pt-3 md:block md:border-r md:border-linea md:py-3">
-          <span className="text-lg leading-tight font-bold">{horaLocal(f.inicio, zona)}</span>
-          <span className="text-sm text-tinta-2 first-letter:uppercase md:block">{dia(f.inicio, ahora, zona)}</span>
+        <span className="col-start-2 flex items-end justify-between gap-4 md:contents">
+          <span className="w-28 md:w-auto">{total > 0 && <Avance hechas={f.areas.reduce((s, a) => s + a.hechas, 0)} total={total} />}</span>
+          <span className="md:justify-self-end">{tentativa ? <Marca nivel={null} texto="Sin confirmar" /> : <Marca nivel={f.nivel} />}</span>
         </span>
-        <span className="min-w-0 px-4 md:border-r md:border-linea md:py-3">
-          <span className="block font-bold">{f.titulo}</span>
-          <span className="block text-sm text-tinta-2">{f.recursos.join(' y ')}</span>
-          {tentativa && f.expiraEn && <span className="block text-sm text-tinta-2">Sin confirmar. Se libera {dia(f.expiraEn, ahora, zona)} a las {horaLocal(f.expiraEn, zona)}</span>}
-          {f.motivo && <span className="mt-0.5 block text-sm font-bold">{f.motivo}</span>}
-        </span>
-        <span className="px-4 text-sm text-tinta-2 md:border-r md:border-linea md:py-3">
-          <span className="font-bold text-tinta md:block md:text-lg md:leading-tight">{f.cantidad}</span> {cantidad.toLowerCase()}
-        </span>
-        <span className="flex flex-wrap content-center gap-1.5 px-4 pt-2 pb-3 md:py-3">
-          {f.areas.map((a) => (
-            <span key={a.nombre} className={`rounded px-2 py-0.5 text-sm ${NIVEL[a.nivel].suave} ${a.nivel === 'verde' && a.hechas < a.total ? '!bg-[#eef2f6] !text-tinta-2' : ''}`}>
-              {a.nombre} <b>{a.hechas}/{a.total}</b>
-            </span>
-          ))}
-        </span>
+        <ChevronRight size={16} className="hidden text-[#98a4c0] transition-transform group-hover:translate-x-0.5 md:block" aria-hidden />
       </Link>
     </li>
   );
@@ -70,9 +131,9 @@ export function Franja({f, ahora, zona, cantidad, href}: {f: DatosFranja; ahora:
 
 export function Vacio({titulo, children}: {titulo: string; children?: React.ReactNode}) {
   return (
-    <div className="rounded-lg border border-dashed border-[#aab7c4] px-5 py-6">
-      <p className="font-bold">{titulo}</p>
-      {children && <div className="mt-1 text-tinta-2">{children}</div>}
+    <div className="hoja px-6 py-10 text-center">
+      <p className="text-lg font-semibold tracking-[-0.02em]">{titulo}</p>
+      {children && <div className="mx-auto mt-1 max-w-sm text-tinta-2">{children}</div>}
     </div>
   );
 }

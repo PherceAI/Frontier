@@ -8,7 +8,7 @@ export function UsarEnlace({token}: {token: string}) {
   const {ocupado, aviso, correr} = usarAccion();
   return (
     <>
-      <button className="boton mt-6 min-h-13 w-full text-base" disabled={ocupado} onClick={() => correr(() => accionEnlace(token))}>
+      <button className="boton boton-grande mt-8 w-full" disabled={ocupado} onClick={() => correr(() => accionEnlace(token))}>
         {ocupado ? 'Entrando…' : 'Entrar a mi turno'}
       </button>
       <Aviso aviso={aviso} />

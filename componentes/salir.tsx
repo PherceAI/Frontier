@@ -4,8 +4,8 @@ import {accionSalir} from '@/app/acciones.ts';
 export function Salir({claro = false}: {claro?: boolean}) {
   return (
     <form action={accionSalir}>
-      <button className={`flex min-h-11 items-center gap-2 rounded-md px-3 text-sm ${claro ? 'text-white/85 hover:bg-white/10' : 'text-tinta-2 hover:bg-[#e3e9ef]'}`}>
-        <LogOut size={16} aria-hidden /> Salir
+      <button aria-label="Salir" title="Salir" className={`flex size-11 items-center justify-center rounded-xl transition-colors ${claro ? 'text-white/80 hover:bg-white/10' : 'text-tinta-2 hover:bg-suave hover:text-tinta'}`}>
+        <LogOut size={18} strokeWidth={1.8} aria-hidden />
       </button>
     </form>
   );

@@ -57,3 +57,15 @@ export function faltan(d: Date, ahora: Date): string {
   const texto = min < 60 ? `${min} min` : h < 24 ? `${h} h` : `${dias} ${dias === 1 ? 'día' : 'días'}${h % 24 ? ` y ${h % 24} h` : ''}`;
   return `${ms < 0 ? 'hace' : 'en'} ${texto}`;
 }
+
+export function partesDia(d: Date, zona: string) {
+  const f = fechaLocal(d, zona);
+  return {semana: DIAS[diaSemana(f)], numero: Number(f.slice(8))};
+}
+
+export const fechaLarga = (d: Date, zona: string) => new Intl.DateTimeFormat('es-EC', {timeZone: zona, weekday: 'long', day: 'numeric', month: 'long'}).format(d).replace(',', '');
+
+export function saludo(d: Date, zona: string) {
+  const h = Number(horaLocal(d, zona).slice(0, 2));
+  return h >= 5 && h < 12 ? 'Buenos días' : h >= 12 && h < 19 ? 'Buenas tardes' : 'Buenas noches';
+}

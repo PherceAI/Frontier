@@ -21,13 +21,16 @@
 
 Cada perfil entra directo a su pantalla. El Dueño también puede abrir el panel; Gerencia no aprueba excepciones salvo que la política lo permita.
 
-## Idea visual: la franja de vuelo
+## Idea visual: un vistazo basta
 
-Las torres de control ordenan los aviones con franjas de papel: una por vuelo, siempre con los mismos datos en el mismo lugar. Aquí cada evento es una franja: **hora · evento y salón · personas · estado por área**. Quien aprende a leer una, las lee todas.
+Interfaz premium, limpia y en azul corporativo. Cada evento es una fila con los mismos datos en el mismo lugar: **día · evento y salón · áreas · avance · estado**. Quien aprende a leer una, las lee todas.
 
-- **Tipografía:** B612, diseñada para pantallas de cabina y pensada para leerse rápido y en pequeño.
-- **Color:** fondo claro y tinta azul noche. Verde, ámbar, naranja y rojo se reservan para el estado; nunca decoran.
-- **El color no va solo:** cada estado lleva icono y palabra.
+- **Letra:** Instrument Sans.
+- **Azul:** todo lo que se puede tocar o está elegido.
+- **Verde, amarillo, naranja y rojo:** solo para el estado, siempre con una palabra.
+- **Cada área con su ícono y su color,** para reconocerla sin leer.
+
+El detalle está en `DESIGN.md`.
 
 ## Empleado: Mi Turno Hoy
 
@@ -60,7 +63,7 @@ Las tareas futuras van plegadas y sin botones. Una prueba de sonido no se puede 
 
 ## Gerencia
 
-**Inicio.** Primero lo que está trabado, con quién lo reportó y un campo para responder ahí mismo. Luego las áreas con tareas y sin nadie en turno. Al final, los próximos eventos como franjas.
+**Inicio.** Primero lo que está trabado, con quién lo reportó y un campo para responder ahí mismo. Luego las áreas con tareas y sin nadie en turno. Al final, los próximos eventos, una fila cada uno.
 
 **Nuevo evento.** Una sola página:
 1. Qué, para quién, cuándo y cuántas personas.
@@ -81,7 +84,7 @@ El botón dice **Reservar 48 horas**. Las tareas se crean al confirmar, no antes
 ## Dueño: 15 segundos
 
 1. **Una frase:** «Todo en orden» o «2 eventos necesitan atención».
-2. **Franjas** ordenadas por riesgo. En rojo o amarillo se lee el motivo: «Bodega: faltan 30 vasos».
+2. **Agenda** ordenada por riesgo. En rojo o amarillo se lee el motivo: «Bodega: faltan 30 vasos».
 3. **Excepciones por aprobar**, con motivo, monto y quién la pide. Aprobar o rechazar ahí mismo.
 4. **Saldo por cobrar**, total y por evento.
 

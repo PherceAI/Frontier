@@ -1,12 +1,12 @@
-"""Genera los iconos PNG de la PWA a partir del mismo dibujo que public/icono.svg."""
+"""Genera los iconos PNG de la PWA a partir del mismo dibujo que public/icono.svg: una T que es una torre, con su luz."""
 from PIL import Image, ImageDraw
 
 def icono(lado):
-    g = Image.new('RGB', (2048, 2048), '#10233b')
+    g = Image.new('RGB', (2048, 2048), '#1a4ae0')
     d = ImageDraw.Draw(g)
-    for y, color in ((136, '#3fb27a'), (224, '#f0b429'), (312, '#3fb27a')):
-        d.rounded_rectangle([112 * 4, y * 4, 400 * 4, (y + 64) * 4], 32, '#ffffff')
-        d.rounded_rectangle([112 * 4, y * 4, 176 * 4, (y + 64) * 4], 32, color)
+    d.ellipse([230 * 4, 96 * 4, 282 * 4, 148 * 4], '#6ff0b0')
+    d.rounded_rectangle([112 * 4, 172 * 4, 400 * 4, 256 * 4], 128, '#ffffff')
+    d.rounded_rectangle([214 * 4, 274 * 4, 298 * 4, 406 * 4], 128, '#ffffff')
     return g.resize((lado, lado), Image.LANCZOS)
 
 for nombre, lado in (('icono-192', 192), ('icono-512', 512), ('apple-touch-icon', 180)):

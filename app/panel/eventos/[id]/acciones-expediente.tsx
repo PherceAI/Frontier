@@ -18,16 +18,16 @@ export function AccionesExpediente({id, saldo, puedeExcepcion, puedeCancelar}: {
     correr(() => (panel === 'pago' ? accionPago(id, a, b) : panel === 'excepcion' ? accionPedirExcepcion(id, a) : accionCancelar(id, a)), () => abrir(null));
   };
   return (
-    <div className="mt-4">
-      <div className="flex flex-wrap gap-2">
+    <div className="mt-5">
+      <div className="grid gap-2">
         {saldo && <button className="boton" aria-expanded={panel === 'pago'} onClick={() => abrir('pago')}>Registrar pago</button>}
         {puedeExcepcion && <button className="boton boton-2" aria-expanded={panel === 'excepcion'} onClick={() => abrir('excepcion')}>Pedir excepción</button>}
-        {puedeCancelar && <button className="boton boton-peligro" aria-expanded={panel === 'cancelar'} onClick={() => abrir('cancelar')}>Cancelar reserva</button>}
+        {puedeCancelar && <button className="min-h-11 rounded-xl text-sm text-tinta-2 transition-colors hover:bg-rojo-suave hover:text-rojo-tinta" aria-expanded={panel === 'cancelar'} onClick={() => abrir('cancelar')}>Cancelar reserva</button>}
       </div>
       {panel && (
-        <form key={panel} onSubmit={enviar} className="mt-4 max-w-xl space-y-3 border-t border-linea pt-4">
+        <form key={panel} onSubmit={enviar} className="mt-4 space-y-4 border-t border-linea pt-5">
           {panel === 'pago' ? (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3">
               <div><label className="etiqueta" htmlFor="monto">Monto recibido</label><input id="monto" className="campo" inputMode="decimal" placeholder="600" value={a} onChange={(e) => setA(e.target.value)} autoFocus required /></div>
               <div><label className="etiqueta" htmlFor="referencia">Comprobante (opcional)</label><input id="referencia" className="campo" placeholder="Transferencia 4521" value={b} maxLength={120} onChange={(e) => setB(e.target.value)} /></div>
             </div>
@@ -38,7 +38,7 @@ export function AccionesExpediente({id, saldo, puedeExcepcion, puedeCancelar}: {
               <p className="mt-1 text-sm text-tinta-2">{panel === 'excepcion' ? 'Queda registrado quién la pidió y quién la aprobó.' : 'Se libera el espacio y se cancelan las tareas abiertas. No se puede deshacer.'}</p>
             </div>
           )}
-          <button className={`boton ${panel === 'cancelar' ? 'boton-peligro' : ''}`} disabled={ocupado}>
+          <button className={`boton w-full ${panel === 'cancelar' ? 'boton-peligro' : ''}`} disabled={ocupado}>
             {ocupado ? 'Guardando…' : panel === 'pago' ? 'Guardar pago' : panel === 'excepcion' ? 'Enviar solicitud' : 'Sí, cancelar la reserva'}
           </button>
         </form>
@@ -53,8 +53,8 @@ export function ResolverAqui({id}: {id: string}) {
   return (
     <div className="mt-3">
       <div className="flex gap-2">
-        <button className="boton" disabled={ocupado} onClick={() => correr(() => accionResolverExcepcion(id, true))}>Aprobar</button>
-        <button className="boton boton-2" disabled={ocupado} onClick={() => correr(() => accionResolverExcepcion(id, false))}>Rechazar</button>
+        <button className="boton flex-1" disabled={ocupado} onClick={() => correr(() => accionResolverExcepcion(id, true))}>Aprobar</button>
+        <button className="boton boton-2 flex-1" disabled={ocupado} onClick={() => correr(() => accionResolverExcepcion(id, false))}>Rechazar</button>
       </div>
       <Aviso aviso={aviso} />
     </div>

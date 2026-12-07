@@ -1,5 +1,6 @@
 import type {Metadata} from 'next';
 import {Refrescar} from '@/componentes/refrescar.tsx';
+import {Encabezado} from '@/componentes/ui.tsx';
 import {empresaActual, requerir} from '@/lib/auth/cookies.ts';
 import {catalogo, equipo} from '@/nucleo/consultas.ts';
 import {Equipo} from './equipo.tsx';
@@ -12,7 +13,7 @@ export default async function PaginaEquipo() {
   return (
     <>
       <Refrescar segundos={60} />
-      <h1 className="mb-4 text-xl">Equipo</h1>
+      <Encabezado titulo="Equipo" detalle={`${gente.filter((g) => g.enTurno).length} en turno de ${gente.filter((g) => g.activo).length}`} />
       <Equipo codigo={e.codigo} gente={gente} areas={areas.map(({id, nombre}) => ({id, nombre}))} />
     </>
   );

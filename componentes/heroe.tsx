@@ -1,0 +1,61 @@
+import Link from 'next/link';
+import type {Franja} from '@/nucleo/consultas.ts';
+import type {Nivel} from '@/nucleo/semaforo.ts';
+import {fechaLocal, horaLocal, partesDia, sumarDias, aUtc} from '@/lib/fechas.ts';
+import {NIVEL} from './ui.tsx';
+
+/** Anillos finos de radar: la marca de agua de la casa. */
+export function Radar({className = ''}: {className?: string}) {
+  return (
+    <svg viewBox="0 0 600 600" fill="none" stroke="#fff" className={`pointer-events-none absolute opacity-[0.16] ${className}`} aria-hidden>
+      {[70, 130, 190, 250, 299].map((r) => <circle key={r} cx="300" cy="300" r={r} />)}
+      <path d="M300 1v598M1 300h598" />
+    </svg>
+  );
+}
+
+/** Lo primero que se lee: cómo va todo, en una frase, y los próximos siete días. */
+export function Heroe({nivel, frase, apoyo, lista, ahora, zona}: {nivel: Nivel; frase: string; apoyo: string; lista: Franja[]; ahora: Date; zona: string}) {
+  const hoy = fechaLocal(ahora, zona);
+  const dias = Array.from({length: 7}, (_, i) => {
+    const fecha = sumarDias(hoy, i);
+    return {fecha, ...partesDia(aUtc(fecha, '12:00', zona)!, zona), eventos: lista.filter((f) => fechaLocal(f.inicio, zona) === fecha)};
+  });
+  const punto = (f: Franja) => (f.estado === 'tentativa' ? 'border-[1.5px] border-[#98a4c0]' : NIVEL[f.nivel].punto);
+  const {Icono, icono} = NIVEL[nivel];
+
+  return (
+    <section className="hoja overflow-hidden !rounded-[28px]">
+      <div className="panel-azul relative overflow-hidden px-5 py-6 sm:px-8 sm:py-9">
+        <Radar className="-top-64 -right-40 w-[600px]" />
+        <div className="relative flex items-center gap-4 sm:gap-6">
+          <span className={`flex size-14 shrink-0 items-center justify-center rounded-[18px] bg-white sm:size-[4.5rem] sm:rounded-[22px] ${icono}`} aria-hidden><Icono className="size-7 sm:size-9" strokeWidth={2} /></span>
+          <div className="min-w-0">
+            <h2 className="text-2xl leading-[1.15] font-medium tracking-[-0.035em] sm:text-[2.375rem]">{frase}</h2>
+            <p className="mt-1.5 text-[0.9375rem] text-white/85 sm:text-base">{apoyo}</p>
+          </div>
+        </div>
+      </div>
+      <ol className="grid grid-cols-7 max-md:px-2 md:grid-cols-[1.12fr_repeat(5,1fr)_1.04fr]" aria-label="Próximos siete días">
+        {dias.map((d, i) => (
+          <li key={d.fecha} className={`min-w-0 pt-4 pb-4 text-center md:min-h-40 md:px-3 md:pb-5 md:text-left ${i ? 'md:border-l md:border-linea' : 'md:pl-7'} ${i === 6 ? 'md:pr-5' : ''}`}>
+            <p className={`text-[0.8125rem] ${i ? 'text-tinta-2' : 'font-semibold text-azul'}`}>{i ? d.semana : 'hoy'}</p>
+            <p className={`mx-auto mt-1 flex size-9 items-center justify-center rounded-full text-lg font-medium tracking-[-0.03em] md:mx-0 ${i ? 'md:-ml-1.5' : 'bg-azul text-white md:-ml-1'}`}>{d.numero}</p>
+            <div className="mt-2 flex h-2 justify-center gap-1 md:hidden">
+              {d.eventos.slice(0, 3).map((f) => <span key={f.id} className={`size-2 rounded-full ${punto(f)}`}><span className="sr-only">{f.titulo}</span></span>)}
+            </div>
+            <div className="mt-2.5 hidden space-y-1.5 md:block">
+              {d.eventos.slice(0, 2).map((f) => (
+                <Link key={f.id} href={`/panel/eventos/${f.id}`} className={`-mx-1.5 block rounded-xl px-2.5 py-2 transition-colors ${f.estado === 'tentativa' ? 'border border-dashed border-[#a9b5d0] hover:bg-suave' : 'bg-azul-suave hover:bg-[#dbe6ff]'}`}>
+                  <span className="flex items-center gap-1.5 text-xs text-tinta-2"><span className={`size-2 rounded-full ${punto(f)}`} aria-hidden />{horaLocal(f.inicio, zona)}</span>
+                  <span className="mt-0.5 line-clamp-2 text-[0.8125rem] leading-snug font-medium">{f.titulo}</span>
+                </Link>
+              ))}
+              {d.eventos.length > 2 && <p className="text-xs text-tinta-2">y {d.eventos.length - 2} más</p>}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}

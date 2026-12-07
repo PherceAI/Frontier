@@ -1,9 +1,10 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
 import {ChevronLeft, ChevronRight, Plus} from 'lucide-react';
+import {Encabezado, NIVEL} from '@/componentes/ui.tsx';
 import {empresaActual, requerir} from '@/lib/auth/cookies.ts';
-import {aUtc, diaCorto, diaSemana, fechaLocal, horario, sumarDias} from '@/lib/fechas.ts';
-import {catalogo} from '@/nucleo/consultas.ts';
+import {aUtc, diaCorto, diaSemana, fechaLocal, horario, partesDia, sumarDias} from '@/lib/fechas.ts';
+import {catalogo, franjas} from '@/nucleo/consultas.ts';
 import {ocupacion} from '@/nucleo/reservas.ts';
 
 export const metadata: Metadata = {title: 'Calendario'};
@@ -17,47 +18,75 @@ export default async function Calendario({searchParams}: {searchParams: Promise<
   const base = semana && aUtc(semana, '00:00', zona) ? semana : hoy;
   const lunes = sumarDias(base, -((diaSemana(base) + 6) % 7));
   const dias = Array.from({length: 7}, (_, i) => sumarDias(lunes, i));
-  const [{recursos}, ocupados] = await Promise.all([catalogo(ctx), ocupacion(ctx, aUtc(lunes, '00:00', zona)!, aUtc(sumarDias(lunes, 7), '00:00', zona)!)]);
-  const de = (recursoId: string, d: string) => ocupados.filter((o) => o.recursoId === recursoId && fechaLocal(o.inicio, zona) === d);
-  const flecha = 'boton boton-2 w-11 px-0';
+  const [{recursos}, ocupados, lista] = await Promise.all([catalogo(ctx), ocupacion(ctx, aUtc(lunes, '00:00', zona)!, aUtc(sumarDias(lunes, 7), '00:00', zona)!), franjas(ctx)]);
+  const nivelDe = new Map(lista.map((f) => [f.id, f.nivel]));
+  const del = (d: string, recursoId?: string) => ocupados.filter((o) => (!recursoId || o.recursoId === recursoId) && fechaLocal(o.inicio, zona) === d);
+  const numero = (d: string) => partesDia(aUtc(d, '12:00', zona)!, zona);
+  const nombreDe = new Map(recursos.map((r) => [r.id, r.nombre]));
+
+  const ficha = (o: (typeof ocupados)[number], conLugar = false) => (
+    <Link key={o.operacionId + o.recursoId} href={`/panel/eventos/${o.operacionId}`}
+      className={`block rounded-xl px-3 py-2.5 text-sm leading-snug transition-colors ${o.estado === 'tentativa' ? 'border border-dashed border-[#a9b5d0] hover:bg-suave' : 'bg-azul-suave hover:bg-[#dbe6ff]'}`}>
+      <span className="flex items-center gap-1.5 text-[0.8125rem] text-tinta-2">
+        <span className={`size-2 shrink-0 rounded-full ${o.estado === 'tentativa' ? 'bg-[#98a4c0]' : NIVEL[nivelDe.get(o.operacionId) ?? 'verde'].punto}`} aria-hidden />
+        {horario(o.inicio, o.fin, zona)}
+      </span>
+      <span className="mt-0.5 block font-semibold break-words">{o.titulo}</span>
+      {(conLugar || o.estado === 'tentativa') && <span className="block text-[0.8125rem] text-tinta-2">{[conLugar && nombreDe.get(o.recursoId), o.estado === 'tentativa' && 'Sin confirmar'].filter(Boolean).join('. ')}</span>}
+    </Link>
+  );
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl">Del {diaCorto(lunes)} al {diaCorto(dias[6])}</h1>
+      <Encabezado titulo="Calendario" detalle={`Del ${diaCorto(lunes)} al ${diaCorto(dias[6])}`}>
         <div className="flex gap-2">
-          <Link className={flecha} href={`?semana=${sumarDias(lunes, -7)}`} aria-label="Semana anterior"><ChevronLeft size={20} /></Link>
+          <Link className="boton boton-2 w-11 px-0" href={`?semana=${sumarDias(lunes, -7)}`} aria-label="Semana anterior"><ChevronLeft size={18} /></Link>
           <Link className="boton boton-2" href="/panel/calendario">Hoy</Link>
-          <Link className={flecha} href={`?semana=${sumarDias(lunes, 7)}`} aria-label="Semana siguiente"><ChevronRight size={20} /></Link>
+          <Link className="boton boton-2 w-11 px-0" href={`?semana=${sumarDias(lunes, 7)}`} aria-label="Semana siguiente"><ChevronRight size={18} /></Link>
         </div>
-      </div>
-      <div className="hoja overflow-x-auto" tabIndex={0} role="region" aria-label="Calendario de la semana">
-        <table className="w-full min-w-[60rem] table-fixed border-collapse text-left text-sm">
+      </Encabezado>
+
+      {/* Teléfono: la semana como lista, sin desplazamiento lateral. */}
+      <ol className="hoja divide-y divide-linea px-4 lg:hidden">
+        {dias.map((d) => (
+          <li key={d} className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-3 py-4">
+            <span className="text-center">
+              <span className="block text-[0.8125rem] text-tinta-2">{numero(d).semana}</span>
+              <span className={`mx-auto mt-0.5 flex size-9 items-center justify-center rounded-full text-lg font-semibold ${d === hoy ? 'bg-azul text-white' : d < hoy ? 'text-tinta-3' : ''}`}>{numero(d).numero}</span>
+            </span>
+            <span className="space-y-2">
+              {del(d).map((o) => ficha(o, true))}
+              {d >= hoy && <Link href={`/panel/nuevo?fecha=${d}`} className="flex min-h-11 items-center gap-2 px-1 text-sm font-medium text-azul"><Plus size={16} aria-hidden /> Reservar</Link>}
+            </span>
+          </li>
+        ))}
+      </ol>
+
+      <div className="hoja hidden overflow-hidden lg:block">
+        <table className="w-full table-fixed border-collapse text-left">
           <thead>
             <tr>
-              <th className="sticky left-0 w-32 bg-papel px-3 py-2">{e.vocabulario.recurso}</th>
-              {dias.map((d) => <th key={d} aria-current={d === hoy ? 'date' : undefined} className={`border-l border-linea px-3 py-2 ${d === hoy ? 'bg-[#e4ebf3]' : 'font-normal text-tinta-2'}`}>{diaCorto(d)}</th>)}
+              <th className="w-36 px-5 py-4 text-sm">{e.vocabulario.recurso}</th>
+              {dias.map((d) => (
+                <th key={d} aria-current={d === hoy ? 'date' : undefined} className="border-l border-linea px-3 py-3 font-normal">
+                  <span className="block text-[0.8125rem] text-tinta-2">{numero(d).semana}</span>
+                  <span className={`mt-0.5 -ml-1 flex size-8 items-center justify-center rounded-full font-semibold ${d === hoy ? 'bg-azul text-white' : d < hoy ? 'text-tinta-3' : ''}`}>{numero(d).numero}</span>
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
             {recursos.map((r) => (
               <tr key={r.id} className="border-t border-linea">
-                <th scope="row" className="sticky left-0 bg-papel px-3 py-3 align-top">{r.nombre}{r.capacidad && <span className="block font-normal text-tinta-2">hasta {r.capacidad}</span>}</th>
+                <th scope="row" className="px-5 py-4 align-top">{r.nombre}{r.capacidad && <span className="mt-0.5 block text-sm font-normal text-tinta-2">Hasta {r.capacidad}</span>}</th>
                 {dias.map((d) => (
-                  <td key={d} className={`h-28 border-l border-linea p-1.5 align-top ${d < hoy ? 'bg-[#f6f8fa]' : ''}`}>
-                    <div className="flex h-full flex-col gap-1.5">
-                      {de(r.id, d).map((o) => (
-                        <Link key={o.operacionId} href={`/panel/eventos/${o.operacionId}`}
-                          className={`block rounded px-2 py-1.5 leading-snug ${o.estado === 'tentativa' ? 'border border-dashed border-[#7d8fa3] hover:bg-[#f1f5f9]' : 'bg-accion text-white hover:bg-accion-2'}`}>
-                          <b className="block break-words">{o.titulo}</b>
-                          {horario(o.inicio, o.fin, zona)}
-                          {o.estado === 'tentativa' && <span className="block">Sin confirmar</span>}
-                        </Link>
-                      ))}
+                  <td key={d} className={`h-36 border-l border-linea p-2 align-top ${d < hoy ? 'bg-[#f8faff]' : ''}`}>
+                    <div className="group flex h-full flex-col gap-2">
+                      {del(d, r.id).map((o) => ficha(o))}
                       {d >= hoy && (
                         <Link href={`/panel/nuevo?fecha=${d}&recurso=${r.id}`} aria-label={`Reservar ${r.nombre} el ${diaCorto(d)}`}
-                          className="flex min-h-8 flex-1 items-center justify-center rounded text-[#7d8fa3] hover:bg-[#eef2f6] hover:text-tinta">
-                          <Plus size={16} />
+                          className="flex min-h-9 flex-1 items-center justify-center rounded-xl text-[#a9b5d0] transition-colors hover:bg-azul-suave hover:text-azul">
+                          <Plus size={17} strokeWidth={1.7} />
                         </Link>
                       )}
                     </div>
@@ -68,9 +97,7 @@ export default async function Calendario({searchParams}: {searchParams: Promise<
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-sm text-tinta-2">
-        Cada reserva también ocupa {e.politicas.preparacionMin} minutos antes y {e.politicas.retiroMin} después, para preparar y retirar.
-      </p>
+      <p className="mt-4 text-sm text-tinta-2">Cada reserva también ocupa {e.politicas.preparacionMin} minutos antes y {e.politicas.retiroMin} después, para preparar y retirar.</p>
     </>
   );
 }
