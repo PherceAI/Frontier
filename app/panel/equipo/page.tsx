@@ -1,0 +1,19 @@
+import type {Metadata} from 'next';
+import {Refrescar} from '@/componentes/refrescar.tsx';
+import {empresaActual, requerir} from '@/lib/auth/cookies.ts';
+import {catalogo, equipo} from '@/nucleo/consultas.ts';
+import {Equipo} from './equipo.tsx';
+
+export const metadata: Metadata = {title: 'Equipo'};
+
+export default async function PaginaEquipo() {
+  const ctx = await requerir('gerencia', 'dueno');
+  const [e, gente, {areas}] = await Promise.all([empresaActual(), equipo(ctx), catalogo(ctx)]);
+  return (
+    <>
+      <Refrescar segundos={60} />
+      <h1 className="mb-4 text-xl">Equipo</h1>
+      <Equipo codigo={e.codigo} gente={gente} areas={areas.map(({id, nombre}) => ({id, nombre}))} />
+    </>
+  );
+}

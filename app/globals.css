@@ -1,0 +1,73 @@
+@import 'tailwindcss';
+
+/* Sistema visual de Torre de Control (docs/03-pantallas-y-pwa.md).
+   Cada evento es una franja de vuelo: los mismos datos, siempre en el mismo lugar.
+   Verde, ámbar, naranja y rojo son solo para el estado. */
+@theme {
+  --font-sans: var(--font-b612), ui-sans-serif, system-ui, sans-serif;
+
+  --color-pista: #edf1f5;
+  --color-papel: #ffffff;
+  --color-linea: #cfd8e1;
+  --color-tinta: #10233b;
+  --color-tinta-2: #47586d;
+  --color-accion: #10233b;
+  --color-accion-2: #24405f;
+  --color-foco: #2767d8;
+
+  --color-verde: #1b7a49;
+  --color-verde-suave: #e1f2e8;
+  --color-amarillo: #f0b429;
+  --color-amarillo-suave: #fdf1cf;
+  --color-amarillo-tinta: #6d4a00;
+  --color-naranja: #e36a0b;
+  --color-naranja-suave: #fde5d2;
+  --color-naranja-tinta: #8b3a00;
+  --color-rojo: #c2222b;
+  --color-rojo-suave: #fbe0e0;
+
+  --ease-salida: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@layer base {
+  html { color-scheme: light; background: var(--color-pista); color: var(--color-tinta); -webkit-tap-highlight-color: transparent; }
+  body { min-height: 100dvh; font-size: 0.9375rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
+  h1, h2, h3 { text-wrap: balance; line-height: 1.25; font-weight: 700; }
+  button, summary, label[for], select { cursor: pointer; }
+  button:disabled { cursor: default; }
+  ::selection { background: #c7d9f7; }
+  :focus-visible { outline: 3px solid var(--color-foco); outline-offset: 2px; }
+  input, select, textarea { accent-color: var(--color-accion); caret-color: var(--color-foco); }
+  summary { list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+}
+
+@layer components {
+  .boton {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.5rem 1.125rem;
+    border-radius: 6px; border: 1px solid var(--color-accion); background: var(--color-accion); color: #fff; font-weight: 700;
+    transition: background-color 150ms ease, transform 160ms var(--ease-salida);
+  }
+  .boton:active:not(:disabled) { transform: scale(0.98); }
+  .boton:disabled { opacity: 0.55; }
+  .boton-2 { background: var(--color-papel); color: var(--color-tinta); border-color: #9aa9b9; }
+  .boton-peligro { background: var(--color-papel); color: var(--color-rojo); border-color: #dba3a6; }
+  @media (hover: hover) {
+    .boton:hover:not(:disabled) { background: var(--color-accion-2); }
+    .boton-2:hover:not(:disabled) { background: #f1f5f9; }
+    .boton-peligro:hover:not(:disabled) { background: var(--color-rojo-suave); }
+  }
+  .campo {
+    width: 100%; min-height: 2.75rem; padding: 0.5rem 0.75rem; border: 1px solid #8a9aab; border-radius: 6px; background: var(--color-papel);
+    color: var(--color-tinta); font-size: 1rem;
+  }
+  .campo::placeholder { color: #5f6f82; }
+  .campo:disabled { background: #f1f4f7; color: var(--color-tinta-2); }
+  .etiqueta { display: block; margin-bottom: 0.25rem; font-size: 0.875rem; font-weight: 700; }
+  .hoja { background: var(--color-papel); border: 1px solid var(--color-linea); border-radius: 8px; }
+  .enlace { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #8a9aab; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

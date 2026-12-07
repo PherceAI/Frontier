@@ -1,0 +1,81 @@
+'use client';
+
+import {useEffect, useState} from 'react';
+import {accionClave, accionPin} from '@/app/acciones.ts';
+import {Aviso} from '@/componentes/ui.tsx';
+import {usarAccion} from '@/componentes/usar-accion.ts';
+
+const RECUERDA = 'torre.entrada';
+
+export function Entrada() {
+  const [modo, setModo] = useState<'pin' | 'clave'>('pin');
+  const [codigo, setCodigo] = useState('');
+  const [usuario, setUsuario] = useState('');
+  const {ocupado, aviso, correr, setAviso} = usarAccion();
+
+  // El teléfono recuerda la empresa y el usuario; el PIN, nunca.
+  useEffect(() => {
+    try {
+      const g = JSON.parse(localStorage.getItem(RECUERDA) ?? '{}');
+      setCodigo(g.codigo ?? '');
+      setUsuario(g.usuario ?? '');
+    } catch {}
+  }, []);
+
+  const pestana = (m: typeof modo, texto: string) => (
+    <button type="button" aria-pressed={modo === m} onClick={() => { setModo(m); setAviso(null); }}
+      className={`min-h-11 flex-1 rounded-md text-sm font-bold ${modo === m ? 'bg-papel shadow-[0_1px_3px_rgb(16_35_59/0.2)]' : 'text-tinta-2'}`}>
+      {texto}
+    </button>
+  );
+
+  return (
+    <>
+      <div className="mt-6 flex gap-1 rounded-lg bg-[#dbe3eb] p-1">
+        {pestana('pin', 'Soy del equipo')}
+        {pestana('clave', 'Dueño o Gerencia')}
+      </div>
+      {modo === 'pin' ? (
+        <form key="pin" className="mt-6 space-y-4" onSubmit={(e) => {
+          e.preventDefault();
+          const pin = String(new FormData(e.currentTarget).get('pin'));
+          try { localStorage.setItem(RECUERDA, JSON.stringify({codigo, usuario})); } catch {}
+          correr(() => accionPin(codigo, usuario, pin));
+        }}>
+          <div>
+            <label className="etiqueta" htmlFor="codigo">Empresa</label>
+            <input id="codigo" className="campo" value={codigo} onChange={(e) => setCodigo(e.target.value)} autoCapitalize="none" autoCorrect="off" required />
+          </div>
+          <div>
+            <label className="etiqueta" htmlFor="usuario">Usuario o teléfono</label>
+            <input id="usuario" className="campo" value={usuario} onChange={(e) => setUsuario(e.target.value)} autoCapitalize="none" autoCorrect="off" autoComplete="username" required />
+          </div>
+          <div>
+            <label className="etiqueta" htmlFor="pin">PIN</label>
+            <input id="pin" name="pin" className="campo !text-2xl tracking-[0.5em]" type="password" inputMode="numeric" pattern="[0-9]{4}" maxLength={4}
+              title="4 números" autoComplete="off" required />
+          </div>
+          <button className="boton min-h-13 w-full text-base" disabled={ocupado}>{ocupado ? 'Entrando…' : 'Entrar'}</button>
+          <p className="text-sm text-tinta-2">¿Olvidaste tu PIN? Gerencia te da uno nuevo en segundos.</p>
+        </form>
+      ) : (
+        <form key="clave" className="mt-6 space-y-4" onSubmit={(e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget);
+          correr(() => accionClave(String(f.get('correo')), String(f.get('clave'))));
+        }}>
+          <div>
+            <label className="etiqueta" htmlFor="correo">Correo</label>
+            <input id="correo" name="correo" className="campo" type="email" autoComplete="email" required />
+          </div>
+          <div>
+            <label className="etiqueta" htmlFor="clave">Clave</label>
+            <input id="clave" name="clave" className="campo" type="password" autoComplete="current-password" required />
+          </div>
+          <button className="boton min-h-13 w-full text-base" disabled={ocupado}>{ocupado ? 'Entrando…' : 'Entrar'}</button>
+        </form>
+      )}
+      <Aviso aviso={aviso} />
+    </>
+  );
+}

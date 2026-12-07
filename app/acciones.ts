@@ -1,0 +1,220 @@
+'use server';
+
+import {headers} from 'next/headers';
+import {revalidatePath} from 'next/cache';
+import {redirect} from 'next/navigation';
+import {z} from 'zod';
+import {falloDeIp, ipFrenada} from '@/lib/auth/clave.ts';
+import {cerrarSesion, iniciarSesion, INICIO_DE, requerir} from '@/lib/auth/cookies.ts';
+import {getDb} from '@/lib/db/index.ts';
+import type {Perfil} from '@/lib/db/schema.ts';
+import {aCentavos, dinero} from '@/lib/dinero.ts';
+import {aUtc, sumarDias} from '@/lib/fechas.ts';
+import {borrarFoto, guardarFoto} from '@/lib/fotos.ts';
+import {pedirExcepcion, registrarPago, resolverExcepcion} from '@/nucleo/confirmacion.ts';
+import {empresaDe, ErrorNucleo, type Ctx} from '@/nucleo/ctx.ts';
+import {cambiarActivo, crearEmpleado, crearEnlace, entrarConClave, entrarConPin, marcarTurno, nuevoPin, usarEnlace, type Usuario} from '@/nucleo/personal.ts';
+import {cancelar, ocupacion, reservar} from '@/nucleo/reservas.ts';
+import {cerrar, destrabar, reportar, tomar} from '@/nucleo/tareas.ts';
+
+export type Respuesta<T = undefined> = {ok: true; mensaje?: string; datos?: T} | {ok: false; mensaje: string};
+
+const Id = z.uuid();
+const Texto = z.string().max(500);
+const JEFES: Perfil[] = ['gerencia', 'dueno'];
+
+/** Corre una acción con la sesión actual. Los errores del núcleo se muestran; los demás se anotan y se explican sin detalles. */
+async function con<T>(perfiles: Perfil[], fn: (ctx: Ctx) => Promise<{mensaje?: string; datos?: T}>): Promise<Respuesta<T>> {
+  const ctx = await requerir(...perfiles);
+  try {
+    const r = await fn(ctx);
+    revalidatePath('/', 'layout');
+    return {ok: true, ...r};
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+function fallo(e: unknown): {ok: false; mensaje: string} {
+  if (e instanceof ErrorNucleo) return {ok: false, mensaje: e.message};
+  if (e instanceof z.ZodError) return {ok: false, mensaje: 'Revisa los datos: hay un campo que no se entiende.'};
+  console.error('[accion]', e);
+  return {ok: false, mensaje: 'No se pudo guardar. Intenta otra vez.'};
+}
+
+// ---------- entrada ----------
+
+async function entrar(fn: () => Promise<Usuario>): Promise<Respuesta> {
+  const h = await headers();
+  const ip = h.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local';
+  if (ipFrenada(ip)) return {ok: false, mensaje: 'Demasiados intentos. Espera 15 minutos.'};
+  let u: Usuario;
+  try {
+    u = await fn();
+  } catch (e) {
+    if (e instanceof ErrorNucleo) falloDeIp(ip);
+    return fallo(e);
+  }
+  await iniciarSesion(u);
+  redirect(INICIO_DE[u.perfil]);
+}
+
+export async function accionPin(codigo: string, usuario: string, pin: string): Promise<Respuesta> {
+  return entrar(async () => entrarConPin(await getDb(), {codigo: Texto.parse(codigo), usuario: Texto.parse(usuario), pin: Texto.parse(pin)}, new Date()));
+}
+
+export async function accionClave(correo: string, clave: string): Promise<Respuesta> {
+  return entrar(async () => entrarConClave(await getDb(), Texto.parse(correo), Texto.parse(clave), new Date()));
+}
+
+export async function accionEnlace(token: string): Promise<Respuesta> {
+  return entrar(async () => usarEnlace(await getDb(), Texto.parse(token), new Date()));
+}
+
+export async function accionSalir() {
+  await cerrarSesion();
+  redirect('/entrar');
+}
+
+// ---------- operaciones ----------
+
+const FormularioOperacion = z.object({
+  titulo: Texto, cliente: Texto, contacto: Texto, fecha: Texto, desde: Texto, hasta: Texto, cantidad: z.number(),
+  total: Texto, recursoIds: z.array(Id).max(20), montaje: Texto, notas: z.string().max(2000),
+  items: z.array(z.object({descripcion: Texto, cantidad: z.number().int().positive(), categoria: Texto.nullable()})).max(50),
+});
+export type FormularioOperacion = z.infer<typeof FormularioOperacion>;
+
+/** Si la hora de fin es menor que la de inicio, termina al día siguiente (una boda de 19:00 a 02:00). */
+function tramo(f: {fecha: string; desde: string; hasta: string}, zona: string) {
+  const inicio = aUtc(f.fecha, f.desde, zona);
+  const fin = inicio && aUtc(f.hasta <= f.desde ? sumarDias(f.fecha, 1) : f.fecha, f.hasta, zona);
+  return inicio && fin ? {inicio, fin} : null;
+}
+
+export async function accionOcupados(fecha: string, desde: string, hasta: string): Promise<{recursoId: string; titulo: string}[]> {
+  const ctx = await requerir(...JEFES);
+  const e = await empresaDe(ctx);
+  const t = tramo({fecha: String(fecha), desde: String(desde), hasta: String(hasta)}, e.zonaHoraria);
+  if (!t) return [];
+  const antes = new Date(t.inicio.getTime() - e.politicas.preparacionMin * 60_000);
+  const despues = new Date(t.fin.getTime() + e.politicas.retiroMin * 60_000);
+  return (await ocupacion(ctx, antes, despues)).map((o) => ({recursoId: o.recursoId, titulo: o.titulo}));
+}
+
+export async function accionReservar(entrada: FormularioOperacion): Promise<Respuesta<{id: string}>> {
+  return con(JEFES, async (ctx) => {
+    const f = FormularioOperacion.parse(entrada);
+    const t = tramo(f, (await empresaDe(ctx)).zonaHoraria);
+    if (!t) throw new ErrorNucleo('Revisa la fecha y las horas.');
+    const totalCentavos = f.total.trim() ? aCentavos(f.total) : 0;
+    if (totalCentavos === null) throw new ErrorNucleo('El valor total no se entiende. Ejemplo: 1200 o 1.200,50');
+    const {id} = await reservar(ctx, {
+      ...t, titulo: f.titulo.trim(), cliente: f.cliente.trim(), contacto: f.contacto.trim() || null, cantidad: f.cantidad, totalCentavos,
+      recursoIds: f.recursoIds, montaje: f.montaje.trim() || null, notas: f.notas.trim() || null, items: f.items.filter((i) => i.descripcion.trim()),
+    });
+    return {datos: {id}};
+  });
+}
+
+export async function accionPago(id: string, monto: string, referencia: string): Promise<Respuesta> {
+  return con(JEFES, async (ctx) => {
+    const centavos = aCentavos(Texto.parse(monto));
+    if (!centavos) throw new ErrorNucleo('Escribe el monto. Ejemplo: 600 o 600,50');
+    const r = await registrarPago(ctx, Id.parse(id), centavos, Texto.parse(referencia).trim() || null);
+    return {mensaje: r.estado === 'tentativa' ? `Pago guardado. Faltan ${dinero(r.faltaCentavos)} del anticipo.` : 'Pago guardado.'};
+  });
+}
+
+export async function accionPedirExcepcion(id: string, motivo: string): Promise<Respuesta> {
+  return con(JEFES, async (ctx) => {
+    await pedirExcepcion(ctx, Id.parse(id), Texto.parse(motivo));
+    return {mensaje: 'Solicitud enviada.'};
+  });
+}
+
+export async function accionResolverExcepcion(id: string, aprobar: boolean): Promise<Respuesta> {
+  return con(JEFES, async (ctx) => {
+    await resolverExcepcion(ctx, Id.parse(id), aprobar === true, null);
+    return {mensaje: aprobar ? 'Aprobada. Las tareas ya están en marcha.' : 'Rechazada.'};
+  });
+}
+
+export async function accionCancelar(id: string, motivo: string): Promise<Respuesta> {
+  return con(JEFES, async (ctx) => {
+    await cancelar(ctx, Id.parse(id), Texto.parse(motivo));
+    return {mensaje: 'Cancelado.'};
+  });
+}
+
+// ---------- tareas ----------
+
+const TODOS: Perfil[] = ['empleado', 'gerencia', 'dueno'];
+
+export async function accionTomar(id: string): Promise<Respuesta> {
+  return con(TODOS, async (ctx) => {
+    await tomar(ctx, Id.parse(id));
+    return {};
+  });
+}
+
+export async function accionCerrar(form: FormData): Promise<Respuesta<{faltante: number}>> {
+  return con(TODOS, async (ctx) => {
+    const id = Id.parse(form.get('id'));
+    const n = form.get('cantidad');
+    const archivo = form.get('foto');
+    const foto = archivo instanceof File && archivo.size ? await guardarFoto(ctx.empresaId, archivo) : undefined;
+    try {
+      const r = await cerrar(ctx, id, {cantidad: typeof n === 'string' && n.trim() ? Number(n) : undefined, foto});
+      return {mensaje: r.faltante ? `Gerencia ya sabe que faltan ${r.faltante}. Gracias por avisar a tiempo.` : '¡Listo! Quedó registrado.', datos: {faltante: r.faltante}};
+    } catch (e) {
+      if (foto) await borrarFoto(ctx.empresaId, foto.archivo);
+      throw e;
+    }
+  });
+}
+
+export async function accionReportar(id: string, motivo: string): Promise<Respuesta> {
+  return con(TODOS, async (ctx) => {
+    await reportar(ctx, Id.parse(id), Texto.parse(motivo));
+    return {};
+  });
+}
+
+export async function accionDestrabar(id: string, solucion: string): Promise<Respuesta> {
+  return con(JEFES, async (ctx) => {
+    await destrabar(ctx, Id.parse(id), Texto.parse(solucion));
+    return {mensaje: 'Respuesta enviada al área.'};
+  });
+}
+
+export async function accionTurno(entra: boolean): Promise<Respuesta> {
+  return con(['empleado'], async (ctx) => {
+    await marcarTurno(ctx, entra === true);
+    return {};
+  });
+}
+
+// ---------- equipo ----------
+
+export async function accionCrearEmpleado(nombre: string, usuario: string, areaIds: string[]): Promise<Respuesta<{id: string; nombre: string; pin: string}>> {
+  return con(JEFES, async (ctx) => {
+    const r = await crearEmpleado(ctx, {nombre: Texto.parse(nombre), usuario: Texto.parse(usuario), areaIds: z.array(Id).parse(areaIds)});
+    return {datos: {...r, nombre: nombre.trim()}};
+  });
+}
+
+export async function accionNuevoPin(id: string): Promise<Respuesta<{pin: string}>> {
+  return con(JEFES, async (ctx) => ({datos: {pin: await nuevoPin(ctx, Id.parse(id))}}));
+}
+
+export async function accionCrearEnlace(id: string): Promise<Respuesta<{ruta: string}>> {
+  return con(JEFES, async (ctx) => ({datos: {ruta: `/e/${await crearEnlace(ctx, Id.parse(id))}`}}));
+}
+
+export async function accionActivo(id: string, activo: boolean): Promise<Respuesta> {
+  return con(JEFES, async (ctx) => {
+    await cambiarActivo(ctx, Id.parse(id), activo === true);
+    return {};
+  });
+}
