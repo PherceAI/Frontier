@@ -42,7 +42,7 @@ export default async function Turno() {
             vencida: ctx.ahora > x.t.venceEn, margenCorto: x.t.margenCorto, evidencia: x.t.evidencia, requerida: x.t.cantidadRequerida, unidad: x.t.unidad,
             contada: x.t.cantidadContada, bloqueo: x.bloqueo, nota: x.t.nota, tomadaPor: x.tomo, esMia: x.t.tomadaPor === ctx.actor.id,
           }))}
-          vacio={<Vacio titulo="Todo al día">{primera ? `Lo próximo: ${primera.t.titulo}, ${hora(primera.t.activaEn)}.` : 'Cuando haya algo para tu área, aparecerá aquí.'}</Vacio>}
+          vacio={<Vacio titulo="Todo al día">{primera ? `Lo próximo: ${primera.t.titulo}, ${hora(primera.t.activaEn)}.` : 'Torre sigue pendiente. Cuando haya algo para tu área, aparecerá aquí.'}</Vacio>}
         />
         {t.proximas.length > 0 && (
           <details className="group mt-7">

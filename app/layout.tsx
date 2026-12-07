@@ -7,7 +7,7 @@ const instrument = Instrument_Sans({subsets: ['latin'], variable: '--font-instru
 
 export const metadata: Metadata = {
   title: {default: 'Torre de Control', template: '%s · Torre de Control'},
-  description: 'Cada compromiso con su responsable, su hora y su prueba.',
+  description: 'El coordinador que está pendiente de tu operación: revisa, avisa a tiempo y ayuda a tu equipo.',
   appleWebApp: {capable: true, title: 'Torre', statusBarStyle: 'default'},
   icons: {icon: '/icono.svg', apple: '/apple-touch-icon.png'},
 };

@@ -5,7 +5,7 @@ import {useEffect, useMemo, useState} from 'react';
 import {Plus, X} from 'lucide-react';
 import {accionOcupados, accionReservar} from '@/app/acciones.ts';
 import {IconoArea} from '@/componentes/area.tsx';
-import {Aviso} from '@/componentes/ui.tsx';
+import {Aviso, Logo} from '@/componentes/ui.tsx';
 import {usarAccion} from '@/componentes/usar-accion.ts';
 import {aCentavos, dinero} from '@/lib/dinero.ts';
 import {aUtc, cuando, sumarDias} from '@/lib/fechas.ts';
@@ -170,7 +170,7 @@ export function Formulario(p: Props) {
       </div>
 
       <aside className="hoja p-5 sm:p-6 xl:sticky xl:top-10">
-        <h2 className="text-lg">Tareas que se crearán</h2>
+        <h2 className="flex items-center gap-2.5 text-lg"><Logo className="size-7" /> Torre repartirá esto</h2>
         {previa ? (
           <dl className="mt-4 divide-y divide-linea border-y border-linea">
             {previa.map((a) => (

@@ -2,7 +2,7 @@
 
 import {useCallback, useEffect, useState} from 'react';
 import {Check} from 'lucide-react';
-import {Vacio} from '@/componentes/ui.tsx';
+import {Logo, Vacio} from '@/componentes/ui.tsx';
 import {Tarjeta, type DatosTarjeta} from './tarjeta.tsx';
 
 /** Primero lo que la persona puede hacer; aparte, lo que ya avisó y está en manos de Gerencia. */
@@ -32,6 +32,7 @@ export function Lista({tareas, vacio}: {tareas: DatosTarjeta[]; vacio: React.Rea
       {pendientes.length > 0 ? (
         <>
           <h2 className="mb-4 text-xl">{pendientes.length === 1 ? 'Te toca 1 cosa' : `Te tocan ${pendientes.length} cosas`}</h2>
+          {pendientes.length > 1 && <p className="-mt-2 mb-4 flex items-center gap-2.5 text-tinta-2"><Logo className="size-6" /> Empieza por la primera, es la más urgente.</p>}
           {tarjetas(pendientes)}
         </>
       ) : avisadas.length ? <Vacio titulo="Ya hiciste tu parte">Gerencia está resolviendo lo que avisaste.</Vacio> : vacio}

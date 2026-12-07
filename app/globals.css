@@ -110,10 +110,15 @@
   .enlace { color: var(--color-azul); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--color-azul-linea); }
   .pastilla { display: inline-flex; align-items: center; gap: 0.4375rem; height: 1.75rem; padding: 0 0.6875rem; border-radius: 99px; font-size: 0.8125rem; font-weight: 500; white-space: nowrap; }
   .entra { animation: entra 420ms var(--ease-salida) both; }
+  /* El radar gira y la luz late: alguien está pendiente. */
+  .barrido { border-radius: 50%; background: conic-gradient(transparent 72%, rgb(255 255 255 / 0.13)); animation: barrido 9s linear infinite; }
+  .luz::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: luz 2.8s var(--ease-salida) infinite; }
 }
 
 @keyframes entra { from { opacity: 0; transform: translateY(10px); } }
+@keyframes barrido { to { transform: rotate(1turn); } }
+@keyframes luz { 70%, 100% { opacity: 0; transform: scale(2.6); } }
 
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-delay: 0s !important; }
+  *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
 }

@@ -32,6 +32,20 @@ Interfaz premium, limpia y en azul corporativo. Cada evento es una fila con los 
 
 El detalle está en `DESIGN.md`.
 
+## Torre, la presencia que acompaña
+
+Torre lee la operación cada vez que alguien abre su pantalla y cuenta hasta cuatro cosas, de lo más grave a lo que salió bien:
+
+| Qué nota | A quién se lo cuenta |
+|---|---|
+| Tareas fuera de hora, o con plazo en menos de 3 horas | Dueño y Gerencia |
+| Una reserva que pierde su lugar en menos de 24 horas | Dueño y Gerencia |
+| Un aviso sin respuesta por más de 30 minutos | Dueño |
+| Áreas con tareas activas y nadie en turno | Dueño (Gerencia lo ve en su propia lista) |
+| Tareas cerradas en las últimas 24 horas | Dueño y Gerencia |
+
+Son reglas, no IA. En la Fase 2 estas notas también saldrán como notificación; en la Fase 3 la IA las redactará mejor, sin decidir nada.
+
 ## Empleado: Mi Turno Hoy
 
 **Al abrir:** «Hola, Pepe», un botón para marcar turno y las tareas activas de sus áreas, la más urgente primero.

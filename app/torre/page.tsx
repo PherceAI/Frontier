@@ -3,11 +3,13 @@ import Link from 'next/link';
 import {Heroe} from '@/componentes/heroe.tsx';
 import {Refrescar} from '@/componentes/refrescar.tsx';
 import {Encabezado, FilaEvento, Vacio} from '@/componentes/ui.tsx';
+import {NotasTorre} from '@/componentes/vigia.tsx';
 import {empresaActual, requerir} from '@/lib/auth/cookies.ts';
 import {dinero} from '@/lib/dinero.ts';
 import {cuando, dia, fechaLarga, saludo} from '@/lib/fechas.ts';
 import {excepcionesPendientes, franjas, porCobrar} from '@/nucleo/consultas.ts';
 import {nivelOperacion, NIVELES, type Nivel} from '@/nucleo/semaforo.ts';
+import {vigilar} from '@/nucleo/vigia.ts';
 import {Resolver} from './resolver.tsx';
 
 export const metadata: Metadata = {title: 'Torre'};
@@ -17,7 +19,7 @@ const paraDueno = (n: Nivel): Nivel => (n === 'naranja' ? 'amarillo' : n);
 
 export default async function Torre() {
   const ctx = await requerir('dueno');
-  const [e, todas, excepciones, saldos] = await Promise.all([empresaActual(), franjas(ctx), excepcionesPendientes(ctx), porCobrar(ctx)]);
+  const [e, todas, excepciones, saldos, notas] = await Promise.all([empresaActual(), franjas(ctx), excepcionesPendientes(ctx), porCobrar(ctx), vigilar(ctx)]);
   const v = e.vocabulario;
   const zona = e.zonaHoraria;
   const lista = todas
@@ -31,19 +33,14 @@ export default async function Torre() {
     <>
       <Refrescar segundos={30} />
       <Encabezado titulo={`${saludo(ctx.ahora, zona)}, ${ctx.actor.nombre.split(' ')[0]}`} detalle={fechaLarga(ctx.ahora, zona)} />
-      <Heroe nivel={nivel} lista={lista} ahora={ctx.ahora} zona={zona}
-        frase={nivel === 'rojo' ? `${cuantos} en riesgo` : nivel === 'amarillo' ? `${cuantos} con pendientes` : 'Todo está en orden'}
-        apoyo={nivel === 'rojo' ? 'Hay algo sin resolver y queda poco tiempo.' : nivel === 'amarillo' ? 'Tu equipo está en eso y todavía hay margen.' : 'Nada necesita tu atención en este momento.'} />
+      <Heroe nivel={nivel} operaciones={[v.operacion, v.operaciones]} lista={lista} ahora={ctx.ahora} zona={zona}
+        frase={nivel === 'rojo' ? `${cuantos} en riesgo` : nivel === 'amarillo' ? `${cuantos} con pendientes` : 'Todo fluye'}
+        apoyo={nivel === 'rojo' ? 'Hay algo sin resolver y queda poco tiempo.' : nivel === 'amarillo' ? 'Tu equipo está en eso y todavía hay margen.' : 'Nada necesita tu atención. Si algo cambia, lo verás aquí.'} />
 
-      <div className="mt-9 grid items-start gap-9 xl:grid-cols-[minmax(0,1fr)_21rem] xl:gap-6">
-        <section className="order-2 xl:order-1">
-          <h2 className="mb-4 text-xl">Agenda</h2>
-          {lista.length
-            ? <ul className="hoja divide-y divide-linea overflow-hidden">{lista.map((f) => <FilaEvento key={f.id} f={f} ahora={ctx.ahora} zona={zona} cantidad={v.cantidad} />)}</ul>
-            : <Vacio titulo="Agenda libre">Lo que Gerencia reserve aparecerá aquí.</Vacio>}
-        </section>
+      <div className="mt-9 grid items-start gap-9 xl:grid-cols-[minmax(0,1fr)_21rem] xl:grid-rows-[auto_1fr] xl:gap-x-6">
+        <NotasTorre className="xl:col-start-1" notas={notas.map((x) => ({...x, nivel: paraDueno(x.nivel)}))} />
 
-        <div className="order-1 grid gap-9 md:grid-cols-2 md:gap-6 xl:order-2 xl:grid-cols-1 xl:gap-9">
+        <div className="grid gap-9 empty:hidden md:grid-cols-2 md:gap-6 xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:grid-cols-1 xl:gap-9">
           {excepciones.length > 0 && (
             <section>
               <h2 className="mb-4 text-xl">Esperan tu decisión</h2>
@@ -82,6 +79,13 @@ export default async function Torre() {
             </section>
           )}
         </div>
+
+        <section className="xl:col-start-1">
+          <h2 className="mb-4 text-xl">Agenda</h2>
+          {lista.length
+            ? <ul className="hoja divide-y divide-linea overflow-hidden">{lista.map((f) => <FilaEvento key={f.id} f={f} ahora={ctx.ahora} zona={zona} cantidad={v.cantidad} />)}</ul>
+            : <Vacio titulo="Agenda libre">Lo que Gerencia reserve aparecerá aquí.</Vacio>}
+        </section>
       </div>
     </>
   );

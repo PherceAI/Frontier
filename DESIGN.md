@@ -22,6 +22,13 @@ El Dueño nunca ve naranja: mientras Gerencia lo resuelve, para él es amarillo,
 **Cada área tiene su ícono y su color** (`componentes/area.tsx`): celeste, rosa, cian, violeta, café y pizarra.
 Ninguno se confunde con el semáforo. Un área nueva sin entrada ahí usa un ícono neutro azul.
 
+## Presencia
+Torre es alguien que está ahí, no una función escondida.
+- **Radar que gira** (`Radar vivo`) en el panel principal y en la entrada. En «Mi turno» está quieto: al empleado se le acompaña, no se le vigila.
+- **Luz verde que late** junto a «Torre cuida 42 tareas en 6 eventos» y la hora de la última lectura.
+- **«Torre notó esto»** (`componentes/vigia.tsx`, reglas en `nucleo/vigia.ts`): hasta cuatro observaciones reales, de lo más grave a lo que salió bien.
+- Su cara es el logo. Nada de esferas moradas ni destellos de «IA».
+
 ## Letra
 Instrument Sans, pesos 500 y 600. Títulos con espaciado de −0,022 a −0,04 em. Números de ancho fijo.
 

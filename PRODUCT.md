@@ -18,6 +18,8 @@ Next.js 15, React 19, TypeScript, Tailwind 4, Drizzle y Postgres (PGlite en loca
 Avisar antes de que una operación falle. Cada compromiso, cambio, excepción o entrega tiene responsable, hora y rastro. El éxito es que un faltante se descubra con tres días de margen y no el día del evento.
 
 ## Positioning
+Un coordinador inteligente que siempre está pendiente de la operación. Acompaña al dueño, al equipo y al negocio para que los problemas se resuelvan antes de que pesen. Se valida primero en hoteles, pero no es un software para hoteles: nada en la marca ni en la entrada debe hablar solo de ese rubro.
+
 Una línea de una cotización («micrófono», «150 personas») se convierte sola en tareas con hora, área y prueba de cumplimiento. El sistema vigila esas tareas; no espera a que alguien se acuerde.
 
 ## Operating Context
@@ -33,6 +35,8 @@ Una línea de una cotización («micrófono», «150 personas») se convierte so
 
 ## Brand Commitments
 - Nombre de trabajo: Torre de Control. El nombre comercial está por decidir.
+- El sistema tiene presencia propia y se llama Torre: «Torre cuida 42 tareas», «Torre notó esto». Cuenta lo urgente, dice con quién hablar y también reconoce lo que salió bien.
+- Se presenta como «apoyado por inteligencia artificial» cuando la Fase 3 esté activa. Hoy Torre razona con reglas; no decir que es IA todavía.
 - Voz de copiloto: cercana, de tú, sin culpar. Nunca «incumpliste»; sí «¿te ayudo a destrabarlo?».
 - Aspecto: premium, limpio y visual, al nivel de Vela, Pragma y Pherce, con azul corporativo como color principal. Ver `DESIGN.md`.
 

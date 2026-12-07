@@ -4,18 +4,21 @@ import type {Nivel} from '@/nucleo/semaforo.ts';
 import {fechaLocal, horaLocal, partesDia, sumarDias, aUtc} from '@/lib/fechas.ts';
 import {NIVEL} from './ui.tsx';
 
-/** Anillos finos de radar: la marca de agua de la casa. */
-export function Radar({className = ''}: {className?: string}) {
+/** El radar de la casa. Con `vivo`, gira: la Torre está pendiente. */
+export function Radar({className = '', vivo = false}: {className?: string; vivo?: boolean}) {
   return (
-    <svg viewBox="0 0 600 600" fill="none" stroke="#fff" className={`pointer-events-none absolute opacity-[0.16] ${className}`} aria-hidden>
-      {[70, 130, 190, 250, 299].map((r) => <circle key={r} cx="300" cy="300" r={r} />)}
-      <path d="M300 1v598M1 300h598" />
-    </svg>
+    <span className={`pointer-events-none absolute block aspect-square ${className}`} aria-hidden>
+      {vivo && <span className="barrido absolute inset-0" />}
+      <svg viewBox="0 0 600 600" fill="none" stroke="#fff" className="absolute inset-0 opacity-[0.16]">
+        {[70, 130, 190, 250, 299].map((r) => <circle key={r} cx="300" cy="300" r={r} />)}
+        <path d="M300 1v598M1 300h598" />
+      </svg>
+    </span>
   );
 }
 
 /** Lo primero que se lee: cómo va todo, en una frase, y los próximos siete días. */
-export function Heroe({nivel, frase, apoyo, lista, ahora, zona}: {nivel: Nivel; frase: string; apoyo: string; lista: Franja[]; ahora: Date; zona: string}) {
+export function Heroe({nivel, frase, apoyo, operaciones, lista, ahora, zona}: {nivel: Nivel; frase: string; apoyo: string; operaciones: [string, string]; lista: Franja[]; ahora: Date; zona: string}) {
   const hoy = fechaLocal(ahora, zona);
   const dias = Array.from({length: 7}, (_, i) => {
     const fecha = sumarDias(hoy, i);
@@ -23,11 +26,12 @@ export function Heroe({nivel, frase, apoyo, lista, ahora, zona}: {nivel: Nivel; 
   });
   const punto = (f: Franja) => (f.estado === 'tentativa' ? 'border-[1.5px] border-[#98a4c0]' : NIVEL[f.nivel].punto);
   const {Icono, icono} = NIVEL[nivel];
+  const abiertas = lista.reduce((s, f) => s + f.areas.reduce((n, a) => n + a.total - a.hechas, 0), 0);
 
   return (
     <section className="hoja overflow-hidden !rounded-[28px]">
-      <div className="panel-azul relative overflow-hidden px-5 py-6 sm:px-8 sm:py-9">
-        <Radar className="-top-64 -right-40 w-[600px]" />
+      <div className="panel-azul relative overflow-hidden px-5 pt-6 pb-4 sm:px-8 sm:pt-9 sm:pb-5">
+        <Radar vivo className="-top-64 -right-40 w-[600px]" />
         <div className="relative flex items-center gap-4 sm:gap-6">
           <span className={`flex size-14 shrink-0 items-center justify-center rounded-[18px] bg-white sm:size-[4.5rem] sm:rounded-[22px] ${icono}`} aria-hidden><Icono className="size-7 sm:size-9" strokeWidth={2} /></span>
           <div className="min-w-0">
@@ -35,6 +39,11 @@ export function Heroe({nivel, frase, apoyo, lista, ahora, zona}: {nivel: Nivel; 
             <p className="mt-1.5 text-[0.9375rem] text-white/85 sm:text-base">{apoyo}</p>
           </div>
         </div>
+        <p className="relative mt-5 flex items-start gap-3 border-t border-white/20 pt-4 text-sm text-white/90 sm:mt-7">
+          <span className="luz relative mt-1.5 ml-0.5 size-2 shrink-0 rounded-full bg-[#6ff0b0]" aria-hidden />
+          <span className="flex-1">{abiertas ? `Torre cuida ${abiertas} ${abiertas === 1 ? 'tarea' : 'tareas'} en ${lista.length} ${operaciones[lista.length === 1 ? 0 : 1].toLowerCase()}` : 'Torre está pendiente'}</span>
+          <span className="shrink-0 text-white/85">{horaLocal(ahora, zona)}</span>
+        </p>
       </div>
       <ol className="grid grid-cols-7 max-md:px-2 md:grid-cols-[1.12fr_repeat(5,1fr)_1.04fr]" aria-label="Próximos siete días">
         {dias.map((d, i) => (
