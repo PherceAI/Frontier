@@ -3,7 +3,7 @@
 Lee `README.md`, `PRODUCT.md` y `DESIGN.md`. El plan completo está en `docs/05-plan-por-fases.md`.
 
 ## Estado (22 de diciembre de 2026)
-- Fases 1 y 2 funcionando en local. Sin desplegar y sin repositorio remoto. De la Fase 2 falta probar el push en teléfonos reales (exige HTTPS) y el despliegue.
+- Fases 1 y 2 funcionando en local. Sin desplegar. El código está en GitHub: `PherceAI/Frontier`, rama `main` (repositorio público: nada de datos reales ni claves). De la Fase 2 falta probar el push en teléfonos reales (exige HTTPS) y el despliegue.
 - Centro de mando rehecho en `/panel`: eventos y grupos que se hospedan (`clase`), 11 áreas, recorrido por etapas y de lo acordado a las tareas (`nucleo/mando.ts`, `nucleo/etapas.ts`).
 - Comunicación y cumplimiento (`nucleo/cumplimiento.ts`, `nucleo/vigilante.ts`): la Torre pregunta, espera respuesta, insiste y sube. Lee `docs/06-ciclo-de-cumplimiento.md` antes de tocar avisos o tareas.
 - Órdenes de compra: sin empezar. Esperan los ejemplos de la persona.
