@@ -17,7 +17,7 @@ export async function confirmar(tx: Ctx, op: Operacion, via: 'anticipo' | 'excep
     .where(and(eq(operacionVersiones.operacionId, op.id), eq(operacionVersiones.version, op.versionActual)));
   const activas = await tx.db.select().from(reglas).where(and(eq(reglas.empresaId, tx.empresaId), eq(reglas.activa, true))).orderBy(asc(reglas.orden));
   const deArea = new Map((await tx.db.select().from(areas).where(eq(areas.empresaId, tx.empresaId))).map((a) => [a.clave, a.id]));
-  const derivados = explotar({...datos, inicio: op.inicio, fin: op.fin, via}, activas, tx.ahora);
+  const derivados = explotar({...datos, clase: op.clase, inicio: op.inicio, fin: op.fin, via}, activas, tx.ahora);
   if (derivados.length) {
     await tx.db.insert(tareas).values(derivados.map(({area, ...d}) => ({
       ...d, empresaId: tx.empresaId, operacionId: op.id, areaId: deArea.get(area)!, versionOperacion: op.versionActual,

@@ -30,7 +30,7 @@ export default async function Cambiar({params}: {params: Promise<{id: string}>})
           id, confirmada: op.estado === 'confirmada', recursoIds: c.recursos.filter((r) => x.recursos.includes(r.nombre)).map((r) => r.id),
           items: datos.items.map((i) => ({descripcion: i.descripcion, cantidad: String(i.cantidad), categoria: i.categoria ?? ''})),
           campos: {
-            titulo: op.titulo, cliente: op.cliente, contacto: op.contacto ?? '', fecha, desde: horaLocal(op.inicio, zona), hasta: horaLocal(op.fin, zona), cantidad: String(op.cantidad),
+            clase: op.clase, fechaFin: fechaLocal(op.fin, zona), titulo: op.titulo, cliente: op.cliente, contacto: op.contacto ?? '', fecha, desde: horaLocal(op.inicio, zona), hasta: horaLocal(op.fin, zona), cantidad: String(op.cantidad),
             total: op.totalCentavos ? String(op.totalCentavos / 100).replace('.', ',') : '', montaje: datos.montaje ?? '', notas: datos.notas ?? '',
           },
         }}

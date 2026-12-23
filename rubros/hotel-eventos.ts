@@ -15,27 +15,47 @@ const contar = (clave: string, unidad: string) => ({
   sensibleA: ['cantidad' as const, 'horario' as const],
 });
 
+/** Lo que se cuenta por huésped cuando llega un grupo. */
+const porHuesped = (clave: string, area: string, unidad: string, factor: number) => ({
+  clave, area, titulo: `Contar ${unidad}`, detalle: 'Se necesitan {requerida} limpios y listos.', ancla: 'inicio' as const, activaH: -48, venceH: -20,
+  evidencia: 'numero' as const, unidad, factor, critica: true, sensibleA: ['cantidad' as const, 'horario' as const],
+});
+
+const EVENTO = ['principal'];
+const GRUPO = ['grupo'];
+
 export const hotelEventos: Rubro = {
   clave: 'hotel-eventos',
   vocabulario: {
     operacion: 'Evento', operaciones: 'Eventos', recurso: 'Salón', recursos: 'Salones', cantidad: 'Personas', montaje: 'Montaje',
+    clases: [
+      {clave: 'principal', nombre: 'Evento', plural: 'Eventos', sugiere: ['audio', 'video', 'alimentacion', 'mobiliario', 'manteleria']},
+      {clave: 'grupo', nombre: 'Grupo', plural: 'Grupos', estadia: true, sinRecurso: true, sugiere: ['hospedaje', 'alimentacion', 'audio']},
+    ],
   },
   politicas: {
     anticipoPct: 50, tentativaHoras: 48, preparacionMin: 120, retiroMin: 60, zonaCriticaHoras: 24, aprobadores: ['dueno'],
   },
   areas: [
     {clave: 'recepcion', nombre: 'Recepción'},
+    {clave: 'habitaciones', nombre: 'Habitaciones'},
+    {clave: 'limpieza', nombre: 'Limpieza'},
+    {clave: 'montaje', nombre: 'Salones'},
+    {clave: 'audio', nombre: 'Audio y video'},
     {clave: 'cocina', nombre: 'Cocina'},
+    {clave: 'restaurante', nombre: 'Restaurante'},
     {clave: 'bodega', nombre: 'Bodega'},
-    {clave: 'audio', nombre: 'Audio y mantenimiento'},
-    {clave: 'montaje', nombre: 'Montaje'},
+    {clave: 'lavanderia', nombre: 'Lavandería'},
+    {clave: 'mantenimiento', nombre: 'Mantenimiento'},
     {clave: 'cobranza', nombre: 'Cobranza'},
   ],
   categorias: [
     {clave: 'audio', nombre: 'Audio', sinonimos: ['micrófono', 'amplificación', 'parlantes', 'sonido']},
     {clave: 'video', nombre: 'Video', sinonimos: ['proyector', 'pantalla', 'infocus', 'televisor']},
-    {clave: 'alimentacion', nombre: 'Alimentación', sinonimos: ['coffee break', 'almuerzo', 'cena', 'bocaditos', 'menú']},
-    {clave: 'mobiliario', nombre: 'Mobiliario', sinonimos: ['mesas', 'sillas', 'tarima', 'mantelería']},
+    {clave: 'alimentacion', nombre: 'Alimentación', sinonimos: ['coffee break', 'almuerzo', 'desayuno', 'cena', 'bocaditos', 'menú']},
+    {clave: 'hospedaje', nombre: 'Hospedaje', sinonimos: ['habitación simple', 'habitación doble', 'habitación triple', 'hospedaje']},
+    {clave: 'manteleria', nombre: 'Mantelería', sinonimos: ['manteles', 'servilletas', 'mantelería']},
+    {clave: 'mobiliario', nombre: 'Mobiliario', sinonimos: ['mesas', 'sillas', 'tarima']},
     {clave: 'otro', nombre: 'Otro', sinonimos: []},
   ],
   recursos: [
@@ -47,13 +67,13 @@ export const hotelEventos: Rubro = {
     {
       clave: 'menaje',
       nombre: 'Desde 20 personas se cuenta el menaje real',
-      condicion: {tipo: 'cantidad', min: 20},
+      condicion: {tipo: 'cantidad', min: 20, clases: EVENTO},
       tareas: [contar('vasos', 'vasos'), contar('platos', 'platos'), contar('cubiertos', 'juegos de cubiertos'), contar('sillas', 'sillas')],
     },
     {
       clave: 'salon',
       nombre: 'Todo evento necesita salón limpio y montado',
-      condicion: {tipo: 'siempre'},
+      condicion: {tipo: 'siempre', clases: EVENTO},
       tareas: [
         {
           clave: 'cliente', area: 'recepcion', titulo: 'Confirmar detalles con el cliente',
@@ -61,7 +81,7 @@ export const hotelEventos: Rubro = {
           ancla: 'inicio', activaH: -24, venceH: -12, evidencia: 'confirmacion', sensibleA: ['horario'],
         },
         {
-          clave: 'limpieza', area: 'montaje', titulo: 'Dejar limpio {recurso}', ancla: 'inicio', activaH: -24, venceH: -12,
+          clave: 'limpieza', area: 'limpieza', titulo: 'Dejar limpio {recurso}', ancla: 'inicio', activaH: -24, venceH: -12,
           evidencia: 'confirmacion', sensibleA: ['horario', 'recursos'],
         },
         {
@@ -99,7 +119,7 @@ export const hotelEventos: Rubro = {
     },
     {
       clave: 'cocina',
-      nombre: 'Si hay alimentación, cocina asegura insumos y servicio',
+      nombre: 'Si hay alimentación, cocina asegura insumos y el restaurante, camareros',
       condicion: {tipo: 'item', categoria: 'alimentacion'},
       tareas: [
         {
@@ -110,6 +130,55 @@ export const hotelEventos: Rubro = {
           clave: 'servicio', area: 'cocina', titulo: 'Servicio listo para salir', detalle: '{items} para {cantidad} personas.',
           ancla: 'inicio', activaH: -3, venceH: -1, evidencia: 'confirmacion', critica: true, sensibleA: ['cantidad', 'items', 'horario'],
         },
+        {
+          clave: 'camareros', area: 'restaurante', titulo: 'Asignar camareros', detalle: 'Hacen falta {requerida} para {cantidad} personas: {items}.',
+          ancla: 'inicio', activaH: -48, venceH: -24, evidencia: 'numero', unidad: 'camareros', factor: 1 / 15, critica: true, sensibleA: ['cantidad', 'items', 'horario'],
+        },
+      ],
+    },
+    {
+      clave: 'manteleria',
+      nombre: 'Si hay mantelería, lavandería la entrega lista',
+      condicion: {tipo: 'item', categoria: 'manteleria'},
+      tareas: [
+        {
+          clave: 'lavar', area: 'lavanderia', titulo: 'Lavar y planchar mantelería', detalle: '{items}.', ancla: 'inicio', activaH: -48, venceH: -20,
+          evidencia: 'confirmacion', critica: true, sensibleA: ['items', 'horario'],
+        },
+      ],
+    },
+    {
+      clave: 'hospedaje',
+      nombre: 'Si se hospedan, se preparan cuartos, blancos y registro',
+      condicion: {tipo: 'item', categoria: 'hospedaje'},
+      tareas: [
+        {
+          clave: 'huespedes', area: 'recepcion', titulo: 'Pedir la lista de huéspedes', detalle: 'Nombres, documentos y con quién comparte cada uno.',
+          ancla: 'inicio', activaH: -72, venceH: -24, evidencia: 'confirmacion', critica: true, sensibleA: ['cantidad', 'horario'],
+        },
+        porHuesped('sabanas', 'lavanderia', 'juegos de sábanas', 1),
+        porHuesped('toallas', 'lavanderia', 'toallas', 2),
+        porHuesped('kits', 'bodega', 'kits de baño', 1),
+        {
+          clave: 'revision', area: 'mantenimiento', titulo: 'Probar agua caliente, luces y TV', detalle: 'En los cuartos del grupo: {items}.',
+          ancla: 'inicio', activaH: -30, venceH: -6, evidencia: 'confirmacion', critica: true, sensibleA: ['items', 'horario'],
+        },
+        {
+          clave: 'cuartos', area: 'habitaciones', titulo: 'Dejar listas las habitaciones', detalle: '{items}.', ancla: 'inicio', activaH: -6, venceH: -1,
+          evidencia: 'foto', critica: true, sensibleA: ['items', 'horario'],
+        },
+        {
+          clave: 'llaves', area: 'recepcion', titulo: 'Llaves y registro listos', ancla: 'inicio', activaH: -4, venceH: -0.5, evidencia: 'confirmacion',
+          critica: true, sensibleA: ['items', 'horario'],
+        },
+      ],
+    },
+    {
+      clave: 'bienvenida',
+      nombre: 'Todo grupo encuentra limpias las áreas comunes',
+      condicion: {tipo: 'siempre', clases: GRUPO},
+      tareas: [
+        {clave: 'lobby', area: 'limpieza', titulo: 'Repasar lobby y pasillos', ancla: 'inicio', activaH: -5, venceH: -1, evidencia: 'confirmacion', sensibleA: ['horario']},
       ],
     },
     {

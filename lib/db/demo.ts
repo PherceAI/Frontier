@@ -5,7 +5,7 @@ import {pedirExcepcion, registrarPago} from '../../nucleo/confirmacion.ts';
 import type {Ctx} from '../../nucleo/ctx.ts';
 import {instalarRubro} from '../../nucleo/instalar.ts';
 import {reservar, type NuevaOperacion} from '../../nucleo/reservas.ts';
-import {cerrar} from '../../nucleo/tareas.ts';
+import {cerrar, tomar} from '../../nucleo/tareas.ts';
 import {marcarTurno} from '../../nucleo/personal.ts';
 import {hotelEventos} from '../../rubros/hotel-eventos.ts';
 import type {Db} from './index.ts';
@@ -24,6 +24,11 @@ export const DEMO = {
     {nombre: 'Luis Mora', usuario: 'luis', areas: ['audio']},
     {nombre: 'Rosa Paguay', usuario: 'rosa', areas: ['cocina']},
     {nombre: 'Carla Vega', usuario: 'carla', areas: ['recepcion', 'cobranza']},
+    {nombre: 'Marta Guamán', usuario: 'marta', areas: ['lavanderia']},
+    {nombre: 'Hugo Tapia', usuario: 'hugo', areas: ['mantenimiento']},
+    {nombre: 'Iván Cedeño', usuario: 'ivan', areas: ['restaurante']},
+    {nombre: 'Nelly Asqui', usuario: 'nelly', areas: ['habitaciones']},
+    {nombre: 'Julio Bravo', usuario: 'julio', areas: ['limpieza', 'montaje']},
   ],
 };
 
@@ -55,6 +60,24 @@ export async function sembrarDemo(db: Db, hoy = new Date()) {
   };
   const item = (descripcion: string, categoria: string, cantidad = 1) => ({descripcion, categoria, cantidad});
 
+  // En dos horas: la recta final de un evento. Si cae de noche, a las 10:00 de la mañana siguiente.
+  const enDosHoras = new Date(Math.ceil(hoy.getTime() / 3_600_000) * 3_600_000 + 2 * 3_600_000);
+  const suDia = fechaLocal(enDosHoras, zona);
+  const pronto = enDosHoras < aUtc(suDia, '08:00', zona)! ? aUtc(suDia, '10:00', zona)! : enDosHoras > aUtc(suDia, '19:00', zona)! ? aUtc(sumarDias(suDia, 1), '10:00', zona)! : enDosHoras;
+  const almuerzo = await crear(5, {
+    titulo: 'Reunión de directorio', cliente: 'Cooperativa Sierra Unida', inicio: pronto, fin: new Date(pronto.getTime() + 3 * 3_600_000), cantidad: 30, totalCentavos: 54_000,
+    montaje: 'Mesa imperial', items: [item('Almuerzo ejecutivo', 'alimentacion', 30), item('Micrófono de mesa', 'audio', 2), item('Manteles blancos', 'manteleria', 4)],
+  }, ['Terraza'], 54_000);
+  // Un grupo que se hospeda tres noches: mueve a casi todo el hotel.
+  const grupo = await crear(6, {
+    clase: 'grupo', titulo: 'Colegio San Felipe', cliente: 'Turismo Volcanes', inicio: en(1, '14:00'), fin: en(4, '11:00'), cantidad: 42, totalCentavos: 504_000,
+    montaje: null, items: [item('Habitación doble', 'hospedaje', 20), item('Habitación simple', 'hospedaje', 2), item('Desayuno buffet', 'alimentacion', 42), item('Fogata de bienvenida', 'otro')],
+  }, [], 302_400);
+  // Pasó ayer, todo se cumplió y falta cobrar.
+  const deAyer = await crear(6, {
+    clase: 'grupo', titulo: 'Caminantes del Altar', cliente: 'Andes Trek', inicio: en(-1, '12:00'), fin: en(-1, '15:00'), cantidad: 24, totalCentavos: 33_600,
+    montaje: null, items: [item('Almuerzo típico', 'alimentacion', 24)],
+  }, [], 16_800);
   const congreso = await crear(6, {
     titulo: 'Congreso Andino de Turismo', cliente: 'Cámara de Turismo', inicio: en(2, '18:00'), fin: en(2, '22:00'), cantidad: 150, totalCentavos: 240_000,
     montaje: 'Auditorio', items: [item('Micrófono inalámbrico', 'audio', 2), item('Proyector', 'video'), item('Coffee break', 'alimentacion', 150)],
@@ -73,12 +96,23 @@ export async function sembrarDemo(db: Db, hoy = new Date()) {
   }, ['Salón Quinde']);
   await pedirExcepcion(gerencia(), sesion, 'Entidad pública: paga a los 30 días con orden de compra.');
 
-  // Bodega ya contó casi todo para el congreso, y faltan vasos.
-  await marcarTurno(gente.get('pepe')!(), true);
-  await marcarTurno(gente.get('rosa')!(), true);
-  for (const t of await db.select().from(tareas).where(eq(tareas.operacionId, congreso))) {
-    if (t.clave === 'menaje.vasos') await cerrar(gente.get('pepe')!(), t.id, {cantidad: 120});
-    else if (t.clave === 'menaje.sillas') await cerrar(gente.get('ana')!(), t.id, {cantidad: 160});
-    else if (t.clave.startsWith('menaje.')) await cerrar(gente.get('pepe')!(), t.id, {cantidad: 150});
-  }
+  for (const quien of ['pepe', 'rosa', 'carla', 'marta', 'hugo', 'ivan']) await marcarTurno(gente.get(quien)!(), true);
+
+  const deCada = new Map(DEMO.empleados.flatMap((e) => e.areas.map((a) => [deArea.get(a)!, e.usuario] as const)).reverse());
+  const suyas = (operacionId: string) => db.select().from(tareas).where(eq(tareas.operacionId, operacionId));
+  /** Cada área cumple a la mitad de su plazo. Con `cuenta` cuenta menos de lo que se pide. */
+  const cumplir = async (operacionId: string, claves: string[] | null, cuenta: Record<string, number> = {}) => {
+    for (const t of await suyas(operacionId)) {
+      if (claves && !claves.includes(t.clave) && !(t.clave in cuenta)) continue;
+      const ctx = {...gente.get(deCada.get(t.areaId)!)!(), ahora: new Date(Math.min(hoy.getTime(), (t.activaEn.getTime() + t.venceEn.getTime()) / 2))};
+      await cerrar(ctx, t.id, {cantidad: cuenta[t.clave] ?? t.cantidadRequerida ?? undefined});
+    }
+  };
+  await cumplir(deAyer, null);
+  await cumplir(almuerzo, ['menaje.vasos', 'menaje.platos', 'menaje.cubiertos', 'menaje.sillas', 'cocina.insumos', 'cocina.camareros', 'manteleria.lavar', 'salon.cliente', 'salon.limpieza', 'audio.pilas']);
+  // Al grupo le faltan toallas, y al congreso, vasos.
+  await cumplir(grupo, ['hospedaje.huespedes', 'hospedaje.sabanas', 'hospedaje.kits', 'cocina.insumos', 'cocina.camareros'], {'hospedaje.toallas': 60});
+  await cumplir(congreso, ['menaje.platos', 'menaje.cubiertos', 'menaje.sillas', 'cocina.insumos'], {'menaje.vasos': 120});
+  const revision = (await suyas(grupo)).find((t) => t.clave === 'hospedaje.revision')!;
+  if (revision.activaEn <= hoy) await tomar(gente.get('hugo')!(), revision.id);
 }

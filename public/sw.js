@@ -13,9 +13,9 @@ self.addEventListener('activate', (e) => {
 });
 
 const SIN_SENAL = `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sin señal</title><body style="font-family:system-ui;background:#edf2fc;color:#0c1634;padding:5rem 1.5rem;max-width:26rem;margin:auto">
+<title>Sin señal</title><body style="font-family:system-ui;background:#eff3ef;color:#14231c;padding:5rem 1.5rem;max-width:26rem;margin:auto">
 <h1 style="font-size:1.4rem">Sin señal</h1><p>No podemos mostrarte tus tareas al día. Acércate a un lugar con internet.</p>
-<button onclick="location.reload()" style="font:inherit;font-weight:700;padding:.8rem 1.2rem;border:0;border-radius:99px;background:#1a4ae0;color:#fff">Intentar otra vez</button>`;
+<button onclick="location.reload()" style="font:inherit;font-weight:700;padding:.8rem 1.2rem;border:0;border-radius:99px;background:#1b7a55;color:#fff">Intentar otra vez</button>`;
 
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);

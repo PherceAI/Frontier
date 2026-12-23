@@ -1,10 +1,9 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
-import {Cabina} from '@/componentes/cabina.tsx';
 import {Revision} from '@/componentes/cuenta.tsx';
-import {Luces} from '@/componentes/luces.tsx';
+import {Avance, Cobro, Foco} from '@/componentes/mando/resumen.tsx';
 import {Pases} from '@/componentes/pase.tsx';
-import {Proximo, pulso} from '@/componentes/proximo.tsx';
+import {pulso} from '@/lib/pulso.ts';
 import {Refrescar} from '@/componentes/refrescar.tsx';
 import {Vacio} from '@/componentes/ui.tsx';
 import {NotasTorre} from '@/componentes/vigia.tsx';
@@ -12,6 +11,8 @@ import {empresaActual, requerir} from '@/lib/auth/cookies.ts';
 import {dinero} from '@/lib/dinero.ts';
 import {cuando, dia, saludo} from '@/lib/fechas.ts';
 import {excepcionesPendientes, franjas, porCobrar} from '@/nucleo/consultas.ts';
+import {etapaDe} from '@/nucleo/etapas.ts';
+import {clasesDe} from '@/nucleo/reglas.ts';
 import type {Nivel} from '@/nucleo/semaforo.ts';
 import {vigilar} from '@/nucleo/vigia.ts';
 import {Resolver} from './resolver.tsx';
@@ -30,45 +31,43 @@ export default async function Torre() {
   const p = pulso(lista);
   const proximo = lista.find((f) => f.estado !== 'tentativa' && f.fin > ctx.ahora);
   const peor = lista.filter((f) => f.luces.some((l) => l.trabada && l.estado !== 'verificada')).sort((a, b) => Number(b.nivel === 'rojo') - Number(a.nivel === 'rojo'))[0];
-  const total = saldos.reduce((s, x) => s + x.saldoCentavos, 0);
+  const clases = clasesDe(v);
+  const confirmadas = lista.filter((f) => f.estado !== 'tentativa');
 
   return (
     <>
       <Refrescar segundos={30} />
-      <Cabina className="p-5 sm:p-8 lg:p-10">
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,29rem)] lg:gap-12">
-          <div className="flex flex-col">
-            <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-lg text-white/90">{saludo(ctx.ahora, zona)}, {ctx.actor.nombre.split(' ')[0]}</p><Revision en={e.revisadaEn} ahora={ctx.ahora} /></div>
-            <h1 className="mt-6 max-w-[13ch] text-[2.75rem] leading-[0.98] tracking-[-0.04em] sm:text-[4rem] lg:mt-10">
-              {p.riesgo ? `${p.riesgo} ${p.riesgo === 1 ? 'cosa en riesgo' : 'cosas en riesgo'}` : p.mal ? `Tu equipo resuelve ${p.mal} ${p.mal === 1 ? 'cosa' : 'cosas'}` : p.total ? 'Todo va a tiempo' : 'Todo tranquilo'}
-            </h1>
-            <p className="mt-4 max-w-[40ch] text-lg leading-snug text-white/90">
-              {peor ? <><Link href={`/panel/eventos/${peor.id}`} className="font-semibold underline decoration-white/40 underline-offset-4 hover:decoration-white">{peor.motivo}</Link>, para «{peor.titulo}». {p.riesgo ? 'Queda poco tiempo.' : 'Todavía hay margen.'}</> : 'Nada necesita tu atención. Si algo cambia, te avisamos.'}
-            </p>
-            {p.total > 0 && (
-              <div className="mt-8 lg:mt-auto lg:pt-10">
-                <p className="mb-3 text-white/90"><b className="text-2xl tracking-[-0.03em] text-white">{p.bien} de {p.total}</b> tareas van a tiempo</p>
-                <Luces luces={lista.flatMap((f) => f.luces)} className="gap-[7px]" />
-              </div>
-            )}
-          </div>
-          {proximo && <Proximo f={proximo} ahora={ctx.ahora} zona={zona} cantidad={v.cantidad} />}
+      <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <div>
+          <h1 className="text-[1.75rem] font-medium tracking-[-0.03em]">{saludo(ctx.ahora, zona)}, {ctx.actor.nombre.split(' ')[0]}</h1>
+          <p className="mt-0.5 max-w-[80ch] text-tinta-2">
+            {p.riesgo ? <span className="font-medium text-rojo-tinta">{p.riesgo} {p.riesgo === 1 ? 'asunto en riesgo' : 'asuntos en riesgo'}. </span> : p.mal ? <span className="font-medium text-tinta">Tu equipo resuelve {p.mal} {p.mal === 1 ? 'asunto' : 'asuntos'}. </span> : null}
+            {peor ? <><Link href={`/panel/eventos/${peor.id}`} className="enlace">{peor.motivo}</Link>, para «{peor.titulo}». {p.riesgo ? 'Queda poco tiempo.' : 'Todavía hay margen.'}</> : p.total ? 'Todo va a tiempo. Si algo cambia, te avisamos.' : 'Sin novedades.'}
+          </p>
         </div>
-      </Cabina>
+        <Revision en={e.revisadaEn} ahora={ctx.ahora} />
+      </header>
+      {proximo && (
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_15rem_15rem]">
+          <div className="grid grid-cols-1 max-lg:col-span-2"><Foco v={{...proximo, ...etapaDe(proximo, ctx.ahora)}} clase={clases.find((c) => c.clave === proximo.clase)} cantidad={v.cantidad} ahora={ctx.ahora} zona={zona} alSoltar={null} /></div>
+          <Avance vuelos={confirmadas} />
+          <Cobro vuelos={confirmadas} />
+        </div>
+      )}
 
-      <div className="mt-10 grid items-start gap-10 lg:mt-12 xl:grid-cols-[minmax(0,1fr)_25rem]">
-        <div className="grid min-w-0 gap-10">
+      <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_23rem]">
+        <div className="grid min-w-0 gap-6">
           {excepciones.length > 0 && (
             <section>
-              <h2 className="mb-4 text-2xl tracking-[-0.03em]">Esperan tu decisión</h2>
-              <ul className="grid gap-5">
+              <h2 className="mb-3 text-base">Esperan tu decisión</h2>
+              <ul className="grid gap-3">
                 {excepciones.map((x) => (
-                  <li key={x.id} className="hoja p-5 sm:p-7">
+                  <li key={x.id} className="hoja p-5">
                     <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
-                      <p className="max-w-[26ch] text-2xl leading-[1.15] font-semibold tracking-[-0.03em]">¿Confirmar «{x.titulo}» sin anticipo?</p>
-                      <p className="text-2xl font-semibold tracking-[-0.03em]">{dinero(x.totalCentavos)}</p>
+                      <p className="text-base font-semibold">¿Confirmar «{x.titulo}» sin anticipo?</p>
+                      <p className="text-base font-semibold">{dinero(x.totalCentavos)}</p>
                     </div>
-                    <p className="mt-3 max-w-[60ch] text-[1.0625rem]">{x.motivo}</p>
+                    <p className="mt-2 max-w-[70ch]">{x.motivo}</p>
                     <p className="mt-1 text-sm text-tinta-2">{x.cliente}, <span>{cuando(x.inicio, ctx.ahora, zona)}</span>. Lo pide {x.por}. <Link className="enlace" href={`/panel/eventos/${x.operacionId}`}>Ver expediente</Link></p>
                     <Resolver id={x.id} />
                   </li>
@@ -80,19 +79,16 @@ export default async function Torre() {
         </div>
         {saldos.length > 0 && (
           <section>
-            <h2 className="mb-4 text-2xl tracking-[-0.03em]">Por cobrar</h2>
-            <div className="hoja p-5 sm:p-6">
-              <p className="text-[3.25rem] leading-none font-semibold tracking-[-0.04em] [font-stretch:85%]">{dinero(total)}</p>
-              <div className="mt-5 flex h-3 gap-1" aria-hidden>{saldos.map((x, i) => <span key={x.id} className="rounded-full" style={{flex: x.saldoCentavos, background: ['#1a4ae0', '#6f97ff', '#b3c7ff', '#d5e0fb'][Math.min(i, 3)]}} />)}</div>
-              <ul className="mt-3 divide-y divide-linea">
-                {saldos.map((x, i) => (
+            <h2 className="mb-3 text-base">Quién debe</h2>
+            <div className="hoja px-5 py-2">
+              <ul className="divide-y divide-linea">
+                {saldos.map((x) => (
                   <li key={x.id}>
-                    <Link href={`/panel/eventos/${x.id}`} className="flex items-start justify-between gap-4 py-3.5 hover:[&_b]:underline">
+                    <Link href={`/panel/eventos/${x.id}`} className="flex items-start justify-between gap-4 py-3 hover:[&_b]:underline">
                       <span className="flex min-w-0 gap-3">
-                        <span className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{background: ['#1a4ae0', '#6f97ff', '#b3c7ff', '#d5e0fb'][Math.min(i, 3)]}} aria-hidden />
-                        <span><b className="block leading-snug">{x.titulo}</b><span className={`block text-sm ${x.fin < ctx.ahora ? 'font-medium text-rojo-tinta' : 'text-tinta-2'}`}>{x.fin < ctx.ahora ? `Terminó ${dia(x.fin, ctx.ahora, zona)} y falta cobrar` : `Termina ${dia(x.fin, ctx.ahora, zona)}`}</span></span>
+                        <span><b className="block leading-snug font-medium">{x.titulo}</b><span className={`block text-[0.8125rem] ${x.fin < ctx.ahora ? 'font-medium text-rojo-tinta' : 'text-tinta-2'}`}>{x.fin < ctx.ahora ? `Terminó ${dia(x.fin, ctx.ahora, zona)} y falta cobrar` : `Termina ${dia(x.fin, ctx.ahora, zona)}`}</span></span>
                       </span>
-                      <span className="font-semibold">{dinero(x.saldoCentavos)}</span>
+                      <span className="font-medium">{dinero(x.saldoCentavos)}</span>
                     </Link>
                   </li>
                 ))}
@@ -102,9 +98,9 @@ export default async function Torre() {
         )}
       </div>
 
-      <section className="mt-12">
-        <h2 className="mb-4 text-2xl tracking-[-0.03em]">{v.operaciones} que vienen</h2>
-        {lista.length ? <Pases lista={lista} ahora={ctx.ahora} zona={zona} cantidad={v.cantidad} /> : <Vacio titulo="Agenda libre">Lo que Gerencia reserve aparecerá aquí.</Vacio>}
+      <section className="mt-8">
+        <h2 className="mb-3 text-base">Reservas abiertas</h2>
+        {lista.length ? <Pases lista={lista} ahora={ctx.ahora} zona={zona} cantidad={v.cantidad} clases={clases} /> : <Vacio titulo="Agenda libre">Lo que Gerencia reserve aparecerá aquí.</Vacio>}
       </section>
     </>
   );

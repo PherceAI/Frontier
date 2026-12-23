@@ -1,23 +1,16 @@
-import {ArmchairIcon, CallBellIcon, ForkKnifeIcon, HandCoinsIcon, MicrophoneStageIcon, PackageIcon, ShapesIcon, TruckIcon, WarehouseIcon, type Icon} from './iconos.ts';
+import {ArmchairIcon, BedIcon, BroomIcon, CallBellIcon, CookingPotIcon, ForkKnifeIcon, HandCoinsIcon, MicrophoneStageIcon, PackageIcon, ShapesIcon, TruckIcon, WarehouseIcon, WashingMachineIcon, WrenchIcon, type Icon} from './iconos.ts';
 
-/** Cada área tiene su pieza, como un ícono de teléfono. Ninguna es verde, amarilla, naranja ni roja: esos son del semáforo. */
-const APARIENCIA: Record<string, [Icon, string, string]> = {
-  recepcion: [CallBellIcon, '#6a97ff', '#1c4ae2'],
-  cocina: [ForkKnifeIcon, '#ff86bd', '#cf2c80'],
-  bodega: [PackageIcon, '#48cfe8', '#0a7d9f'],
-  audio: [MicrophoneStageIcon, '#a891ff', '#5a34dc'],
-  montaje: [ArmchairIcon, '#8fa3d2', '#42558f'],
-  cobranza: [HandCoinsIcon, '#4b68c4', '#12276a'],
-  patio: [WarehouseIcon, '#48cfe8', '#0a7d9f'],
-  despacho: [TruckIcon, '#a891ff', '#5a34dc'],
+/** Cada área tiene su ícono y su tono. Todos los tonos son fríos: los cálidos quedan libres para lo que necesita atención. */
+const AREA: Record<string, [Icon, number]> = {
+  recepcion: [CallBellIcon, 245], habitaciones: [BedIcon, 275], limpieza: [BroomIcon, 200], montaje: [ArmchairIcon, 300], audio: [MicrophoneStageIcon, 325], cocina: [CookingPotIcon, 140],
+  restaurante: [ForkKnifeIcon, 345], bodega: [PackageIcon, 118], lavanderia: [WashingMachineIcon, 225], mantenimiento: [WrenchIcon, 260], cobranza: [HandCoinsIcon, 165], patio: [WarehouseIcon, 210], despacho: [TruckIcon, 285],
 };
+export const iconoDeArea = (clave: string): Icon => AREA[clave]?.[0] ?? ShapesIcon;
 
-export function IconoArea({clave, className = 'size-10', tamano = 21}: {clave: string; className?: string; tamano?: number}) {
-  const [Icono, claro, hondo] = APARIENCIA[clave] ?? [ShapesIcon, '#6a97ff', '#1c4ae2'];
-  return (
-    <span className={`flex shrink-0 items-center justify-center rounded-[32%] text-white ${className}`} aria-hidden
-      style={{background: `linear-gradient(160deg, ${claro}, ${hondo})`, boxShadow: `inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -1px 0 rgb(0 0 0 / 0.18), 0 7px 12px -6px ${hondo}`}}>
-      <Icono size={tamano} weight="fill" />
-    </span>
-  );
+/** Un área que el negocio inventó también recibe un tono propio, siempre el mismo. */
+export const tono = (clave: string) => ({'--h': AREA[clave]?.[1] ?? 110 + ([...clave].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7) % 235)}) as React.CSSProperties;
+
+export function IconoArea({clave, className = 'size-9', tamano = 19}: {clave: string; className?: string; tamano?: number}) {
+  const Icono = iconoDeArea(clave);
+  return <span style={tono(clave)} className={`tono ficha flex shrink-0 items-center justify-center rounded-xl ${className}`} aria-hidden><Icono size={tamano} /></span>;
 }

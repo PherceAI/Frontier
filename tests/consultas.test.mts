@@ -21,27 +21,29 @@ test('el hotel demo llena las tres vistas con datos coherentes', async () => {
 
   const f = await franjas(ctx(d));
   assert.deepEqual(f.map((x) => [x.titulo, x.nivel]), [
-    ['Taller de seguridad industrial', 'amarillo'], ['Congreso Andino de Turismo', 'naranja'], ['Sesión solemne', 'verde'], ['Boda Paredes León', 'verde'],
+    ['Caminantes del Altar', 'verde'], ['Reunión de directorio', 'amarillo'], ['Taller de seguridad industrial', 'amarillo'], ['Colegio San Felipe', 'naranja'],
+    ['Congreso Andino de Turismo', 'naranja'], ['Sesión solemne', 'verde'], ['Boda Paredes León', 'verde'],
   ]);
-  assert.equal(f[1].motivo, 'Bodega: faltan 30 vasos');
-  assert.deepEqual(f[1].areas.find((a) => a.nombre === 'Bodega'), {clave: 'bodega', nombre: 'Bodega', hechas: 3, total: 4, nivel: 'naranja'});
+  const congreso = f[4];
+  assert.equal(congreso.motivo, 'Bodega: faltan 30 vasos');
+  assert.deepEqual(congreso.areas.find((a) => a.nombre === 'Bodega'), {clave: 'bodega', nombre: 'Bodega', hechas: 3, total: 4, nivel: 'naranja'});
   const ayuda = await necesitanAyuda(ctx(d));
-  assert.deepEqual(ayuda.map((a) => [a.motivo, a.por, a.contada, a.requerida]), [['Faltan 30 vasos', 'Pepe Ruiz', 120, 150]]);
-  assert.deepEqual((await areasSinTurno(ctx(d))).map((a) => a.nombre), ['Recepción', 'Audio y mantenimiento', 'Montaje']);
+  assert.deepEqual(ayuda.map((a) => [a.motivo, a.por, a.contada, a.requerida]), [['Faltan 24 toallas', 'Marta Guamán', 60, 84], ['Faltan 30 vasos', 'Pepe Ruiz', 120, 150]]);
+  assert.deepEqual((await areasSinTurno(ctx(d))).map((a) => a.nombre), ['Limpieza', 'Salones', 'Audio y video']);
   assert.deepEqual((await excepcionesPendientes(ctx(d))).map((e) => e.cliente), ['Municipio']);
-  assert.equal((await porCobrar(ctx(d))).reduce((s, x) => s + x.saldoCentavos, 0), 120_000 + 310_000);
-  assert.equal((await equipo(ctx(d))).filter((e) => e.enTurno).length, 2);
+  assert.equal((await porCobrar(ctx(d))).reduce((s, x) => s + x.saldoCentavos, 0), 120_000 + 310_000 + 201_600 + 16_800);
+  assert.equal((await equipo(ctx(d))).filter((e) => e.enTurno).length, 6);
 
   const t = await miTurno(ctx(p));
   assert.equal(t.enTurno, true);
   assert.deepEqual(t.activas.map((x) => x.t.titulo), ['Contar vasos'], 'solo ve Bodega');
   assert.ok(t.proximas.every((x) => x.area === 'Bodega'));
 
-  const e = await expediente(ctx(d), f[1].id);
+  const e = await expediente(ctx(d), congreso.id);
   assert.equal(e.pagadoCentavos, 120_000);
   assert.ok(e.historial.length >= 7);
   const otra = await montar();
-  await assert.rejects(expediente({...otra.gerencia, db}, f[1].id), /no existe/);
+  await assert.rejects(expediente({...otra.gerencia, db}, congreso.id), /no existe/);
 });
 
 test('un evento pasado sigue visible mientras tenga algo abierto, y lo no confirmado desaparece al vencer', async () => {

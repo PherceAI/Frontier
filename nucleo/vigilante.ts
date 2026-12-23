@@ -25,7 +25,7 @@ const cuantas = (n: number) => `${n} ${n === 1 ? 'tarea' : 'tareas'}`;
 const quedan = (d: Date, ahora: Date) => faltan(d, ahora).replace(/^en /, '');
 
 /** Tareas que ya se pueden hacer y siguen abiertas, con su aviso de ayuda si lo hay. */
-const abiertas = (tx: Ctx) => tx.db.select({t: tareas, area: areas.nombre, op: operaciones, b: bloqueos, por: usuarios.nombre}).from(tareas)
+const abiertas = (tx: Ctx) => tx.db.select({t: tareas, area: areas.nombre, clave: areas.clave, op: operaciones, b: bloqueos, por: usuarios.nombre}).from(tareas)
   .innerJoin(areas, eq(areas.id, tareas.areaId)).innerJoin(operaciones, eq(operaciones.id, tareas.operacionId))
   .leftJoin(bloqueos, and(eq(bloqueos.tareaId, tareas.id), isNull(bloqueos.resueltoEn))).leftJoin(usuarios, eq(usuarios.id, bloqueos.reportadoPor))
   .where(and(eq(tareas.empresaId, tx.empresaId), notInArray(tareas.estado, ['verificada', 'cancelada']), lte(tareas.activaEn, tx.ahora), inArray(operaciones.estado, ['confirmada', 'en_ejecucion', 'por_liquidar'])))
@@ -133,10 +133,10 @@ export async function revisar(ctx: Ctx): Promise<void> {
 }
 
 /** Un toque desde la Torre: pregunta al área por lo pendiente, o a Gerencia por los avisos sin respuesta. Máximo uno por hora. */
-export async function recordar(ctx: Ctx, operacionId: string, a: 'area' | 'gerencia'): Promise<string[]> {
+export async function recordar(ctx: Ctx, operacionId: string, a: 'area' | 'gerencia', soloArea?: string): Promise<string[]> {
   exigirPerfil(ctx, 'gerencia', 'dueno');
   return enTransaccion(ctx, async (tx) => {
-    const suyas = (await abiertas(tx)).filter((x) => x.op.id === operacionId && Boolean(x.b) === (a === 'gerencia'));
+    const suyas = (await abiertas(tx)).filter((x) => x.op.id === operacionId && Boolean(x.b) === (a === 'gerencia') && (!soloArea || x.clave === soloArea));
     if (!suyas.length) throw new ErrorNucleo('Ya no hay nada pendiente ahí.');
     const quien = await directorio(tx);
     if (a === 'area' && !suyas.some((x) => quien.area(x.t.areaId).length)) throw new ErrorNucleo(`${suyas[0].area} no tiene a nadie asignado. Agrégalo en Equipo.`);

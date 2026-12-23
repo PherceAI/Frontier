@@ -4,9 +4,10 @@ import {enumerar} from '../lib/cambios.ts';
 import {avisar, directorio} from './avisos.ts';
 import {registrar} from './bitacora.ts';
 import {comoTorre, empresaDe, enTransaccion, ErrorNucleo, exigirPerfil, idActor, operacionDe, type Ctx, type Operacion} from './ctx.ts';
-import type {Politicas} from './reglas.ts';
+import {clasesDe, PRINCIPAL} from './reglas.ts';
 
 export interface NuevaOperacion {
+  clase?: string;
   titulo: string;
   cliente: string;
   contacto: string | null;
@@ -63,7 +64,7 @@ export async function reabrir(tx: Ctx, op: Operacion): Promise<Operacion> {
   if (op.estado !== 'expirada') return op;
   if (op.inicio <= tx.ahora) throw new ErrorNucleo('La reserva venció y la fecha ya pasó.');
   const suyas = await tx.db.select().from(reservas).where(eq(reservas.operacionId, op.id));
-  await exigirLibre(tx, suyas.map((r) => r.recursoId), suyas[0].desde, suyas[0].hasta, op.id);
+  if (suyas.length) await exigirLibre(tx, suyas.map((r) => r.recursoId), suyas[0].desde, suyas[0].hasta, op.id);
   const {politicas} = await empresaDe(tx);
   await tx.db.update(reservas).set({activa: true}).where(eq(reservas.operacionId, op.id));
   const [abierta] = await tx.db.update(operaciones)
@@ -74,17 +75,19 @@ export async function reabrir(tx: Ctx, op: Operacion): Promise<Operacion> {
 }
 
 /** Lo que debe cumplir una operación, al crearla y al cambiarla. Devuelve lo elegido y el tramo que ocupa. */
-export async function validar(tx: Ctx, n: NuevaOperacion, politicas: Politicas) {
+export async function validar(tx: Ctx, n: NuevaOperacion, {politicas, vocabulario}: Awaited<ReturnType<typeof empresaDe>>) {
+  const clase = clasesDe(vocabulario).find((c) => c.clave === (n.clase ?? PRINCIPAL));
+  if (!clase) throw new ErrorNucleo('Ese tipo de reserva no existe.');
   const ids = [...new Set(n.recursoIds)];
   if (!n.titulo.trim() || !n.cliente.trim()) throw new ErrorNucleo('Escribe el nombre y el cliente.');
-  if (!ids.length) throw new ErrorNucleo('Elige al menos un espacio o recurso.');
+  if (!ids.length && !clase.sinRecurso) throw new ErrorNucleo('Elige al menos un espacio o recurso.');
   if (!Number.isInteger(n.cantidad) || n.cantidad < 1) throw new ErrorNucleo('La cantidad debe ser un número mayor a cero.');
   if (n.inicio <= tx.ahora) throw new ErrorNucleo('Esa fecha ya pasó.');
   if (n.fin <= n.inicio) throw new ErrorNucleo('Tiene que terminar después de empezar.');
-  const elegidos = await tx.db.select().from(recursos)
+  const elegidos = !ids.length ? [] : await tx.db.select().from(recursos)
     .where(and(eq(recursos.empresaId, tx.empresaId), eq(recursos.activo, true), inArray(recursos.id, ids))).orderBy(recursos.orden);
   if (elegidos.length !== ids.length) throw new ErrorNucleo('Uno de los espacios elegidos no existe.');
-  const cupo = elegidos.reduce((s, r) => s + (r.capacidad ?? Infinity), 0);
+  const cupo = elegidos.length ? elegidos.reduce((s, r) => s + (r.capacidad ?? Infinity), 0) : Infinity;
   if (n.cantidad > cupo) throw new ErrorNucleo(`${elegidos.map((r) => r.nombre).join(' y ')} admite hasta ${cupo}.`);
   return {elegidos, desde: new Date(n.inicio.getTime() - politicas.preparacionMin * MIN), hasta: new Date(n.fin.getTime() + politicas.retiroMin * MIN)};
 }
@@ -108,8 +111,9 @@ export async function reservar(ctx: Ctx, n: NuevaOperacion): Promise<{id: string
   exigirPerfil(ctx, 'gerencia', 'dueno');
   return sinChoques(() => enTransaccion(ctx, async (tx) => {
     await liberarVencidas(tx);
-    const {politicas} = await empresaDe(tx);
-    const {elegidos, desde, hasta} = await validar(tx, n, politicas);
+    const empresa = await empresaDe(tx);
+    const {politicas} = empresa;
+    const {elegidos, desde, hasta} = await validar(tx, n, empresa);
     await exigirLibre(tx, elegidos.map((r) => r.id), desde, hasta);
 
     const [{siguiente}] = await tx.db.select({siguiente: sql<number>`coalesce(max(${operaciones.numero}), 0)::int + 1`})
@@ -117,15 +121,15 @@ export async function reservar(ctx: Ctx, n: NuevaOperacion): Promise<{id: string
     const creadoPor = idActor(tx);
     const {titulo, cliente, contacto, inicio, fin, cantidad, totalCentavos} = n;
     const [op] = await tx.db.insert(operaciones).values({
-      empresaId: tx.empresaId, numero: siguiente, titulo, cliente, contacto, inicio, fin, cantidad, totalCentavos,
+      empresaId: tx.empresaId, numero: siguiente, clase: n.clase ?? PRINCIPAL, titulo, cliente, contacto, inicio, fin, cantidad, totalCentavos,
       estado: 'tentativa', expiraEn: vencimiento(tx.ahora, politicas.tentativaHoras, inicio), creadoPor, creadoEn: tx.ahora,
     }).returning();
-    await tx.db.insert(reservas).values(elegidos.map((r) => ({empresaId: tx.empresaId, operacionId: op.id, recursoId: r.id, desde, hasta})));
+    if (elegidos.length) await tx.db.insert(reservas).values(elegidos.map((r) => ({empresaId: tx.empresaId, operacionId: op.id, recursoId: r.id, desde, hasta})));
     await tx.db.insert(operacionVersiones).values({
       empresaId: tx.empresaId, operacionId: op.id, version: 1, creadoPor, creadoEn: tx.ahora,
       datos: datosDe(n, elegidos),
     });
-    await registrar(tx, {accion: 'reserva_creada', operacionId: op.id, detalle: {titulo, cantidad, recursos: elegidos.map((r) => r.nombre), expiraEn: op.expiraEn}});
+    await registrar(tx, {accion: 'reserva_creada', operacionId: op.id, detalle: {titulo, cantidad, clase: op.clase, recursos: elegidos.map((r) => r.nombre), expiraEn: op.expiraEn}});
     return {id: op.id, numero: op.numero};
   }));
 }

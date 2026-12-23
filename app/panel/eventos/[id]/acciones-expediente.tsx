@@ -18,14 +18,14 @@ export function AccionesExpediente({id, saldo, puedeExcepcion, puedeCancelar}: {
     correr(() => (panel === 'pago' ? accionPago(id, a, b) : panel === 'excepcion' ? accionPedirExcepcion(id, a) : accionCancelar(id, a)), () => abrir(null));
   };
   return (
-    <div className="mt-5">
+    <div className="mt-3">
       <div className="grid gap-2">
         {saldo && <button className="boton" aria-expanded={panel === 'pago'} onClick={() => abrir('pago')}>Registrar pago</button>}
         {puedeExcepcion && <button className="boton boton-2" aria-expanded={panel === 'excepcion'} onClick={() => abrir('excepcion')}>Pedir excepción</button>}
-        {puedeCancelar && <button className="min-h-11 rounded-xl text-sm text-tinta-2 transition-colors hover:bg-rojo-suave hover:text-rojo-tinta" aria-expanded={panel === 'cancelar'} onClick={() => abrir('cancelar')}>Cancelar reserva</button>}
+        {puedeCancelar && <button className="min-h-9 rounded-xl text-[0.8125rem] text-tinta-2 transition-colors duration-100 hover:bg-rojo-suave [@media(pointer:coarse)]:min-h-11 hover:text-rojo-tinta" aria-expanded={panel === 'cancelar'} onClick={() => abrir('cancelar')}>Cancelar reserva</button>}
       </div>
       {panel && (
-        <form key={panel} onSubmit={enviar} className="mt-4 space-y-4 border-t border-linea pt-5">
+        <form key={panel} onSubmit={enviar} className="mt-3 space-y-3 border-t border-linea pt-4">
           {panel === 'pago' ? (
             <div className="grid gap-3">
               <div><label className="etiqueta" htmlFor="monto">Monto recibido</label><input id="monto" className="campo" inputMode="decimal" placeholder="600" value={a} onChange={(e) => setA(e.target.value)} autoFocus required /></div>

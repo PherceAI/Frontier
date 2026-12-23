@@ -26,6 +26,17 @@ Versiones con diff y reconfirmación, vigilante, push, escalamiento, estado del 
 
 **Es la primera versión para un hotel real.** Sugerencia: dos semanas con 3 a 5 eventos, en paralelo a WhatsApp.
 
+## Fase 2b. Centro de mando
+
+Una sola pantalla que coordina a todas las áreas del hotel y del restaurante.
+
+- ✅ Eventos y grupos que se hospedan, cada uno con sus propias reglas.
+- ✅ Un grupo confirmado reparte tareas a recepción, habitaciones, limpieza, lavandería, cocina, restaurante, bodega y mantenimiento.
+- ✅ Tareas de segundo grado: micrófono → pilas y prueba de sonido.
+- ✅ Recorrido por etapas, de lo acordado a las tareas, y cobro de cada reserva.
+- ⏳ Reglas y áreas reales del hotel: las define la persona. Hoy hay supuestos razonables en `rubros/hotel-eventos.ts`.
+- ⏳ Órdenes de compra: esperan los ejemplos que usa el hotel.
+
 ## Fase 3. IA
 
 Lectura de PDF, Word, imagen y texto; mensajes de copiloto; resúmenes de cambios.

@@ -63,11 +63,13 @@ export function planear(hay: Previa[], pide: Derivado[], cambiados: Campo[], aho
 }
 
 /** Todo lo que hace falta para decidir, sin escribir nada. */
-async function preparar(tx: Ctx, id: string, n: NuevaOperacion) {
+async function preparar(tx: Ctx, id: string, cambio: NuevaOperacion) {
   const op = await operacionDe(tx, id);
+  // La clase se elige al reservar y no cambia: de ella dependen las reglas.
+  const n = {...cambio, clase: op.clase};
   if (op.estado !== 'tentativa' && op.estado !== 'confirmada') throw new ErrorNucleo('Solo se puede cambiar antes de que empiece y mientras esté vigente.');
   const empresa = await empresaDe(tx);
-  const v = await validar(tx, n, empresa.politicas);
+  const v = await validar(tx, n, empresa);
   await exigirLibre(tx, v.elegidos.map((r) => r.id), v.desde, v.hasta, id);
   const [{datos: antes}] = await tx.db.select().from(operacionVersiones).where(and(eq(operacionVersiones.operacionId, id), eq(operacionVersiones.version, op.versionActual)));
   const datos = datosDe(n, v.elegidos);
@@ -123,7 +125,7 @@ export async function publicarVersion(ctx: Ctx, id: string, n: NuevaOperacion, m
     const palabras = (campos: Campo[]) => cambiosEnPalabras(p.cambios.filter((c) => campos.includes(c.campo)), vocabulario, zonaHoraria);
 
     await tx.db.delete(reservas).where(eq(reservas.operacionId, id));
-    await tx.db.insert(reservas).values(p.v.elegidos.map((r) => ({empresaId: tx.empresaId, operacionId: id, recursoId: r.id, desde: p.v.desde, hasta: p.v.hasta})));
+    if (p.v.elegidos.length) await tx.db.insert(reservas).values(p.v.elegidos.map((r) => ({empresaId: tx.empresaId, operacionId: id, recursoId: r.id, desde: p.v.desde, hasta: p.v.hasta})));
     const {titulo, cliente, contacto, inicio, fin, cantidad, totalCentavos} = n;
     const [op] = await tx.db.update(operaciones).set({
       titulo, cliente, contacto, inicio, fin, cantidad, totalCentavos, versionActual: version,

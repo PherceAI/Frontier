@@ -66,7 +66,7 @@ export function Manos({t, alGuardar}: {t: DatosTarea; alGuardar: (texto: string,
       if (numero) f.set('cantidad', cantidad);
       if (foto) f.set('foto', await achicar(foto), 'evidencia.jpg');
       const r = await accionCerrar(f);
-      if (r.ok) alGuardar(r.datos?.faltante ? `Gerencia ya sabe que faltan ${r.datos.faltante}` : '¡Listo, gracias!', !r.datos?.faltante);
+      if (r.ok) alGuardar(r.datos?.faltante ? `Gerencia ya sabe que faltan ${r.datos.faltante}` : 'Tarea registrada', !r.datos?.faltante);
       return r;
     });
   }
@@ -74,16 +74,16 @@ export function Manos({t, alGuardar}: {t: DatosTarea; alGuardar: (texto: string,
   if (ayuda && !t.bloqueo) {
     return (
       <div className="entra flex flex-1 flex-col">
-        <h2 className="text-2xl tracking-[-0.03em]">¿Qué pasa?</h2>
-        <div className="mt-4 grid gap-2.5">
-          {MOTIVOS.map((m) => <button key={m} aria-pressed={motivo === m} className="min-h-14 rounded-[20px] bg-suave px-5 text-left text-[1.0625rem] font-semibold transition-colors duration-300 aria-pressed:bg-azul aria-pressed:text-white" onClick={() => setMotivo(m)}>{m}</button>)}
+        <h2 className="text-base">¿Qué pasa?</h2>
+        <div className="mt-3 grid gap-2">
+          {MOTIVOS.map((m) => <button key={m} aria-pressed={motivo === m} className="min-h-13 rounded-2xl border border-linea-2 bg-papel px-4 text-left text-[0.9375rem] font-medium transition-colors duration-100 aria-pressed:border-marca aria-pressed:bg-marca-suave aria-pressed:text-marca-2" onClick={() => setMotivo(m)}>{m}</button>)}
           <label className="sr-only" htmlFor={`m-${t.id}`}>Cuéntanos más</label>
-          <input id={`m-${t.id}`} className="campo min-h-14 !rounded-[20px] px-5" placeholder="O escríbelo con tus palabras" value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} />
+          <input id={`m-${t.id}`} className="campo min-h-12 px-4" placeholder="O escríbelo con tus palabras" value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} />
         </div>
         <div className="mt-auto grid gap-2.5 pt-6">
           <Aviso aviso={aviso} />
           <button className="boton boton-grande" disabled={ocupado || !motivo.trim()} onClick={() => correr(() => accionReportar(t.id, motivo), () => alGuardar('Gerencia ya lo sabe y te responderá', false))}>{ocupado ? 'Avisando…' : 'Avisar a Gerencia'}</button>
-          <button className="min-h-12 font-semibold text-tinta-2" onClick={() => setAyuda(false)}>Volver</button>
+          <button className="min-h-11 font-medium text-tinta-2" onClick={() => setAyuda(false)}>Volver</button>
         </div>
       </div>
     );
@@ -92,24 +92,24 @@ export function Manos({t, alGuardar}: {t: DatosTarea; alGuardar: (texto: string,
   return (
     <div className="flex flex-1 flex-col">
       <div className="grid gap-3 empty:hidden">
-        {t.cambio && <p className="rounded-[20px] bg-amarillo-suave px-5 py-3.5 text-amarillo-tinta"><b className="block">Cambió el evento. Revísalo otra vez</b>{t.cambio}</p>}
-        {t.nota && !t.bloqueo && <p className="rounded-[20px] bg-verde-suave px-5 py-3.5 text-verde-tinta"><b className="block">Gerencia respondió</b>{t.nota}</p>}
-        {t.bloqueo && <p className="rounded-[20px] bg-amarillo-suave px-5 py-3.5 text-amarillo-tinta"><b className="block">{t.bloqueo}</b>Gerencia ya lo sabe. Si se arregla, {numero ? 'cuenta otra vez' : 'márcala lista'}.</p>}
-        {!numero && t.detalle && <p className="text-lg leading-snug">{t.detalle}</p>}
+        {t.cambio && <p className="rounded-2xl bg-amarillo-suave px-3.5 py-2.5 text-amarillo-tinta"><b className="block">Cambió el evento. Revísalo otra vez</b>{t.cambio}</p>}
+        {t.nota && !t.bloqueo && <p className="rounded-2xl bg-verde-suave px-3.5 py-2.5 text-verde-tinta"><b className="block">Gerencia respondió</b>{t.nota}</p>}
+        {t.bloqueo && <p className="rounded-2xl bg-amarillo-suave px-3.5 py-2.5 text-amarillo-tinta"><b className="block">{t.bloqueo}</b>Gerencia ya lo sabe. Si se arregla, {numero ? 'cuenta otra vez' : 'márcala lista'}.</p>}
+        {!numero && t.detalle && <p className="hoja px-4 py-3.5 text-base leading-snug">{t.detalle}</p>}
         {!numero && t.margenCorto && !t.vencida && !t.bloqueo && !t.cambio && <p className="text-tinta-2">Se confirmó hace poco, por eso el tiempo es corto.</p>}
       </div>
 
       {numero && (
         <div className="flex flex-1 flex-col justify-end">
           <div className="pb-3 text-center">
-            <output className={`block text-[4.25rem] leading-none font-semibold tracking-[-0.04em] [font-stretch:80%] ${cantidad ? '' : 'text-[#a9b5d0]'}`} aria-label="Cantidad contada">{cantidad || (t.contada ?? 0)}</output>
+            <output className={`block text-[3.5rem] leading-none font-medium tracking-[-0.04em] ${cantidad ? '' : 'text-apagado'}`} aria-label="Cantidad contada">{cantidad || (t.contada ?? 0)}</output>
             <p className={`mt-1 font-medium ${falta ? 'text-naranja-tinta' : cantidad ? 'text-verde-tinta' : 'text-tinta-2'}`} aria-live="polite">{!cantidad ? `Se necesitan ${t.requerida} ${t.unidad}` : falta ? `Faltan ${falta} para los ${t.requerida}` : `Alcanza para los ${t.requerida}`}</p>
           </div>
-          <div className="grid grid-cols-3 gap-2" role="group" aria-label="Teclado">
+          <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Teclado">
             {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'todo', '0', 'borrar'].map((k) => (
               <button key={k} type="button" aria-label={k === 'borrar' ? 'Borrar' : k === 'todo' ? `Hay los ${t.requerida}` : k} onClick={() => (k === 'todo' ? setCantidad(String(t.requerida)) : teclear(k))}
-                className={`flex h-[clamp(2.75rem,6.3dvh,3.5rem)] items-center justify-center rounded-[18px] text-2xl font-semibold transition-[transform,background-color] duration-150 select-none active:scale-95 ${k === 'todo' ? 'bg-azul-suave !text-base text-azul-2 active:bg-azul-linea' : 'bg-suave active:bg-azul-linea'}`}>
-                {k === 'borrar' ? <BackspaceIcon size={26} aria-hidden /> : k === 'todo' ? `Hay ${t.requerida}` : k}
+                className={`flex h-[clamp(2.75rem,6.3dvh,3.5rem)] items-center justify-center rounded-2xl bg-papel text-xl font-medium shadow-hoja select-none active:bg-[#e2eae4] ${k === 'todo' ? '!text-sm text-marca-2' : ''}`}>
+                {k === 'borrar' ? <BackspaceIcon size={22} aria-hidden /> : k === 'todo' ? `Hay ${t.requerida}` : k}
               </button>
             ))}
           </div>
@@ -120,15 +120,15 @@ export function Manos({t, alGuardar}: {t: DatosTarea; alGuardar: (texto: string,
         <Aviso aviso={aviso} />
         {t.tomadaPor && !t.bloqueo && !t.esMia && <p className="text-center text-sm text-tinta-2">{t.tomadaPor} está en eso.</p>}
         {t.evidencia === 'foto' ? (
-          <label className={`flex min-h-44 cursor-pointer flex-col items-center justify-center gap-3 rounded-[28px] border-2 border-dashed border-azul-linea bg-azul-suave text-lg font-semibold text-azul-2 transition-transform duration-300 ease-salida focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-foco active:scale-[0.98] ${ocupado ? 'pointer-events-none opacity-60' : ''}`}>
-            <span className="boton size-16 px-0" aria-hidden><CameraIcon size={30} weight="fill" /></span>
+          <label className={`flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-apagado bg-suave font-medium focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-foco ${ocupado ? 'pointer-events-none opacity-60' : ''}`}>
+            <CameraIcon size={26} className="text-tinta-2" aria-hidden />
             {ocupado ? 'Enviando foto…' : 'Tomar foto y terminar'}
             <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={ocupado} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) enviar(f); }} />
           </label>
         ) : (
-          <button className={`boton boton-grande ${numero ? '' : 'min-h-24 !rounded-[28px] text-2xl'}`} disabled={ocupado || repetido || (numero && !cantidad)} onClick={() => enviar()}>
-            {falta && !repetido ? <LifebuoyIcon size={22} weight="fill" aria-hidden /> : <CheckIcon size={numero ? 22 : 30} weight="bold" aria-hidden />}
-            {ocupado ? 'Guardando…' : repetido ? 'Ya avisaste' : falta ? `Avisar que faltan ${falta}` : 'Listo'}
+          <button className={`boton boton-grande`} disabled={ocupado || repetido || (numero && !cantidad)} onClick={() => enviar()}>
+            {falta && !repetido ? <LifebuoyIcon size={18} aria-hidden /> : <CheckIcon size={17} weight="bold" aria-hidden />}
+            {ocupado ? 'Guardando…' : repetido ? 'Ya avisaste' : falta ? `Avisar que faltan ${falta}` : 'Marcar como lista'}
           </button>
         )}
         {!t.bloqueo && (

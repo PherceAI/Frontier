@@ -1,6 +1,6 @@
 import type {Vocabulario} from '../nucleo/reglas.ts';
 import {dinero} from './dinero.ts';
-import {diaCorto, fechaLocal, horario} from './fechas.ts';
+import {diaCorto, fechaLocal, horaLocal, horario, variosDias} from './fechas.ts';
 
 // Los cambios de un expediente, en palabras. Funciona sin IA; en la Fase 3 la IA podrá redactarlo mejor, nunca decidirlo.
 
@@ -33,6 +33,14 @@ export function cambiosEnPalabras(cambios: Cambio[], v: Vocabulario, zona: strin
       case 'notas': return ['Cambiaron las notas'];
       case 'recursos': return de((despues as string[]).length > 1 ? v.recursos : v.recurso, (x: string[]) => x.join(' y '));
       case 'horario': {
+        const tramos = [antes, despues].map((x) => { const h = x as {inicio: string; fin: string}; return {inicio: new Date(h.inicio), fin: new Date(h.fin)}; });
+        if (tramos.some((t) => variosDias(t.inicio, t.fin))) {
+          const cada = (nombre: string, cual: 'inicio' | 'fin') => {
+            const [x, y] = tramos.map((t) => `${diaCorto(fechaLocal(t[cual], zona))}, ${horaLocal(t[cual], zona)}`);
+            return x === y ? [] : [`${nombre}: ${x} → ${y}`];
+          };
+          return [...cada('Llegada', 'inicio'), ...cada('Salida', 'fin')];
+        }
         const [a, b] = [antes, despues].map((x) => { const h = x as {inicio: string; fin: string}; return {dia: diaCorto(fechaLocal(new Date(h.inicio), zona)), horas: horario(new Date(h.inicio), new Date(h.fin), zona)}; });
         return [a.dia === b.dia ? `Horario: ${a.horas} → ${b.horas}` : `Fecha: ${a.dia}, ${a.horas} → ${b.dia}, ${b.horas}`];
       }

@@ -10,7 +10,7 @@ web
 Next.js 15, React 19, TypeScript, Tailwind 4, Drizzle y Postgres (PGlite en local). Despliegue previsto en Coolify. Aprobado en el plan del 7 de diciembre de 2026.
 
 ## Users
-- **Empleado operativo** (bodega, cocina, audio, montaje, recepción): de pie, con el teléfono en una mano y poco tiempo. Quiere saber qué le toca y pedir ayuda sin quedar mal.
+- **Empleado operativo** (recepción, habitaciones, limpieza, salones, audio, cocina, restaurante, bodega, lavandería, mantenimiento): de pie, con el teléfono en una mano y poco tiempo. Quiere saber qué le toca y pedir ayuda sin quedar mal.
 - **Gerencia / coordinación**: en un PC la mayor parte del día. Agenda, confirma, destraba y reasigna.
 - **Dueño**: mira desde el teléfono o el PC, a veces fuera de la empresa. Quiere saber en 15 segundos si puede estar tranquilo.
 
@@ -20,7 +20,9 @@ Avisar antes de que una operación falle. Cada compromiso, cambio, excepción o 
 ## Positioning
 Un coordinador inteligente que siempre está pendiente de la operación. Acompaña al dueño, al equipo y al negocio para que los problemas se resuelvan antes de que pesen. Se valida primero en hoteles, pero no es un software para hoteles: nada en la marca ni en la entrada debe hablar solo de ese rubro.
 
-Una línea de una cotización («micrófono», «150 personas») se convierte sola en tareas con hora, área y prueba de cumplimiento. El sistema vigila esas tareas; no espera a que alguien se acuerde.
+Una línea de una cotización («micrófono», «150 personas») se convierte sola en tareas con hora, área y prueba de cumplimiento. El sistema vigila esas tareas; no espera a que alguien se acuerde. Llega hasta el segundo grado: si hay micrófono, alguien revisa las pilas.
+
+Un solo lugar coordina a todas las áreas a la vez y responde quién hace qué, qué se acordó con el cliente y cuánto falta por cobrar.
 
 ## Operating Context
 - Hoy la operación vive en chats de WhatsApp, llamadas y acuerdos verbales.
@@ -38,7 +40,7 @@ Una línea de una cotización («micrófono», «150 personas») se convierte so
 - El sistema tiene presencia propia y se llama Torre: «Torre cuida 42 tareas», «Torre notó esto». Cuenta lo urgente, dice con quién hablar y también reconoce lo que salió bien.
 - Se presenta como «apoyado por inteligencia artificial» cuando la Fase 3 esté activa. Hoy Torre razona con reglas; no decir que es IA todavía.
 - Voz de copiloto: cercana, de tú, sin culpar. Nunca «incumpliste»; sí «¿te ayudo a destrabarlo?».
-- Aspecto: premium, limpio y visual, al nivel de Vela, Pragma y Pherce, con azul corporativo como color principal. Ver `DESIGN.md`.
+- Aspecto: tablero premium y profesional, visual antes que textual, con verde profundo como color de la casa y un tono por área. Ni videojuego ni plano. Ver `DESIGN.md`.
 
 ## Evidence on Hand
 Solo hay datos de demostración (Hotel Mirador, ficticio). No existen clientes, testimonios ni métricas reales: no inventarlos.

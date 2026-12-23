@@ -16,7 +16,7 @@ const entre = (s: unknown) => (s ? `: ${String(s)}` : '');
 /** La bitácora en palabras: «Pepe Ruiz contó 120 de 150 en «Contar vasos»: faltan 30». */
 export function hecho(accion: string, d: Record<string, any>): string {
   switch (accion) {
-    case 'reserva_creada': return `reservó ${(d.recursos ?? []).join(' y ')}`;
+    case 'reserva_creada': return d.recursos?.length ? `reservó ${d.recursos.join(' y ')}` : 'registró la reserva';
     case 'reserva_expirada': return 'liberó la reserva porque nadie la confirmó a tiempo';
     case 'reserva_reabierta': return 'reabrió la reserva vencida';
     case 'pago_registrado': return `registró un pago de ${dinero(d.montoCentavos)}${d.referencia ? ` (${d.referencia})` : ''}`;

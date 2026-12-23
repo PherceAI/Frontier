@@ -6,7 +6,7 @@ Postgres 14 o superior. Todas las horas son `timestamptz`; todo el dinero va en 
 
 | Tabla | Tipo | Fase | Para qué |
 |---|---|---|---|
-| `empresas` | Fijo + `politicas` y `vocabulario` configurables | 1 | El tenant. Anticipo, vencimientos y cómo se llaman las cosas |
+| `empresas` | Fijo + `politicas` y `vocabulario` configurables | 1 | El tenant. Anticipo, vencimientos, cómo se llaman las cosas y qué clases de reserva maneja |
 | `usuarios`, `usuario_areas`, `turnos`, `enlaces_magicos` | Fijo | 1 | Personas, áreas que cubren, quién está de turno |
 | `areas` | Configurable | 1 | Roles operativos: Bodega, Cocina, Despacho… |
 | `recursos` | Configurable | 1 | Lo que se puede reservar: salón, vehículo, consultorio |
@@ -184,6 +184,7 @@ CREATE TABLE operaciones (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   empresa_id uuid NOT NULL REFERENCES empresas,
   numero int NOT NULL,                    -- EXP-0001, por empresa
+  clase text NOT NULL DEFAULT 'principal', -- tipo de reserva según el vocabulario: evento, grupo que se hospeda…
   titulo text NOT NULL, cliente text NOT NULL, contacto text,
   estado text NOT NULL CHECK (estado IN ('borrador','tentativa','confirmada','en_ejecucion',
                                          'por_liquidar','cerrada','expirada','cancelada')),

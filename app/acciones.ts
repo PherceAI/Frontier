@@ -17,6 +17,7 @@ import {desuscribir, leerAvisos, suscribir} from '@/nucleo/avisos.ts';
 import {pedirExcepcion, registrarPago, resolverExcepcion} from '@/nucleo/confirmacion.ts';
 import {empresaDe, ErrorNucleo, type Ctx} from '@/nucleo/ctx.ts';
 import {cambiarActivo, crearEmpleado, crearEnlace, entrarConClave, entrarConPin, marcarTurno, nuevoPin, usarEnlace, type Usuario} from '@/nucleo/personal.ts';
+import {clasesDe} from '@/nucleo/reglas.ts';
 import {cancelar, ocupacion, reservar, type NuevaOperacion} from '@/nucleo/reservas.ts';
 import {cerrar, destrabar, reportar, tomar} from '@/nucleo/tareas.ts';
 import {prever, publicarVersion, type Efecto} from '@/nucleo/versiones.ts';
@@ -89,16 +90,16 @@ export async function accionSalir(endpoint: string | null) {
 // ---------- operaciones ----------
 
 const FormularioOperacion = z.object({
-  titulo: Texto, cliente: Texto, contacto: Texto, fecha: Texto, desde: Texto, hasta: Texto, cantidad: z.number(),
+  clase: Texto, titulo: Texto, cliente: Texto, contacto: Texto, fecha: Texto, fechaFin: Texto, desde: Texto, hasta: Texto, cantidad: z.number(),
   total: Texto, recursoIds: z.array(Id).max(20), montaje: Texto, notas: z.string().max(2000),
   items: z.array(z.object({descripcion: Texto, cantidad: z.number().int().positive(), categoria: Texto.nullable()})).max(50),
 });
 export type FormularioOperacion = z.infer<typeof FormularioOperacion>;
 
-/** Si la hora de fin es menor que la de inicio, termina al día siguiente (una boda de 19:00 a 02:00). */
-function tramo(f: {fecha: string; desde: string; hasta: string}, zona: string) {
+/** Una estadía dice su día de salida. Lo demás, si termina antes de la hora en que empieza, termina al día siguiente (una boda de 19:00 a 02:00). */
+function tramo(f: {fecha: string; desde: string; hasta: string; fechaFin?: string}, zona: string) {
   const inicio = aUtc(f.fecha, f.desde, zona);
-  const fin = inicio && aUtc(f.hasta <= f.desde ? sumarDias(f.fecha, 1) : f.fecha, f.hasta, zona);
+  const fin = inicio && aUtc(f.fechaFin || (f.hasta <= f.desde ? sumarDias(f.fecha, 1) : f.fecha), f.hasta, zona);
   return inicio && fin ? {inicio, fin} : null;
 }
 
@@ -114,12 +115,14 @@ export async function accionOcupados(fecha: string, desde: string, hasta: string
 
 async function leerFormulario(ctx: Ctx, entrada: FormularioOperacion): Promise<NuevaOperacion> {
   const f = FormularioOperacion.parse(entrada);
-  const t = tramo(f, (await empresaDe(ctx)).zonaHoraria);
+  const e = await empresaDe(ctx);
+  const estadia = clasesDe(e.vocabulario).find((c) => c.clave === f.clase)?.estadia;
+  const t = tramo(estadia ? f : {...f, fechaFin: ''}, e.zonaHoraria);
   if (!t) throw new ErrorNucleo('Revisa la fecha y las horas.');
   const totalCentavos = f.total.trim() ? aCentavos(f.total) : 0;
   if (totalCentavos === null) throw new ErrorNucleo('El valor total no se entiende. Ejemplo: 1200 o 1.200,50');
   return {
-    ...t, titulo: f.titulo.trim(), cliente: f.cliente.trim(), contacto: f.contacto.trim() || null, cantidad: f.cantidad, totalCentavos,
+    ...t, clase: f.clase, titulo: f.titulo.trim(), cliente: f.cliente.trim(), contacto: f.contacto.trim() || null, cantidad: f.cantidad, totalCentavos,
     recursoIds: f.recursoIds, montaje: f.montaje.trim() || null, notas: f.notas.trim() || null, items: f.items.filter((i) => i.descripcion.trim()),
   };
 }
@@ -222,8 +225,8 @@ export async function accionTurno(entra: boolean): Promise<Respuesta> {
 
 // ---------- avisos ----------
 
-export async function accionRecordar(operacionId: string, a: 'area' | 'gerencia'): Promise<Respuesta> {
-  return con(JEFES, async (ctx) => ({mensaje: `Listo, le avisamos a ${new Intl.ListFormat('es').format(await recordar(ctx, Id.parse(operacionId), a === 'gerencia' ? a : 'area'))}.`}));
+export async function accionRecordar(operacionId: string, a: 'area' | 'gerencia', area?: string): Promise<Respuesta> {
+  return con(JEFES, async (ctx) => ({mensaje: `Listo, le avisamos a ${new Intl.ListFormat('es').format(await recordar(ctx, Id.parse(operacionId), a === 'gerencia' ? a : 'area', area && Texto.parse(area)))}.`}));
 }
 
 export async function accionLeerAvisos() {

@@ -1,6 +1,6 @@
 node_modules
 .next
-data-local
+data-local*
 .env*
 !.env.example
 *.tsbuildinfo

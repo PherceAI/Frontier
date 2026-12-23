@@ -28,6 +28,8 @@ const enLista = (valores: readonly string[]) => sql.raw(`(${valores.map((v) => `
 
 /** Lo que guarda cada versión del expediente. */
 export interface DatosVersion {
+  /** Falta en las versiones guardadas antes de que existieran las clases. */
+  clase?: string;
   titulo: string;
   cliente: string;
   contacto: string | null;
@@ -147,6 +149,7 @@ export const operaciones = pgTable('operaciones', {
   id: id(),
   empresaId: uuid().notNull().references(() => empresas.id),
   numero: integer().notNull(),
+  clase: text().notNull().default('principal'),
   titulo: text().notNull(),
   cliente: text().notNull(),
   contacto: text(),

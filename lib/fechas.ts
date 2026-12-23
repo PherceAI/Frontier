@@ -49,6 +49,11 @@ export function dia(d: Date, ahora: Date, zona: string): string {
 export const cuando = (d: Date, ahora: Date, zona: string) => `${dia(d, ahora, zona)}, ${horaLocal(d, zona)}`;
 export const horario = (a: Date, b: Date, zona: string) => `${horaLocal(a, zona)} a ${horaLocal(b, zona)}`;
 
+/** Una estadía dura días; una fiesta que pasa de medianoche, no. */
+export const variosDias = (a: Date, b: Date) => b.getTime() - a.getTime() > 20 * HORA;
+/** «mañana, 14:00 a 18:00», o «mañana, 14:00 a sáb 26 dic, 11:00» si dura varios días. */
+export const lapso = (a: Date, b: Date, ahora: Date, zona: string) => (variosDias(a, b) ? `${cuando(a, ahora, zona)} a ${cuando(b, ahora, zona)}` : `${dia(a, ahora, zona)}, ${horario(a, b, zona)}`);
+
 export function faltan(d: Date, ahora: Date): string {
   const ms = d.getTime() - ahora.getTime();
   const min = Math.round(Math.abs(ms) / 60_000);

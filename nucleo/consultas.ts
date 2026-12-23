@@ -1,6 +1,6 @@
-import {and, asc, desc, eq, gt, inArray, isNull, ne, notInArray, or, sql} from 'drizzle-orm';
+import {and, asc, desc, eq, gt, inArray, isNull, lt, ne, notInArray, or, sql} from 'drizzle-orm';
 import {alias} from 'drizzle-orm/pg-core';
-import type {EstadoTarea} from '../lib/db/schema.ts';
+import type {EstadoTarea, Evidencia} from '../lib/db/schema.ts';
 import {
   areas, bitacora, bloqueos, categoriasItem, evidencias, excepciones, operaciones, operacionVersiones, pagos, recursos, reglas, reservas,
   tareas, turnos, usuarioAreas, usuarios, type EstadoOperacion,
@@ -19,7 +19,10 @@ const tentativaVigente = (ctx: Ctx) => or(ne(operaciones.estado, 'tentativa'), g
 /** Una tarea vista de lejos. */
 export interface Luz {
   id: string;
+  /** regla.tarea: dice qué la detonó. */
+  clave: string;
   titulo: string;
+  detalle: string | null;
   area: string;
   areaClave: string;
   estado: EstadoTarea;
@@ -27,13 +30,24 @@ export interface Luz {
   trabada: boolean;
   activaEn: Date;
   venceEn: Date;
+  evidencia: Evidencia;
+  contada: number | null;
+  requerida: number | null;
+  unidad: string | null;
+  /** Lo que respondió el área al trabarse: «Faltan 30 vasos». */
+  motivo: string | null;
+  /** Quien la cerró o la tiene en sus manos. */
+  quien: string | null;
 }
 
 export interface Franja {
   id: string;
   numero: number;
+  clase: string;
   titulo: string;
   cliente: string;
+  totalCentavos: number;
+  pagadoCentavos: number;
   estado: EstadoOperacion;
   inicio: Date;
   fin: Date;
@@ -47,19 +61,24 @@ export interface Franja {
   luces: Luz[];
 }
 
-/** Una franja por operación viva: las que vienen y las pasadas que aún tienen tareas abiertas. */
+const hace = alias(usuarios, 'hace');
+const pagadoDe = sql<number>`(select coalesce(sum(p.monto_centavos), 0)::int from pagos p where p.operacion_id = operaciones.id)`;
+
+/** Una franja por operación viva: las que vienen y las pasadas que aún tienen tareas abiertas o algo por cobrar. */
 export async function franjas(ctx: Ctx): Promise<Franja[]> {
   const {politicas} = await empresaDe(ctx);
-  const ops = await ctx.db.select().from(operaciones).where(and(
+  const filas = await ctx.db.select({o: operaciones, pagado: pagadoDe}).from(operaciones).where(and(
     eq(operaciones.empresaId, ctx.empresaId), inArray(operaciones.estado, VIVAS), tentativaVigente(ctx),
-    or(gt(operaciones.fin, ctx.ahora), inArray(operaciones.id, ctx.db.select({id: tareas.operacionId}).from(tareas)
+    or(gt(operaciones.fin, ctx.ahora), gt(operaciones.totalCentavos, pagadoDe), inArray(operaciones.id, ctx.db.select({id: tareas.operacionId}).from(tareas)
       .where(and(eq(tareas.empresaId, ctx.empresaId), notInArray(tareas.estado, [...TERMINADAS]))))),
   )).orderBy(asc(operaciones.inicio));
+  const ops = filas.map((f) => ({...f.o, pagado: f.pagado}));
   if (!ops.length) return [];
   const ids = ops.map((o) => o.id);
   const [suyas, ocupan] = await Promise.all([
-    ctx.db.select({t: tareas, area: areas.nombre, areaClave: areas.clave, orden: areas.orden, motivo: bloqueos.motivo}).from(tareas)
+    ctx.db.select({t: tareas, area: areas.nombre, areaClave: areas.clave, orden: areas.orden, motivo: bloqueos.motivo, quien: hace.nombre}).from(tareas)
       .innerJoin(areas, eq(areas.id, tareas.areaId))
+      .leftJoin(hace, eq(hace.id, sql`coalesce(${tareas.cerradaPor}, ${tareas.tomadaPor})`))
       .leftJoin(bloqueos, and(eq(bloqueos.tareaId, tareas.id), isNull(bloqueos.resueltoEn)))
       .where(and(inArray(tareas.operacionId, ids), ne(tareas.estado, 'cancelada'))).orderBy(asc(areas.orden), asc(tareas.venceEn)),
     ctx.db.select({operacionId: reservas.operacionId, nombre: recursos.nombre}).from(reservas)
@@ -80,12 +99,13 @@ export async function franjas(ctx: Ctx): Promise<Franja[]> {
     const motivo = !peor || peor.nivel === 'verde' ? null
       : `${peor.area}: ${peor.motivo ? peor.motivo.toLowerCase() : ctx.ahora > peor.t.venceEn ? `sin confirmar «${peor.t.titulo}»` : `pendiente «${peor.t.titulo}»`}`;
     return {
-      id: o.id, numero: o.numero, titulo: o.titulo, cliente: o.cliente, estado: o.estado, inicio: o.inicio, fin: o.fin, cantidad: o.cantidad,
+      id: o.id, numero: o.numero, clase: o.clase, titulo: o.titulo, cliente: o.cliente, totalCentavos: o.totalCentavos, pagadoCentavos: o.pagado, estado: o.estado, inicio: o.inicio, fin: o.fin, cantidad: o.cantidad,
       expiraEn: o.expiraEn, recursos: ocupan.filter((r) => r.operacionId === o.id).map((r) => r.nombre),
       nivel: nivelOperacion(deEsta.map((x) => x.nivel)), motivo, areas: [...porArea.values()],
       luces: deEsta.map((x) => ({
-        id: x.t.id, titulo: x.t.titulo, area: x.area, areaClave: x.areaClave, estado: x.t.estado, nivel: x.nivel,
+        id: x.t.id, clave: x.t.clave, titulo: x.t.titulo, detalle: x.t.detalle, area: x.area, areaClave: x.areaClave, estado: x.t.estado, nivel: x.nivel,
         trabada: x.t.estado === 'bloqueada' || ctx.ahora > x.t.venceEn, activaEn: x.t.activaEn, venceEn: x.t.venceEn,
+        evidencia: x.t.evidencia, contada: x.t.cantidadContada, requerida: x.t.cantidadRequerida, unidad: x.t.unidad, motivo: x.motivo, quien: x.quien,
       })),
     };
   });
@@ -146,6 +166,23 @@ export async function porCobrar(ctx: Ctx) {
 }
 
 const cierra = alias(usuarios, 'cierra');
+
+/** Lo que está en la casa sin ocupar un recurso, como un grupo hospedado. Va en el calendario junto a la ocupación. */
+export async function estadias(ctx: Ctx, desde: Date, hasta: Date) {
+  return ctx.db.select({id: operaciones.id, clase: operaciones.clase, titulo: operaciones.titulo, estado: operaciones.estado, inicio: operaciones.inicio, fin: operaciones.fin, cantidad: operaciones.cantidad})
+    .from(operaciones).leftJoin(reservas, eq(reservas.operacionId, operaciones.id))
+    .where(and(eq(operaciones.empresaId, ctx.empresaId), isNull(reservas.id), notInArray(operaciones.estado, ['cancelada', 'expirada']), tentativaVigente(ctx), lt(operaciones.inicio, hasta), gt(operaciones.fin, desde)))
+    .orderBy(asc(operaciones.inicio));
+}
+
+/** Lo último que pasó en toda la casa, lo haya hecho una persona o el sistema solo. */
+export function actividad(ctx: Ctx, cuantos = 6) {
+  return ctx.db.select({
+    id: bitacora.id, quien: bitacora.actorNombre, solo: sql<boolean>`${bitacora.actorId} is null`, accion: bitacora.accion, detalle: bitacora.detalle, en: bitacora.en,
+    operacionId: bitacora.operacionId, operacion: operaciones.titulo,
+  }).from(bitacora).leftJoin(operaciones, eq(operaciones.id, bitacora.operacionId))
+    .where(eq(bitacora.empresaId, ctx.empresaId)).orderBy(desc(bitacora.id)).limit(cuantos);
+}
 
 export async function expediente(ctx: Ctx, id: string) {
   const op = await operacionDe(ctx, id);

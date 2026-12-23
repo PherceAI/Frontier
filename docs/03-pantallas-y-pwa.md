@@ -8,23 +8,33 @@
 
 /turno             EMPLEADO   Mi Turno Hoy
 
-/panel             GERENCIA   Línea de 72 horas + para destrabar + equipo ahora
-/panel/calendario             Semana por salón
+/panel             GERENCIA   Centro de mando: lo próximo, los días que vienen, todas las áreas y lo que hay que resolver
+/panel/calendario             Semana por salón; los grupos cruzan los días que se quedan
 /panel/nuevo                  Formulario guiado con vista previa de tareas
 /panel/eventos/[id]           Expediente: estado, pagos, tareas por área, historial
 /panel/eventos/[id]/cambiar   Cambiar algo y ver a quién afecta antes de publicar
 /panel/equipo                 Personas, áreas, PIN y enlaces
 /panel/ajustes     (Fase 4)   Reglas, políticas y recursos
 
-/torre             DUEÑO      Semáforo, excepciones y saldo por cobrar
+/torre             DUEÑO      Lo próximo, decisiones, avance y quién debe
 /torre/salud       (Fase 4)   Áreas con más bloqueos y fallos que se repiten
 ```
 
 Cada perfil entra directo a su pantalla. El Dueño también puede abrir el panel; Gerencia no aprueba excepciones salvo que la política lo permita.
 
-## Idea visual: luces de pista
+## Centro de mando
 
-Una cabina de noche para lo que está vivo y hojas blancas para lo que se hace. Cada tarea es una luz: llena si está lista, aro si toca ahora, apagada si es para después, de color si necesita atención. El detalle está en `DESIGN.md`.
+Todo está conectado. Al elegir una reserva, el avance, el cobro y las áreas muestran solo lo suyo; al lado se ve lo acordado con el cliente y qué tareas salieron de cada cosa. Al elegir un área se ven sus tareas y quién está.
+
+| Se quiere saber | Dónde se ve |
+|---|---|
+| En qué va una reserva | Apartado → Preparando → Listo → En curso → Cobrado |
+| Qué se acordó y quién lo hace | «Lo acordado»: cada cosa con sus tareas y su área. Si nadie la tiene, dice «Sin encargado» |
+| Qué está frenado | «Por resolver», de lo más urgente a lo menos, con respuestas de un toque |
+| Quién no ha pagado | «Por cobrar» y, en Dirección, «Quién debe» |
+| Qué ha pasado | «Actividad», con lo que hizo cada persona y lo que hizo el sistema solo |
+
+La idea visual es una: lo lleno está hecho y lo rayado falta. El detalle está en `DESIGN.md`.
 
 ## Torre, la presencia que acompaña
 

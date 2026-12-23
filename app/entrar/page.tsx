@@ -1,56 +1,40 @@
-import type {Metadata, Viewport} from 'next';
+import type {Metadata} from 'next';
 import {redirect} from 'next/navigation';
-import {Aproximacion} from '@/componentes/cabina.tsx';
-import {IconoNivel, Logo} from '@/componentes/ui.tsx';
+import {IconoArea} from '@/componentes/area.tsx';
+import {Logo} from '@/componentes/ui.tsx';
 import {INICIO_DE, usuarioActual} from '@/lib/auth/cookies.ts';
 import {Entrada} from './entrada.tsx';
 
 export const metadata: Metadata = {title: 'Entrar'};
-export const viewport: Viewport = {themeColor: '#0d1a47'};
 
-// Lo que hace el sistema, contado con un caso que le pasa a cualquier negocio.
-const HISTORIA = [
-  {nivel: 'amarillo', titulo: 'Torre pide contar el material.', hora: 'Tres días antes'},
-  {nivel: 'naranja', titulo: 'Bodega cuenta 120. Torre avisa que faltan 30.', hora: 'En ese momento'},
-  {nivel: 'verde', titulo: 'Gerencia lo resuelve y todo llega completo.', hora: 'Con dos días de margen'},
-] as const;
+/** Las áreas alrededor de la torre: [área, distancia al centro en %, ángulo]. */
+const ORBITA: [string, number, number][] = [
+  ['recepcion', 23, -70], ['cocina', 23, 45], ['limpieza', 23, 170],
+  ['habitaciones', 36, -20], ['restaurante', 36, 75], ['lavanderia', 36, 135], ['montaje', 36, -140],
+  ['bodega', 48, 20], ['audio', 48, -100], ['mantenimiento', 48, -45], ['cobranza', 48, 105],
+];
 
 export default async function Entrar() {
   const u = await usuarioActual();
   if (u) redirect(INICIO_DE[u.perfil]);
   return (
-    <main className="grid min-h-dvh lg:grid-cols-2 lg:p-4">
-      <section className="flex flex-col lg:justify-center lg:px-6 lg:py-12">
-        <div className="relative overflow-hidden px-6 pt-[max(3.5rem,env(safe-area-inset-top))] pb-16 max-lg:cabina lg:mx-auto lg:w-full lg:max-w-[22.5rem] lg:p-0">
-          <Aproximacion className="top-2 -right-12 w-[19rem] opacity-80 [mask-image:linear-gradient(#000_38%,transparent_66%)] lg:hidden" />
-          <div className="relative mx-auto max-w-[22.5rem]">
-            <Logo claro className="size-12 lg:hidden" />
-            <Logo className="size-12 max-lg:hidden" />
-            <h1 className="mt-6 text-[2rem] tracking-[-0.035em]">Entra a tu torre</h1>
-            <p className="mt-1 text-white/85 lg:text-tinta-2">Lo que te toca hoy, en un solo lugar.</p>
-          </div>
+    <main className="grid min-h-dvh lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:p-3">
+      <div className="hondo hidden rounded-3xl lg:flex lg:flex-col lg:justify-between lg:p-10">
+        <p className="text-[2.5rem] leading-[1.1] font-medium tracking-[-0.035em] text-balance">Todas las áreas.<br />Un solo lugar.</p>
+        <div className="relative mx-auto aspect-square w-full max-w-[34rem]" aria-hidden>
+          <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" fill="none" stroke="white">{[11, 23, 36, 48].map((r) => <circle key={r} cx="50" cy="50" r={r} strokeWidth="0.2" opacity="0.28" />)}</svg>
+          <span className="absolute top-1/2 left-1/2 flex size-20 -translate-1/2 items-center justify-center rounded-full bg-white/12"><Logo className="size-11 !bg-transparent" /></span>
+          {ORBITA.map(([area, r, g]) => (
+            <span key={area} className="absolute -translate-1/2" style={{left: `${50 + r * Math.cos((g * Math.PI) / 180)}%`, top: `${50 + r * Math.sin((g * Math.PI) / 180)}%`}}><IconoArea clave={area} className="size-12 !rounded-2xl" tamano={24} /></span>
+          ))}
         </div>
-        <div className="relative -mt-8 flex-1 rounded-t-[28px] bg-pista px-6 pt-7 pb-12 lg:mx-auto lg:mt-8 lg:w-full lg:max-w-[22.5rem] lg:flex-none lg:p-0">
-          <div className="mx-auto max-w-[22.5rem]"><Entrada /></div>
-        </div>
-      </section>
-      <section className="relative hidden flex-col justify-between isolate overflow-hidden cabina rounded-[32px] p-12 lg:flex xl:p-16">
-        <Aproximacion className="-top-16 -right-[19rem] w-[58rem] opacity-80 [mask-image:linear-gradient(#000_30%,transparent_52%)]" />
-        <p className="relative flex items-center gap-3 font-medium"><span className="luz relative size-2 rounded-full bg-[#6ff0b0]" aria-hidden /> Torre de Control</p>
-        <div className="relative">
-          <p className="max-w-[12ch] text-[3.25rem] leading-[1.04] font-medium tracking-[-0.04em] xl:text-[4rem]">Siempre hay alguien pendiente</p>
-          <p className="mt-5 max-w-[42ch] text-lg leading-relaxed text-white/90">Torre coordina, revisa y avisa a tiempo. El dueño sabe cómo va todo y el equipo no carga solo con los problemas.</p>
-          <ol className="mt-10 max-w-md">
-            {HISTORIA.map((h, i) => (
-              <li key={h.hora} className="entra relative flex gap-4 pb-7 last:pb-0" style={{animationDelay: `${200 + i * 180}ms`}}>
-                {i < 2 && <span className="absolute top-10 bottom-0 left-5 w-px bg-white/30" aria-hidden />}
-                <IconoNivel nivel={h.nivel} />
-                <span><span className="block font-medium">{h.titulo}</span><span className="text-sm text-white/85">{h.hora}</span></span>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
+      </div>
+      <div className="mx-auto flex w-full max-w-[22rem] flex-col justify-center px-4 py-12 lg:px-0">
+        <Logo className="size-10" />
+        <h1 className="mt-6 text-[1.75rem] font-medium tracking-[-0.03em]">Entra a Torre de Control</h1>
+        <p className="mt-1 text-tinta-2">Usa los datos que te dio Gerencia.</p>
+        <div className="mt-6"><Entrada /></div>
+      </div>
     </main>
   );
 }

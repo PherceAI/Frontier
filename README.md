@@ -1,6 +1,6 @@
 # Torre de Control
 
-Avisa antes de que un evento falle. Al confirmar una reserva, cada área recibe sus tareas con hora y prueba de cumplimiento. El empleado las cierra o pide ayuda, Gerencia destraba y el Dueño ve un semáforo.
+Avisa antes de que un evento falle. Al confirmar un evento o un grupo, cada área recibe sola sus tareas con hora y prueba de cumplimiento. El empleado las cierra o pide ayuda, Gerencia coordina todo desde el centro de mando y el Dueño ve si puede estar tranquilo.
 
 ## Arrancar
 

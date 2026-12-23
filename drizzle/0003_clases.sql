@@ -1,0 +1,1 @@
+ALTER TABLE "operaciones" ADD COLUMN "clase" text DEFAULT 'principal' NOT NULL;

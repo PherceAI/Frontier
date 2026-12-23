@@ -69,9 +69,9 @@ test('se confirma al juntar el 50 %, y solo entonces nacen las tareas', async ()
   assert.deepEqual(await registrarPago(gerencia, id, 40_000, 'Transf. 1'), {estado: 'tentativa', faltaCentavos: 20_000});
   assert.equal(await cuantas(), 0);
   assert.deepEqual(await registrarPago(gerencia, id, 20_000, null), {estado: 'confirmada', faltaCentavos: 0});
-  assert.equal(await cuantas(), 11);
+  assert.equal(await cuantas(), 12);
   await registrarPago(gerencia, id, 60_000, 'Saldo');
-  assert.equal(await cuantas(), 11, 'pagar el saldo no duplica tareas');
+  assert.equal(await cuantas(), 12, 'pagar el saldo no duplica tareas');
   await assert.rejects(registrarPago(gerencia, id, 1, null), /supera/);
 });
 

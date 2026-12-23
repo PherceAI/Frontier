@@ -2,6 +2,23 @@ import {z} from 'zod';
 
 // Configuración de cada empresa y motor de derivados. Todo es puro: sin base de datos, sin IA y sin reloj propio.
 
+/** Un tipo de operación dentro del mismo negocio: no se prepara igual un evento de una noche que un grupo de tres días. */
+export const Clase = z.object({
+  clave: z.string(),
+  nombre: z.string(),
+  plural: z.string(),
+  /** Dura varios días y se pide la fecha de salida. */
+  estadia: z.boolean().optional(),
+  /** Puede existir sin ocupar un espacio del calendario. */
+  sinRecurso: z.boolean().optional(),
+  /** Categorías que se ofrecen a un toque al crearla, en ese orden. */
+  sugiere: z.array(z.string()).optional(),
+});
+export type Clase = z.infer<typeof Clase>;
+
+/** La clase de toda operación mientras el rubro no defina otra. */
+export const PRINCIPAL = 'principal';
+
 export const Vocabulario = z.object({
   operacion: z.string(),
   operaciones: z.string(),
@@ -9,8 +26,11 @@ export const Vocabulario = z.object({
   recursos: z.string(),
   cantidad: z.string(),
   montaje: z.string(),
+  clases: z.array(Clase).optional(),
 });
 export type Vocabulario = z.infer<typeof Vocabulario>;
+
+export const clasesDe = (v: Vocabulario): Clase[] => (v.clases?.length ? v.clases : [{clave: PRINCIPAL, nombre: v.operacion, plural: v.operaciones}]);
 
 export const Politicas = z.object({
   anticipoPct: z.number().int().min(0).max(100),
@@ -22,11 +42,13 @@ export const Politicas = z.object({
 });
 export type Politicas = z.infer<typeof Politicas>;
 
+/** Sin `clases`, la regla vale para todas. */
+const paraClases = {clases: z.array(z.string()).min(1).optional()};
 export const Condicion = z.discriminatedUnion('tipo', [
-  z.object({tipo: z.literal('siempre')}),
-  z.object({tipo: z.literal('item'), categoria: z.string()}),
-  z.object({tipo: z.literal('cantidad'), min: z.number().int().positive()}),
-  z.object({tipo: z.literal('via'), via: z.enum(['anticipo', 'excepcion'])}),
+  z.object({tipo: z.literal('siempre'), ...paraClases}),
+  z.object({tipo: z.literal('item'), categoria: z.string(), ...paraClases}),
+  z.object({tipo: z.literal('cantidad'), min: z.number().int().positive(), ...paraClases}),
+  z.object({tipo: z.literal('via'), via: z.enum(['anticipo', 'excepcion']), ...paraClases}),
 ]);
 export type Condicion = z.infer<typeof Condicion>;
 
@@ -59,6 +81,7 @@ export interface Regla {
 }
 
 export interface EntradaReglas {
+  clase?: string;
   titulo: string;
   cliente: string;
   inicio: Date;
@@ -91,6 +114,7 @@ const HORA = 3_600_000;
 const PLAZO_CORTO_H = 2;
 
 function cumple(c: Condicion, e: EntradaReglas): boolean {
+  if (c.clases && !c.clases.includes(e.clase ?? PRINCIPAL)) return false;
   switch (c.tipo) {
     case 'siempre': return true;
     case 'item': return e.items.some((i) => i.categoria === c.categoria);

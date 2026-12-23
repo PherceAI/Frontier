@@ -1,63 +1,70 @@
 @import 'tailwindcss';
 
 /* Sistema visual de Torre de Control (DESIGN.md).
-   Una cabina de noche para lo que está vivo y hojas blancas para lo que se hace.
-   La firma son las luces de pista: una por tarea. El azul manda; verde, amarillo, naranja y rojo son solo del semáforo. */
+   Verde profundo es la casa y la acción. Cada área tiene su tono frío; los cálidos son solo del semáforo, así un aviso siempre salta.
+   Lo lleno ya está hecho; lo rayado falta. */
 @theme {
-  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-weight-bold: 600;
 
-  --color-pista: #edf2fc;
+  --color-pista: #eff3ef;
   --color-papel: #ffffff;
-  --color-suave: #f2f5fb;
-  --color-linea: #e4e9f4;
-  --color-linea-2: #d1d9ea;
-  --color-tinta: #0c1634;
-  --color-tinta-2: #4b5672;
-  --color-tinta-3: #5d6883;
-  --color-azul: #1a4ae0;
-  --color-azul-2: #1239b8;
-  --color-azul-suave: #eaf0ff;
-  --color-azul-linea: #c5d4ff;
-  --color-noche: #070f2c;
-  --color-noche-2: #0d1a47;
-  --color-foco: #1a4ae0;
+  --color-suave: #f4f7f4;
+  --color-linea: #e4eae5;
+  --color-linea-2: #cfd9d2;
+  --color-apagado: #a3b2a9;
+  --color-tinta: #14231c;
+  --color-tinta-2: #4c5d54;
+  --color-tinta-3: #5f7067;
+  --color-marca: #1b7a55;
+  --color-marca-2: #125a3e;
+  --color-marca-suave: #e4f4eb;
+  --color-marca-linea: #a9d8bf;
+  --color-bosque: #0f3f2f;
+  --color-tilde: #ffffff;
+  --color-foco: #1b7a55;
 
-  --color-verde: #23a566;
-  --color-verde-suave: #e9f7f0;
-  --color-verde-tinta: #126b40;
-  --color-amarillo: #e8a817;
-  --color-amarillo-suave: #fdf5e1;
-  --color-amarillo-tinta: #7a5200;
-  --color-naranja: #f0702a;
-  --color-naranja-suave: #fef0e8;
-  --color-naranja-tinta: #9c3d06;
-  --color-rojo: #e03a42;
-  --color-rojo-suave: #fdeced;
-  --color-rojo-tinta: #b01f29;
+  --color-verde: #1f8f61;
+  --color-verde-suave: #e2f5ea;
+  --color-verde-tinta: #135c3e;
+  --color-amarillo: #dc9a17;
+  --color-amarillo-suave: #fdf3da;
+  --color-amarillo-tinta: #6f4a02;
+  --color-naranja: #e2642a;
+  --color-naranja-suave: #fdeee5;
+  --color-naranja-tinta: #95390b;
+  --color-rojo: #d23743;
+  --color-rojo-suave: #fdecec;
+  --color-rojo-tinta: #a01f2b;
 
-  /* Doble bisel: la hoja descansa en un marco de vidrio. */
-  --shadow-hoja: 0 0 0 1px rgb(12 30 92 / 0.055), 0 0 0 6px rgb(255 255 255 / 0.5), 0 0 0 7px rgb(12 30 92 / 0.045), 0 30px 50px -36px rgb(12 30 92 / 0.4);
-  --shadow-flota: 0 1px 2px rgb(12 30 92 / 0.06), 0 18px 44px -16px rgb(12 30 92 / 0.28);
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 14px;
+  --radius-3xl: 20px;
+
+  /* Apenas despegadas del fondo; nada pesa. */
+  --shadow-hoja: 0 1px 2px rgb(16 48 35 / 0.05), 0 10px 24px -18px rgb(16 48 35 / 0.22);
+  --shadow-flota: 0 0 0 1px var(--color-linea), 0 18px 44px -16px rgb(16 48 35 / 0.28);
   --ease-salida: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @layer base {
-  html { color-scheme: light; background: var(--color-pista); color: var(--color-tinta); -webkit-tap-highlight-color: transparent; -webkit-font-smoothing: antialiased; }
-  body { min-height: 100dvh; font-size: 0.9375rem; line-height: 1.5; letter-spacing: -0.006em; font-variant-numeric: tabular-nums; }
-  h1, h2, h3 { text-wrap: balance; line-height: 1.2; font-weight: 600; letter-spacing: -0.022em; }
+  html { scrollbar-gutter: stable; color-scheme: light; background: var(--color-pista); color: var(--color-tinta); -webkit-tap-highlight-color: transparent; -webkit-font-smoothing: antialiased; }
+  body { min-height: 100dvh; font-size: 0.875rem; line-height: 1.45; font-variant-numeric: tabular-nums; }
+  h1, h2, h3 { text-wrap: balance; line-height: 1.25; font-weight: 600; letter-spacing: -0.018em; }
   b, strong, th { font-weight: 600; }
   button, summary, label[for], select { cursor: pointer; }
   button:disabled { cursor: default; }
-  ::selection { background: #cddaff; }
+  ::selection { background: #bfe5cf; }
   :focus-visible { outline: 2px solid var(--color-foco); outline-offset: 2px; }
-  input, select, textarea { accent-color: var(--color-azul); caret-color: var(--color-foco); letter-spacing: inherit; }
+  input, select, textarea { accent-color: var(--color-marca); caret-color: var(--color-foco); letter-spacing: inherit; }
   input[type='checkbox']:not(.sr-only) {
-    appearance: none; width: 1.25rem; height: 1.25rem; flex-shrink: 0; border: 1.5px solid #a9b5d0; border-radius: 7px; background: var(--color-papel) center / 0.875rem no-repeat;
-    transition: background-color 140ms ease, border-color 140ms ease;
+    appearance: none; width: 1.125rem; height: 1.125rem; flex-shrink: 0; border: 1.5px solid #8fa197; border-radius: 5px; background: var(--color-papel) center / 0.75rem no-repeat;
+    transition: background-color 120ms ease, border-color 120ms ease;
   }
   input[type='checkbox']:not(.sr-only):checked {
-    border-color: var(--color-azul); background-color: var(--color-azul);
+    border-color: var(--color-marca); background-color: var(--color-marca);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
   }
   input[type='checkbox']:disabled { opacity: 0.45; }
@@ -66,91 +73,118 @@
   summary::-webkit-details-marker { display: none; }
 }
 
-/* La cabina: azul noche con una aurora cobalto. Ahí el foco es blanco para que se vea. */
-@utility cabina {
-  background:
-    radial-gradient(75% 120% at 92% -20%, #2c62ff 0%, rgb(34 82 235 / 0.62) 32%, transparent 68%),
-    radial-gradient(60% 90% at -8% 112%, #1641c9 0%, transparent 62%), var(--color-noche);
-  color: #fff;
-  & :focus-visible { outline-color: #fff; }
-}
-
 @layer components {
   .boton {
-    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.875rem; padding: 0 1.25rem; border-radius: 99px;
-    background: linear-gradient(#3467f5, #1843d2); color: #fff; font-weight: 600; white-space: nowrap; user-select: none;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 0 0 1px rgb(10 35 130 / 0.35), 0 10px 20px -12px rgb(20 60 200 / 0.75);
-    transition: filter 200ms ease, background-color 200ms ease, opacity 200ms ease, transform 260ms var(--ease-salida);
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.4375rem; min-height: 2.375rem; padding: 0 1rem; border: 1px solid transparent; border-radius: 999px;
+    background: var(--color-marca); color: #fff; font-size: 0.875rem; font-weight: 500; white-space: nowrap; user-select: none; transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
   }
-  .boton:active:not(:disabled) { transform: scale(0.97); }
-  .boton:disabled { background: #dfe6f5; color: var(--color-tinta-3); box-shadow: none; }
-  .boton-2, .boton-peligro { background: var(--color-papel); color: var(--color-tinta); box-shadow: inset 0 0 0 1px rgb(12 30 92 / 0.12), 0 2px 4px -2px rgb(12 30 92 / 0.16); }
+  .boton:disabled { background: #e3e9e4; color: var(--color-tinta-3); border-color: transparent; }
+  .boton-2, .boton-peligro { background: var(--color-papel); color: var(--color-tinta); border-color: var(--color-linea-2); }
   .boton-peligro { color: var(--color-rojo-tinta); }
-  .boton-claro { background: #fff; color: #1339b5; box-shadow: 0 14px 30px -14px rgb(0 0 0 / 0.6); }
-  .boton-vidrio { background: rgb(255 255 255 / 0.13); color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16); }
-  .boton-grande { min-height: 3.75rem; padding: 0 1.5rem; font-size: 1.0625rem; }
-  .boton-chico { min-height: 2.5rem; padding: 0 1rem; font-size: 0.875rem; }
-  /* El ícono vive en su propio círculo y se mueve al acercarse. */
-  .boton .isla { display: flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; margin: 0 -0.8125rem 0 0.25rem; border-radius: 50%; background: rgb(255 255 255 / 0.2); transition: transform 320ms var(--ease-salida); }
+  .boton-grande { min-height: 2.75rem; padding: 0 1.25rem; font-size: 0.9375rem; }
+  .boton-chico { min-height: 2rem; padding: 0 0.75rem; font-size: 0.8125rem; }
+  .boton-icono { width: 2.375rem; padding: 0; flex-shrink: 0; background: transparent; color: var(--color-tinta-2); }
   @media (hover: hover) {
-    .boton:hover:not(:disabled) { filter: brightness(1.08); }
-    .boton-2:hover:not(:disabled) { filter: none; background: #f6f9ff; }
-    .boton-vidrio:hover:not(:disabled) { background: rgb(255 255 255 / 0.2); }
-    .boton-peligro:hover:not(:disabled) { filter: none; background: var(--color-rojo-suave); }
-    .boton:hover:not(:disabled) .isla { transform: translate(2px, -1px) scale(1.06); }
+    .boton:hover:not(:disabled) { background: var(--color-marca-2); }
+    .boton-2:hover:not(:disabled) { background: var(--color-marca-suave); border-color: var(--color-marca-linea); }
+    .boton-icono:hover:not(:disabled) { background: rgb(20 60 44 / 0.08); color: var(--color-tinta); }
+    .boton-peligro:hover:not(:disabled) { background: var(--color-rojo-suave); border-color: transparent; }
   }
+  /* Con el dedo, 44 px como mínimo. */
+  @media (pointer: coarse) { .boton { min-height: 2.75rem; } .boton-icono { width: 2.75rem; } .boton-grande { min-height: 3rem; } }
   .campo {
-    width: 100%; min-height: 2.875rem; padding: 0.5rem 0.875rem; border: 1px solid var(--color-linea-2); border-radius: 14px; background: var(--color-papel);
-    color: var(--color-tinta); font-size: 1rem; transition: border-color 160ms ease, box-shadow 160ms ease;
+    width: 100%; min-height: 2.625rem; padding: 0.375rem 0.875rem; border: 1px solid var(--color-linea-2); border-radius: 12px; background: var(--color-papel);
+    color: var(--color-tinta); font-size: 0.9375rem; transition: border-color 120ms ease;
   }
-  .campo:focus { outline: none; border-color: var(--color-azul); box-shadow: 0 0 0 4px rgb(26 74 224 / 0.13); }
+  /* Menos de 16 px y el iPhone acerca la pantalla solo. */
+  @media (pointer: coarse) { .campo { min-height: 2.75rem; font-size: 1rem; } }
+  .campo:focus { outline: 3px solid var(--color-marca-suave); outline-offset: 0; border-color: var(--color-marca); }
   .campo::placeholder { color: var(--color-tinta-3); }
   select.campo {
     appearance: none; padding-right: 2.25rem; background-position: right 0.75rem center; background-size: 1rem; background-repeat: no-repeat;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234b5672' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234c5d54' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
   .campo:disabled { background: var(--color-suave); color: var(--color-tinta-3); }
-  .etiqueta { display: block; margin-bottom: 0.4375rem; font-size: 0.875rem; font-weight: 500; }
-  .hoja { background: var(--color-papel); border-radius: 24px; box-shadow: var(--shadow-hoja); }
+  .etiqueta { display: block; margin-bottom: 0.375rem; font-size: 0.875rem; font-weight: 500; }
+  .hoja { background: var(--color-papel); border-radius: 20px; box-shadow: var(--shadow-hoja); }
   .opcion {
-    display: flex; align-items: center; gap: 0.75rem; border: 1px solid var(--color-linea-2); border-radius: 14px; cursor: pointer;
-    transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+    display: flex; align-items: center; gap: 0.75rem; border: 1px solid var(--color-linea-2); border-radius: 12px; cursor: pointer; transition: border-color 120ms ease, background-color 120ms ease;
   }
-  .opcion:has(:checked) { border-color: var(--color-azul); background: var(--color-azul-suave); box-shadow: inset 0 0 0 1px var(--color-azul); }
+  .opcion:has(:checked) { border-color: var(--color-marca); background: var(--color-marca-suave); }
   .opcion:has(:focus-visible) { outline: 2px solid var(--color-foco); outline-offset: 2px; }
-  .enlace { color: var(--color-azul); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--color-azul-linea); }
-  .pastilla { display: inline-flex; align-items: center; gap: 0.4375rem; height: 1.75rem; padding: 0 0.6875rem; border-radius: 99px; font-size: 0.8125rem; font-weight: 500; white-space: nowrap; }
-  .entra { animation: entra 420ms var(--ease-salida) both; }
-  .luz::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: luz 2.8s var(--ease-salida) infinite; }
-  /* Luces de pista. Al cargar se encienden en fila. */
-  .foco { position: relative; display: inline-block; width: 0.4375rem; height: 1.125rem; border-radius: 99px; background: #d6dff2; animation: enciende 500ms var(--ease-salida) both; animation-delay: calc(var(--i, 0) * 22ms); }
-  .foco-hecha { background: linear-gradient(#4a7bff, #1a4ae0); box-shadow: 0 3px 7px -2px rgb(26 74 224 / 0.6); }
-  .foco-activa { background: #fff; box-shadow: inset 0 0 0 1.5px #6f97ff; }
-  .foco-amarillo { background: linear-gradient(#ffcb45, #eaa50d); box-shadow: 0 3px 8px -2px rgb(232 168 23 / 0.8); }
-  .foco-naranja { background: linear-gradient(#ff9455, #ee6419); box-shadow: 0 3px 8px -2px rgb(240 112 42 / 0.8); }
-  .foco-rojo { background: linear-gradient(#ff6b6f, #dc2f39); box-shadow: 0 3px 8px -2px rgb(224 58 66 / 0.85); }
-  .noche .foco { background: rgb(255 255 255 / 0.17); }
-  .noche .foco-hecha { background: #fff; box-shadow: 0 2px 12px rgb(140 175 255 / 0.9); }
-  .noche .foco-activa { background: rgb(255 255 255 / 0.08); box-shadow: inset 0 0 0 1.5px #a9c1ff; }
-  .noche .foco-amarillo { background: #ffc83d; box-shadow: 0 2px 12px rgb(255 200 61 / 0.75); }
-  .noche .foco-naranja { background: #ff8a47; box-shadow: 0 2px 12px rgb(255 138 71 / 0.75); }
-  .noche .foco-rojo { background: #ff6166; box-shadow: 0 2px 12px rgb(255 97 102 / 0.8); }
-  /* El destello que corre hacia la pista, como en un aeropuerto: alguien está guiando. */
-  .destello { animation: destello 3.4s linear infinite; animation-delay: calc(var(--i) * 95ms); }
-  .cajon { animation: sube 420ms var(--ease-salida) both; box-shadow: 0 30px 80px rgb(7 15 44 / 0.4); }
-  .cajon::backdrop { background: rgb(7 15 44 / 0.5); animation: aparece 260ms ease both; }
-  .tilde { stroke-dasharray: 1; stroke-dashoffset: 0; animation: tilde 520ms 160ms var(--ease-salida) backwards; }
-  .brota { animation: brota 520ms var(--ease-salida) both; }
+  .enlace { color: var(--color-marca); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--color-marca-linea); }
+  .pastilla { display: inline-flex; align-items: center; gap: 0.375rem; height: 1.625rem; padding: 0 0.625rem; border-radius: 999px; font-size: 0.8125rem; font-weight: 500; white-space: nowrap; }
+  .entra { animation: aparece 180ms ease both; }
+
+  /* La superficie protagonista: verde profundo. Los colores de adentro se reescriben para leerse sobre ella. */
+  .hondo {
+    --color-tinta: #ffffff; --color-tinta-2: #bfdccd; --color-tinta-3: #a5c9b7; --color-linea: rgb(255 255 255 / 0.14); --color-linea-2: rgb(255 255 255 / 0.2); --color-apagado: rgb(255 255 255 / 0.5);
+    --color-marca: #8fe6b6; --color-marca-suave: rgb(255 255 255 / 0.12); --color-tilde: #0f3f2f; --color-suave: rgb(255 255 255 / 0.1); --color-naranja: #ffa36b; --color-rojo: #ff8f8f; --color-amarillo: #ffd166; --color-foco: #8fe6b6;
+    position: relative; isolation: isolate; overflow: hidden; background: linear-gradient(140deg, #17614a 0%, #0f3f2f 62%, #0b3225 100%); color: var(--color-tinta);
+  }
+  .hondo ::selection { background: #2f8a66; }
+  .hondo .boton-2 { background: rgb(255 255 255 / 0.13); color: #fff; border-color: transparent; }
+  .hondo .boton-2:hover:not(:disabled) { background: rgb(255 255 255 / 0.22); }
+  /* Lo que se abre desde ahí pero es claro, como el cajón de avisos, recupera sus colores. */
+  .claro {
+    --color-tinta: #14231c; --color-tinta-2: #4c5d54; --color-tinta-3: #5f7067; --color-linea: #e4eae5; --color-linea-2: #cfd9d2; --color-apagado: #a3b2a9; --color-suave: #f4f7f4;
+    --color-marca: #1b7a55; --color-marca-suave: #e4f4eb; --color-tilde: #ffffff; --color-naranja: #e2642a; --color-rojo: #d23743; --color-amarillo: #dc9a17; --color-foco: #1b7a55;
+  }
+  .claro .boton-2 { background: var(--color-papel); color: var(--color-tinta); border-color: var(--color-linea-2); }
+  .hondo .boton-icono:hover:not(:disabled) { background: rgb(255 255 255 / 0.14); }
+
+  /* El tono de cada área o tipo de reserva sale de un solo número: --h. */
+  .tono { --tono: oklch(0.58 0.12 var(--h)); --tono-medio: oklch(0.86 0.065 var(--h)); --tono-suave: oklch(0.95 0.028 var(--h)); --tono-tinta: oklch(0.4 0.09 var(--h)); }
+  .ficha { background: var(--tono-suave); color: var(--tono-tinta); }
+
+  /* Una cápsula por tarea. Llena: lista. A medias: en marcha. Rayada: falta. En color cálido: algo la frena. */
+  .foco { display: inline-block; flex-shrink: 0; width: 0.3125rem; height: 0.9375rem; border-radius: 99px; background: repeating-linear-gradient(135deg, var(--tono-medio, #bccbc2) 0 1.5px, transparent 1.5px 3.5px); box-shadow: inset 0 0 0 1px var(--tono-medio, #cbd7d0); }
+  .foco-hecha { background: var(--tono, var(--color-marca)); box-shadow: none; }
+  .foco-activa { background: linear-gradient(to top, var(--tono, var(--color-marca)) 50%, var(--tono-medio, var(--color-marca-linea)) 50%); box-shadow: none; }
+  .foco-amarillo { background: var(--color-amarillo); box-shadow: none; }
+  .foco-naranja { background: var(--color-naranja); box-shadow: none; }
+  .foco-rojo { background: var(--color-rojo); box-shadow: none; }
+  .focos-grandes .foco { width: 0.4375rem; height: 1.375rem; }
+  .rayado { background-image: repeating-linear-gradient(135deg, var(--raya, #bfd0c6) 0 1.5px, transparent 1.5px 6px); }
+  .cajon { animation: aparece 160ms ease both; box-shadow: var(--shadow-flota); }
+  .cajon::backdrop { background: rgb(11 40 29 / 0.38); animation: aparece 160ms ease both; }
+
+  /* El mapa de áreas. Una tarjeta se tiñe solo si algo ahí necesita a alguien. */
+  .celda { background: var(--color-papel); border-radius: 18px; box-shadow: var(--shadow-hoja); transition: background-color 160ms ease, box-shadow 160ms ease, opacity 160ms ease; }
+  .celda[data-luz='amarillo'] { background: var(--color-amarillo-suave); }
+  .celda[data-luz='naranja'] { background: var(--color-naranja-suave); }
+  .celda[data-luz='rojo'] { background: var(--color-rojo-suave); }
+  .celda[data-ajeno] { background: transparent; box-shadow: inset 0 0 0 1px var(--color-linea-2); }
+  .celda[data-ajeno] > * { opacity: 0.55; }
+  .celda[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--color-marca), var(--shadow-hoja); }
+  @media (hover: hover) { .celda:not([aria-pressed='true']):hover { box-shadow: inset 0 0 0 1px var(--color-marca-linea), var(--shadow-hoja); } }
+
+  /* Una reserva en el tiempo: su tono dice el tipo y el relleno, cuánto está listo. */
+  .tramo {
+    position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: 0.4375rem; min-width: 0; height: 100%; padding: 0 0.5rem; border-radius: 10px;
+    background: var(--tono-suave); color: var(--tono-tinta); font-size: 0.8125rem; font-weight: 500; text-align: left; transition: box-shadow 140ms ease;
+  }
+  .tramo::before { content: ''; position: absolute; inset: 0; z-index: -2; background: repeating-linear-gradient(135deg, var(--tono-medio) 0 1.5px, transparent 1.5px 7px); opacity: 0.55; }
+  .tramo .lleno { position: absolute; inset: 0 auto 0 0; z-index: -1; background: var(--tono-medio); transition: width 400ms var(--ease-salida); }
+  .tramo-apartado { background: transparent; box-shadow: none; outline: 1.5px dashed var(--tono-medio); outline-offset: -1.5px; }
+  .tramo-apartado::before { display: none; }
+  .tramo-terminado { --tono-suave: #e9eeea; --tono-medio: #dbe3dd; --tono-tinta: var(--color-tinta-2); }
+  .tramo-terminado::before { display: none; }
+  .vuelo[aria-pressed='true'] .tramo { box-shadow: 0 0 0 2px var(--color-papel), 0 0 0 4px var(--tono); }
+  @media (hover: hover) { .vuelo:not([aria-pressed='true']):hover .tramo { box-shadow: 0 0 0 1.5px var(--tono); } }
+  /* De lo acordado sale una línea hacia lo que obliga a hacer. */
+  .rama { position: relative; padding-left: 1.125rem; }
+  .rama::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; border-left: 1px solid var(--color-linea-2); }
+  .rama:last-child::before { bottom: 50%; }
+  .rama::after { content: ''; position: absolute; top: 50%; left: 0; width: 0.625rem; border-top: 1px solid var(--color-linea-2); }
 }
 
-@keyframes sube { from { transform: translateY(2.5rem); opacity: 0; } }
 @keyframes aparece { from { opacity: 0; } }
-@keyframes enciende { from { opacity: 0; transform: scaleY(0.2); } }
-@keyframes destello { 0%, 14%, 100% { opacity: 0.34; } 5% { opacity: 1; } }
-@keyframes tilde { from { stroke-dashoffset: 1; } }
-@keyframes brota { from { opacity: 0; transform: scale(0.6); } }
-@keyframes entra { from { opacity: 0; transform: translateY(10px); } }
-@keyframes luz { 70%, 100% { opacity: 0; transform: scale(2.6); } }
+/* Los medidores se llenan una vez, al abrir la pantalla. */
+@keyframes llena { from { stroke-dasharray: 0 100; } }
+@keyframes crece { from { transform: scaleX(0); } }
+.crece { transform-origin: left; animation: crece 700ms var(--ease-salida) both; }
+.arco { animation: llena 800ms var(--ease-salida) both; }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
