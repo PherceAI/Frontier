@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {plazoDespierto} from './cumplimiento.ts';
 
 // Configuración de cada empresa y motor de derivados. Todo es puro: sin base de datos, sin IA y sin reloj propio.
 
@@ -39,6 +40,8 @@ export const Politicas = z.object({
   retiroMin: z.number().int().min(0),
   zonaCriticaHoras: z.number().int().positive(),
   aprobadores: z.array(z.enum(['dueno', 'gerencia'])).min(1),
+  /** Minutos que se espera una respuesta antes de insistir. `cerca`: dentro de la zona crítica. */
+  respuestaMin: z.object({normal: z.number().int().positive(), cerca: z.number().int().positive()}).optional(),
 });
 export type Politicas = z.infer<typeof Politicas>;
 
@@ -67,9 +70,12 @@ export const PlantillaTarea = z
     /** Con evidencia «numero»: cuántas unidades por cada persona o unidad de la operación. */
     factor: z.number().positive().optional(),
     critica: z.boolean().default(false),
+    /** Con evidencia «confirmacion»: lo que hay que mirar uno por uno antes de cerrar. */
+    puntos: z.array(z.string()).default([]),
     sensibleA: z.array(z.enum(['cantidad', 'horario', 'recursos', 'montaje', 'items'])).default([]),
   })
   .refine((t) => t.venceH > t.activaH, 'La tarea tiene que vencer después de activarse')
+  .refine((t) => !t.puntos.length || t.evidencia === 'confirmacion', 'Los puntos son para tareas de confirmación')
   .refine((t) => t.evidencia !== 'numero' || (t.factor && t.unidad), 'Una tarea con número necesita factor y unidad');
 export type PlantillaTarea = z.infer<typeof PlantillaTarea>;
 
@@ -104,6 +110,7 @@ export interface Derivado {
   unidad: string | null;
   critica: boolean;
   sensibleA: string[];
+  puntos: string[];
   activaEn: Date;
   venceEn: Date;
   margenCorto: boolean;
@@ -123,8 +130,8 @@ function cumple(c: Condicion, e: EntradaReglas): boolean {
   }
 }
 
-/** Causa → reacción: convierte una operación en sus tareas, con hora de activación y de vencimiento. */
-export function explotar(e: EntradaReglas, reglas: Regla[], ahora: Date): Derivado[] {
+/** Causa → reacción: convierte una operación en sus tareas, con hora de activación y de vencimiento. Con `zona`, ningún plazo cae de madrugada. */
+export function explotar(e: EntradaReglas, reglas: Regla[], ahora: Date, zona?: string): Derivado[] {
   return reglas.filter((r) => cumple(r.condicion, e)).flatMap((r) => {
     const c = r.condicion;
     const items = (c.tipo === 'item' ? e.items.filter((i) => i.categoria === c.categoria) : e.items)
@@ -144,10 +151,12 @@ export function explotar(e: EntradaReglas, reglas: Regla[], ahora: Date): Deriva
         vence = ahora.getTime() + PLAZO_CORTO_H * HORA;
         if (ancla > ahora.getTime()) vence = Math.min(vence, ancla);
       }
+      const activaEn = new Date(Math.max(activa, ahora.getTime()));
+      const venceEn = zona ? plazoDespierto(new Date(vence), activaEn, e.inicio, zona) : new Date(vence);
       return {
         clave: `${r.clave}.${t.clave}`, area: t.area, titulo: llenar(t.titulo), detalle: t.detalle ? llenar(t.detalle) : null,
-        evidencia: t.evidencia, cantidadRequerida: requerida, unidad: t.unidad ?? null, critica: t.critica, sensibleA: t.sensibleA,
-        activaEn: new Date(Math.max(activa, ahora.getTime())), venceEn: new Date(vence), margenCorto: activa < ahora.getTime(),
+        evidencia: t.evidencia, cantidadRequerida: requerida, unidad: t.unidad ?? null, critica: t.critica, sensibleA: t.sensibleA, puntos: t.puntos.map(llenar),
+        activaEn, venceEn, margenCorto: activa < ahora.getTime(),
       };
     });
   });

@@ -29,6 +29,13 @@
       "when": 1797995354293,
       "tag": "0003_clases",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797999101444,
+      "tag": "0004_cumplimiento",
+      "breakpoints": true
     }
   ]
 }

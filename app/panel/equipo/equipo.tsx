@@ -7,7 +7,7 @@ import {PlusIcon} from '@/componentes/iconos.ts';
 import {Aviso, Avatar, Vacio} from '@/componentes/ui.tsx';
 import {usarAccion} from '@/componentes/usar-accion.ts';
 
-interface Persona {id: string; nombre: string; usuario: string; activo: boolean; enTurno: boolean; areas: string[]}
+interface Persona {id: string; nombre: string; usuario: string; activo: boolean; enTurno: boolean; telefono: boolean; areas: string[]; hechas: number; aTiempo: number}
 interface Acceso {id: string; nombre: string; usuario: string; pin?: string; enlace?: string}
 
 export function Equipo({codigo, gente, areas}: {codigo: string; gente: Persona[]; areas: {id: string; clave: string; nombre: string}[]}) {
@@ -93,6 +93,8 @@ export function Equipo({codigo, gente, areas}: {codigo: string; gente: Persona[]
               <div className="min-w-0 flex-1 basis-36">
                 <p className={`font-medium ${p.activo ? '' : 'text-tinta-2'}`}>{p.nombre}</p>
                 <p className={`text-[0.8125rem] ${p.enTurno ? 'text-verde-tinta' : 'text-tinta-2'}`}>{p.activo ? (p.enTurno ? 'En turno' : 'Fuera de turno') : 'De baja'}</p>
+                {p.activo && p.hechas > 0 && <p className="text-[0.8125rem] text-tinta-2">{p.aTiempo} de {p.hechas} a tiempo</p>}
+                {p.activo && !p.telefono && <p className="text-[0.8125rem] text-tinta-3">Sin avisos en el teléfono</p>}
               </div>
               <ul className={`flex flex-1 basis-52 flex-wrap gap-1.5 text-sm ${p.activo ? '' : 'opacity-50'}`}>{p.areas.map((a) => <li key={a} style={tono(claveDe(a))} className="tono ficha pastilla">{(() => { const Area = iconoDeArea(claveDe(a)); return <Area size={14} aria-hidden />; })()}{a}</li>)}</ul>
               <div className="flex flex-wrap gap-2 lg:w-[16.75rem] lg:flex-nowrap lg:justify-end">

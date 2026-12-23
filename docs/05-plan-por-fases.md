@@ -37,6 +37,17 @@ Una sola pantalla que coordina a todas las áreas del hotel y del restaurante.
 - ⏳ Reglas y áreas reales del hotel: las define la persona. Hoy hay supuestos razonables en `rubros/hotel-eventos.ts`.
 - ⏳ Órdenes de compra: esperan los ejemplos que usa el hotel.
 
+## Fase 2c. Comunicación y cumplimiento
+
+La Torre pregunta, espera respuesta, insiste y sube. El ciclo completo está en [06-ciclo-de-cumplimiento.md](06-ciclo-de-cumplimiento.md).
+
+- ✅ Toda tarea tiene una persona que dijo «Yo me encargo», o Gerencia sabe que falta.
+- ✅ Ninguna tarea sin respuesta vence sin que Gerencia lo haya sabido antes.
+- ✅ Lo crítico se comprueba punto por punto y las fotos las mira una segunda persona.
+- ✅ Cambio de turno con relevo, y lista final una hora antes.
+- ✅ Dos eventos completos simulados minuto a minuto (`tests/jornada.test.mts`).
+- ⏳ Tiempos de espera y puntos de cada tarea: los confirma la persona.
+
 ## Fase 3. IA
 
 Lectura de PDF, Word, imagen y texto; mensajes de copiloto; resúmenes de cambios.

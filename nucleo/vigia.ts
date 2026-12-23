@@ -36,7 +36,7 @@ export async function vigilar(ctx: Ctx, dueno = ctx.actor.perfil === 'dueno'): P
     ctx.db.select().from(operaciones)
       .where(and(eq(operaciones.empresaId, ctx.empresaId), eq(operaciones.estado, 'tentativa'), gt(operaciones.expiraEn, ctx.ahora), lte(operaciones.expiraEn, luego(24))))
       .orderBy(asc(operaciones.expiraEn)),
-    dueno ? ctx.db.select({id: bloqueos.id, motivo: bloqueos.motivo, en: bloqueos.reportadoEn, area: areas.nombre, operacionId: operaciones.id, titulo: operaciones.titulo, inicio: operaciones.inicio, t: tareas}).from(bloqueos)
+    dueno ? ctx.db.select({id: bloqueos.id, motivo: bloqueos.motivo, en: bloqueos.reportadoEn, atendido: bloqueos.atendidoEn, area: areas.nombre, operacionId: operaciones.id, titulo: operaciones.titulo, inicio: operaciones.inicio, t: tareas}).from(bloqueos)
       .innerJoin(tareas, eq(tareas.id, bloqueos.tareaId)).innerJoin(areas, eq(areas.id, tareas.areaId)).innerJoin(operaciones, eq(operaciones.id, tareas.operacionId))
       .where(and(eq(bloqueos.empresaId, ctx.empresaId), isNull(bloqueos.resueltoEn), eq(tareas.estado, 'bloqueada'), lte(bloqueos.reportadoEn, luego(-SIN_RESPUESTA_MIN / 60))))
       .orderBy(asc(operaciones.inicio)) : [],
@@ -59,7 +59,7 @@ export async function vigilar(ctx: Ctx, dueno = ctx.actor.perfil === 'dueno'): P
         : `A «${suyas[0].titulo}» le ${suyas.length === 1 ? 'falta' : 'faltan'} ${cuantas(suyas.length)} y el plazo termina ${faltan(plazo, ctx.ahora)}: ${quienes}.`,
     };
   });
-  for (const b of trabadas) notas.push({clave: `aviso:${b.id}`, operacionId: b.operacionId, preguntar: 'gerencia', nivel: nivelDe(b), texto: `${b.area} espera respuesta de Gerencia desde ${faltan(b.en, ctx.ahora)}: ${b.motivo.toLowerCase()}, para «${b.titulo}».`});
+  for (const b of trabadas) notas.push({clave: `aviso:${b.id}`, operacionId: b.operacionId, preguntar: 'gerencia', nivel: nivelDe(b), texto: `${b.atendido ? `Gerencia está viendo lo de ${b.area}` : `${b.area} espera respuesta de Gerencia desde ${faltan(b.en, ctx.ahora)}`}: ${b.motivo.toLowerCase()}, para «${b.titulo}».`});
   for (const o of tentativas) notas.push({clave: `lugar:${o.id}`, operacionId: o.id, nivel: 'amarillo', texto: `«${o.titulo}» pierde su lugar ${faltan(o.expiraEn!, ctx.ahora)} si no se confirma.`});
   if (solas.length) notas.push({clave: 'turnos', operacionId: null, nivel: 'amarillo', texto: `${juntar(solas.map((s) => s.nombre))} ${solas.length === 1 ? 'tiene' : 'tienen'} tareas activas y nadie en turno.`});
   notas.sort((a, b) => NIVELES.indexOf(b.nivel) - NIVELES.indexOf(a.nivel));

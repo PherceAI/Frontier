@@ -26,7 +26,7 @@ test('el hotel demo llena las tres vistas con datos coherentes', async () => {
   ]);
   const congreso = f[4];
   assert.equal(congreso.motivo, 'Bodega: faltan 30 vasos');
-  assert.deepEqual(congreso.areas.find((a) => a.nombre === 'Bodega'), {clave: 'bodega', nombre: 'Bodega', hechas: 3, total: 4, nivel: 'naranja'});
+  assert.deepEqual(congreso.areas.find((a) => a.nombre === 'Bodega'), {clave: 'bodega', nombre: 'Bodega', hechas: 1, total: 4, nivel: 'naranja'});
   const ayuda = await necesitanAyuda(ctx(d));
   assert.deepEqual(ayuda.map((a) => [a.motivo, a.por, a.contada, a.requerida]), [['Faltan 24 toallas', 'Marta Guamán', 60, 84], ['Faltan 30 vasos', 'Pepe Ruiz', 120, 150]]);
   assert.deepEqual((await areasSinTurno(ctx(d))).map((a) => a.nombre), ['Limpieza', 'Salones', 'Audio y video']);
@@ -36,7 +36,7 @@ test('el hotel demo llena las tres vistas con datos coherentes', async () => {
 
   const t = await miTurno(ctx(p));
   assert.equal(t.enTurno, true);
-  assert.deepEqual(t.activas.map((x) => x.t.titulo), ['Contar vasos'], 'solo ve Bodega');
+  assert.deepEqual(t.activas.map((x) => [x.t.titulo, x.t.estado]), [['Contar juegos de cubiertos', 'en_proceso'], ['Contar sillas', 'pendiente'], ['Contar vasos', 'bloqueada']], 'solo ve Bodega; primero lo suyo');
   assert.ok(t.proximas.every((x) => x.area === 'Bodega'));
 
   const e = await expediente(ctx(d), congreso.id);

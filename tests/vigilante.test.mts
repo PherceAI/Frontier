@@ -1,37 +1,16 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {and, eq, inArray} from 'drizzle-orm';
-import {avisos, empresas, operaciones, pushSuscripciones, tareas, turnos, usuarios} from '../lib/db/schema.ts';
+import {avisos, empresas, operaciones, pushSuscripciones, turnos, usuarios} from '../lib/db/schema.ts';
 import {desuscribir, leerAvisos, misAvisos, repartir, suscribir, type Carga} from '../nucleo/avisos.ts';
-import {pedirExcepcion, registrarPago} from '../nucleo/confirmacion.ts';
-import type {Ctx} from '../nucleo/ctx.ts';
+import {pedirExcepcion} from '../nucleo/confirmacion.ts';
 import {marcarTurno} from '../nucleo/personal.ts';
 import {cancelar, reservar} from '../nucleo/reservas.ts';
 import {cerrar, destrabar} from '../nucleo/tareas.ts';
 import {publicarVersion} from '../nucleo/versiones.ts';
 import {recordar, revisar} from '../nucleo/vigilante.ts';
 import {abrirPglite} from '../lib/db/index.ts';
-import {en, evento, FIN, HOY, INICIO, masHoras, montar} from './ayuda.mts';
-
-/** Cada prueba usa su propia base: el reparto mira la cola completa. El evento es el viernes a las 18:00. */
-async function listo() {
-  const m = await montar(undefined, await abrirPglite());
-  const pepe = await m.persona('Pepe', 'empleado', 'bodega');
-  const ana = await m.persona('Ana', 'empleado', 'bodega');
-  const {id} = await reservar(m.gerencia, evento([m.salones[0].id]));
-  await registrarPago(m.gerencia, id, 60_000, null);
-  const a = (c: Ctx, h: number) => en(c, masHoras(INICIO, h));
-  const t = async (clave: string) => (await m.db.select().from(tareas).where(and(eq(tareas.operacionId, id), eq(tareas.clave, clave))))[0];
-  /** Lo nuevo desde la última vez que se miró. */
-  let vistos: string[] = [];
-  const nuevos = async () => {
-    const todos = await m.db.select({id: avisos.id, nombre: usuarios.nombre, nivel: avisos.nivel, titulo: avisos.titulo}).from(avisos).innerJoin(usuarios, eq(usuarios.id, avisos.usuarioId));
-    const r = todos.filter((x) => !vistos.includes(x.id)).map((x) => `${x.nivel} ${x.nombre}: ${x.titulo}`).sort();
-    vistos = todos.map((x) => x.id);
-    return r;
-  };
-  return {...m, pepe, ana, id, a, t, nuevos};
-}
+import {en, evento, FIN, HOY, INICIO, listo, masHoras} from './ayuda.mts';
 
 test('avisa a quien está en turno, una sola vez por hecho aunque dé mil vueltas', async () => {
   const {gerencia, pepe, a, nuevos} = await listo();
@@ -85,13 +64,13 @@ test('de noche espera a las 7:00, salvo quien está en turno y lo crítico', asy
   await cerrar(a(pepe, noche), (await t('menaje.vasos')).id, {cantidad: 1});
   await revisar(a(gerencia, noche));
   await destrabar(a(gerencia, noche), (await t('menaje.vasos')).id, 'Ya van');
-  const horas = async () => Object.fromEntries((await db.select({n: usuarios.nombre, d: avisos.enviarDesde}).from(avisos).innerJoin(usuarios, eq(usuarios.id, avisos.usuarioId)).where(inArray(avisos.titulo, ['Gabriel respondió', 'Bodega: faltan 149 vasos'])))
+  const horas = async () => Object.fromEntries((await db.select({n: usuarios.nombre, d: avisos.enviarDesde}).from(avisos).innerJoin(usuarios, eq(usuarios.id, avisos.usuarioId)).where(and(eq(avisos.empresaId, gerencia.empresaId), inArray(avisos.titulo, ['Gabriel respondió', 'Bodega: faltan 149 vasos']))))
     .map((x) => [x.n, (x.d.getTime() - masHoras(INICIO, noche).getTime()) / 3_600_000]));
   assert.deepEqual(await horas(), {Ana: 0, Pepe: 8, Gabriel: 8});
 });
 
 test('reiniciar no pierde ni repite: reintenta, se rinde a la cuarta y olvida teléfonos muertos', async () => {
-  const {db, gerencia, pepe, ana, a} = await listo();
+  const {db, gerencia, pepe, ana, a} = await listo(await abrirPglite());
   const ahora = masHoras(INICIO, -71);
   const fcm = 'https://fcm.googleapis.com/fcm/send/';
   await assert.rejects(suscribir(pepe, 'https://malo.example/x', {p256dh: 'a', auth: 'b'}), /navegador/);
@@ -120,7 +99,7 @@ test('reiniciar no pierde ni repite: reintenta, se rinde a la cuarta y olvida te
 });
 
 test('lo que ya se resolvió o ya se leyó no suena en el teléfono, pero queda en la app', async () => {
-  const {db, gerencia, pepe, a, t} = await listo();
+  const {db, gerencia, pepe, a, t} = await listo(await abrirPglite());
   await suscribir(pepe, 'https://web.push.apple.com/pepe', {p256dh: 'a', auth: 'b'});
   await revisar(a(gerencia, -71));
   for (const c of ['menaje.vasos', 'menaje.platos', 'menaje.cubiertos', 'menaje.sillas']) await cerrar(a(pepe, -71), (await t(c)).id, {cantidad: 150});
@@ -136,7 +115,7 @@ test('el evento empieza y termina solo, y la vuelta deja su hora', async () => {
   await marcarTurno(a(pepe, -20), true);
   await revisar(a(gerencia, 1));
   assert.equal(await estado(), 'en_ejecucion');
-  assert.ok((await db.select().from(turnos))[0].fin, 'cierra el turno olvidado');
+  assert.ok((await db.select().from(turnos).where(eq(turnos.usuarioId, pepe.actor.id!)))[0].fin, 'cierra el turno olvidado');
   await revisar(en(gerencia, masHoras(FIN, 1)));
   assert.equal(await estado(), 'por_liquidar');
   assert.deepEqual((await db.select().from(empresas).where(eq(empresas.id, empresaId)))[0].revisadaEn, masHoras(FIN, 1));
@@ -151,8 +130,11 @@ test('un recordatorio por hora, la excepción avisa a quien decide y la cancelac
   const otro = await reservar(gerencia, evento([salones[1].id], {titulo: 'Sesión', cantidad: 50}));
   await pedirExcepcion(gerencia, otro.id, 'Paga después');
   assert.deepEqual(await nuevos(), ['2 Dora: Espera tu decisión']);
-  await revisar(en(gerencia, masHoras(HOY, 43)));
-  assert.deepEqual((await nuevos()).sort(), ['2 Dora: «Sesión» pierde su lugar en 5 h', '2 Gabriel: «Sesión» pierde su lugar en 5 h']);
+  // Vence a las 10:00. El aviso tocaría a las 4:00, así que se da la tarde anterior.
+  await revisar(en(gerencia, masHoras(HOY, 33.9)));
+  assert.deepEqual((await nuevos()).filter((x) => x.includes('Sesión')), []);
+  await revisar(en(gerencia, masHoras(HOY, 34)));
+  assert.deepEqual((await nuevos()).sort(), ['2 Dora: «Sesión» pierde su lugar en 14 h', '2 Gabriel: «Sesión» pierde su lugar en 14 h']);
   await cancelar(a(gerencia, -70), id, 'El cliente desistió');
   assert.deepEqual(await nuevos(), ['1 Ana: Se canceló «Congreso Andino»', '1 Pepe: Se canceló «Congreso Andino»']);
 });

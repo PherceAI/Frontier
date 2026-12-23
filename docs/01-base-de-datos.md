@@ -316,6 +316,16 @@ CREATE TABLE documentos (
   subido_por uuid, creado_en timestamptz NOT NULL DEFAULT now(),
   UNIQUE (empresa_id, sha256)
 );
+
+-- Migración 0004: quién responde por cada tarea y si contestó.
+ALTER TABLE tareas ADD COLUMN puntos text[] NOT NULL DEFAULT '{}',   -- lo que se confirma uno por uno
+  ADD COLUMN tomada_en timestamptz, ADD COLUMN asignada_por uuid,    -- «Yo me encargo»; quién se la encargó
+  ADD COLUMN pregunta_en timestamptz, ADD COLUMN respuesta_en timestamptz,
+  ADD COLUMN relevo text,                                            -- nota del turno anterior
+  ADD COLUMN por_revisar boolean NOT NULL DEFAULT false, ADD COLUMN revisada_por uuid, ADD COLUMN revisada_en timestamptz,
+  ADD CONSTRAINT tareas_con_responsable CHECK (estado <> 'en_proceso' OR (tomada_por IS NOT NULL AND tomada_en IS NOT NULL)),
+  ADD CONSTRAINT tareas_por_revisar CHECK (NOT por_revisar OR estado = 'verificada');
+ALTER TABLE bloqueos ADD COLUMN atendido_por uuid, ADD COLUMN atendido_en timestamptz;  -- «Lo estoy viendo»
 ```
 
 ## Configuración en JSON

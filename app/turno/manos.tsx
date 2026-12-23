@@ -1,8 +1,8 @@
 'use client';
 
 import {useState} from 'react';
-import {accionCerrar, accionReportar, accionTomar, type Respuesta} from '@/app/acciones.ts';
-import {BackspaceIcon, CameraIcon, CheckIcon, LifebuoyIcon} from '@/componentes/iconos.ts';
+import {accionCerrar, accionReportar, accionResponder, accionTomar, type Respuesta} from '@/app/acciones.ts';
+import {BackspaceIcon, CameraIcon, CheckIcon, HandPalmIcon, LifebuoyIcon} from '@/componentes/iconos.ts';
 import {Aviso} from '@/componentes/ui.tsx';
 import {usarAccion} from '@/componentes/usar-accion.ts';
 
@@ -24,8 +24,25 @@ export interface DatosTarea {
   bloqueo: string | null;
   nota: string | null;
   cambio: string | null;
+  /** Mismo evento y misma área: se pueden tomar juntas. */
+  grupo: string;
+  area: string;
+  /** Lo que hay que confirmar uno por uno. */
+  puntos: string[];
+  /** Lo que dejó dicho quien salió de turno. */
+  relevo: string | null;
+  /** Gerencia miró la prueba y pidió corregir algo. */
+  devuelta: boolean;
   tomadaPor: string | null;
+  /** Ya dije «yo me encargo». */
   esMia: boolean;
+  deOtro: boolean;
+  /** Quién me la encargó, si todavía no confirmo. */
+  encargo: string | null;
+  /** Me preguntaron cómo voy y no he contestado. */
+  pregunta: boolean;
+  /** Qué pasa con la ayuda que pedí. */
+  ayuda: string | null;
 }
 
 const MOTIVOS = ['Falta material', 'Algo está dañado', 'No alcanzo a tiempo'];
@@ -45,11 +62,14 @@ async function achicar(f: File): Promise<Blob> {
   }
 }
 
-/** Lo que la persona toca: contar, tomar una foto, confirmar o pedir ayuda. */
-export function Manos({t, alGuardar}: {t: DatosTarea; alGuardar: (texto: string, bien: boolean) => void}) {
+/** Lo que la persona toca. Primero dice que se encarga; después cuenta, toma la foto, confirma cada punto o pide ayuda. */
+export function Manos({t, juntas, alGuardar}: {t: DatosTarea; juntas: string[]; alGuardar: (texto: string, bien: boolean) => void}) {
   const [cantidad, setCantidad] = useState('');
   const [ayuda, setAyuda] = useState(false);
   const [motivo, setMotivo] = useState('');
+  const [listos, setListos] = useState<string[]>([]);
+  /** Con la tarea en mano se muestra con qué cerrarla. Si no es suya, antes se decide quién la lleva. */
+  const [hacer, setHacer] = useState(t.esMia || t.bloqueo !== null);
   const {ocupado, aviso, correr} = usarAccion();
 
   const numero = t.evidencia === 'numero';
@@ -64,6 +84,7 @@ export function Manos({t, alGuardar}: {t: DatosTarea; alGuardar: (texto: string,
       const f = new FormData();
       f.set('id', t.id);
       if (numero) f.set('cantidad', cantidad);
+      for (const p of listos) f.append('punto', p);
       if (foto) f.set('foto', await achicar(foto), 'evidencia.jpg');
       const r = await accionCerrar(f);
       if (r.ok) alGuardar(r.datos?.faltante ? `Gerencia ya sabe que faltan ${r.datos.faltante}` : 'Tarea registrada', !r.datos?.faltante);
@@ -89,14 +110,64 @@ export function Manos({t, alGuardar}: {t: DatosTarea; alGuardar: (texto: string,
     );
   }
 
+  const mensajes = (
+    <div className="grid gap-3 empty:hidden">
+      {t.cambio && <p className="rounded-2xl bg-amarillo-suave px-3.5 py-2.5 text-amarillo-tinta"><b className="block">Cambió el evento. Revísalo otra vez</b>{t.cambio}</p>}
+      {t.devuelta && <p className="rounded-2xl bg-amarillo-suave px-3.5 py-2.5 text-amarillo-tinta"><b className="block">{t.encargo ?? 'Gerencia'} miró la foto y falta un detalle</b>{t.nota}</p>}
+      {t.nota && !t.bloqueo && !t.devuelta && <p className="rounded-2xl bg-verde-suave px-3.5 py-2.5 text-verde-tinta"><b className="block">Gerencia respondió</b>{t.nota}</p>}
+      {t.relevo && !t.bloqueo && <p className="rounded-2xl bg-marca-suave px-3.5 py-2.5 text-marca-2"><b className="block">Del turno anterior</b>{t.relevo}</p>}
+      {t.bloqueo && <p className="rounded-2xl bg-amarillo-suave px-3.5 py-2.5 text-amarillo-tinta"><b className="block">{t.bloqueo}</b>{t.ayuda}. Si se arregla, {numero ? 'cuenta otra vez' : 'márcala lista'}.</p>}
+    </div>
+  );
+  const detalle = t.detalle && <p className="hoja px-4 py-3.5 text-base leading-snug">{t.detalle}</p>;
+
+  if (!hacer) {
+    return (
+      <div className="flex flex-1 flex-col">
+        <div className="grid gap-3">
+          {t.encargo && !t.devuelta && <p className="rounded-2xl bg-marca-suave px-3.5 py-2.5 text-marca-2"><b>{t.encargo} te la encargó.</b> Confirma para que sepa que cuenta contigo.</p>}
+          {t.deOtro && <p className="hoja px-4 py-3.5 text-base">{t.tomadaPor} se encarga de esta.</p>}
+          {mensajes}
+          {detalle}
+          {numero && !t.detalle && <p className="hoja px-4 py-3.5 text-base">Se necesitan <b>{t.requerida} {t.unidad}</b></p>}
+          {t.puntos.length > 0 && <ul className="hoja grid gap-2 px-4 py-3.5">{t.puntos.map((p) => <li key={p} className="flex items-center gap-2.5"><span className="size-1.5 shrink-0 rounded-full bg-marca" aria-hidden />{p}</li>)}</ul>}
+          {t.margenCorto && !t.vencida && !t.cambio && <p className="px-1 text-tinta-2">Se confirmó hace poco, por eso el tiempo es corto.</p>}
+        </div>
+        <div className="mt-auto grid gap-2.5 pt-4">
+          <Aviso aviso={aviso} />
+          {!t.deOtro && <button className="boton boton-grande" disabled={ocupado} onClick={() => correr(() => accionTomar([t.id]))}><HandPalmIcon size={19} aria-hidden /> {ocupado ? 'Guardando…' : 'Yo me encargo'}</button>}
+          {juntas.length > 1 && <button className="boton boton-2 boton-grande" disabled={ocupado} onClick={() => correr(() => accionTomar(juntas))}>Me encargo de las {juntas.length} de {t.area}</button>}
+          <div className="flex gap-2.5">
+            {!t.deOtro && <button className="boton boton-2 flex-1 px-2" onClick={() => setAyuda(true)}>No puedo</button>}
+            <button className="boton boton-2 flex-1 px-2" onClick={() => setHacer(true)}>Ya está hecha</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const faltanPuntos = t.puntos.length - listos.length;
   return (
     <div className="flex flex-1 flex-col">
       <div className="grid gap-3 empty:hidden">
-        {t.cambio && <p className="rounded-2xl bg-amarillo-suave px-3.5 py-2.5 text-amarillo-tinta"><b className="block">Cambió el evento. Revísalo otra vez</b>{t.cambio}</p>}
-        {t.nota && !t.bloqueo && <p className="rounded-2xl bg-verde-suave px-3.5 py-2.5 text-verde-tinta"><b className="block">Gerencia respondió</b>{t.nota}</p>}
-        {t.bloqueo && <p className="rounded-2xl bg-amarillo-suave px-3.5 py-2.5 text-amarillo-tinta"><b className="block">{t.bloqueo}</b>Gerencia ya lo sabe. Si se arregla, {numero ? 'cuenta otra vez' : 'márcala lista'}.</p>}
-        {!numero && t.detalle && <p className="hoja px-4 py-3.5 text-base leading-snug">{t.detalle}</p>}
-        {!numero && t.margenCorto && !t.vencida && !t.bloqueo && !t.cambio && <p className="text-tinta-2">Se confirmó hace poco, por eso el tiempo es corto.</p>}
+        {t.pregunta && !t.bloqueo && (
+          <div className="flex items-center gap-3 rounded-2xl bg-marca-suave py-2 pr-2 pl-3.5 text-marca-2">
+            <p className="flex-1 font-medium">¿Cómo vas?</p>
+            <button className="boton min-h-11" disabled={ocupado} onClick={() => correr(() => accionResponder(t.id))}>Voy bien</button>
+          </div>
+        )}
+        {mensajes}
+        {!numero && detalle}
+        {t.puntos.length > 0 && (
+          <fieldset className="hoja px-4 py-1.5">
+            <legend className="sr-only">Confirma cada punto</legend>
+            {t.puntos.map((p) => (
+              <label key={p} className="flex min-h-12 cursor-pointer items-center gap-3 border-b border-linea text-base last:border-0">
+                <input type="checkbox" className="size-6 shrink-0 accent-marca" checked={listos.includes(p)} onChange={(e) => setListos(e.target.checked ? [...listos, p] : listos.filter((x) => x !== p))} />{p}
+              </label>
+            ))}
+          </fieldset>
+        )}
       </div>
 
       {numero && (
@@ -118,7 +189,6 @@ export function Manos({t, alGuardar}: {t: DatosTarea; alGuardar: (texto: string,
 
       <div className="mt-auto grid gap-2.5 pt-3">
         <Aviso aviso={aviso} />
-        {t.tomadaPor && !t.bloqueo && !t.esMia && <p className="text-center text-sm text-tinta-2">{t.tomadaPor} está en eso.</p>}
         {t.evidencia === 'foto' ? (
           <label className={`flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-apagado bg-suave font-medium focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-foco ${ocupado ? 'pointer-events-none opacity-60' : ''}`}>
             <CameraIcon size={26} className="text-tinta-2" aria-hidden />
@@ -126,15 +196,15 @@ export function Manos({t, alGuardar}: {t: DatosTarea; alGuardar: (texto: string,
             <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={ocupado} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) enviar(f); }} />
           </label>
         ) : (
-          <button className={`boton boton-grande`} disabled={ocupado || repetido || (numero && !cantidad)} onClick={() => enviar()}>
+          <button className={`boton boton-grande`} disabled={ocupado || repetido || (numero && !cantidad) || faltanPuntos > 0} onClick={() => enviar()}>
             {falta && !repetido ? <LifebuoyIcon size={18} aria-hidden /> : <CheckIcon size={17} weight="bold" aria-hidden />}
-            {ocupado ? 'Guardando…' : repetido ? 'Ya avisaste' : falta ? `Avisar que faltan ${falta}` : 'Marcar como lista'}
+            {ocupado ? 'Guardando…' : repetido ? 'Ya avisaste' : falta ? `Avisar que faltan ${falta}` : faltanPuntos > 0 ? `Confirma ${faltanPuntos === 1 ? '1 punto más' : `${faltanPuntos} puntos`}` : 'Marcar como lista'}
           </button>
         )}
         {!t.bloqueo && (
           <div className="flex gap-2.5">
             <button className="boton boton-2 flex-1 px-2" onClick={() => setAyuda(true)}>Necesito ayuda</button>
-            {!t.tomadaPor && <button className="boton boton-2 flex-1 px-2" disabled={ocupado} onClick={() => correr(() => accionTomar(t.id))}>Estoy en eso</button>}
+            {!t.esMia && <button className="boton boton-2 flex-1 px-2" onClick={() => setHacer(false)}>Volver</button>}
           </div>
         )}
       </div>

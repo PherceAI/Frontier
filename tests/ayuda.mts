@@ -1,9 +1,10 @@
 import {randomUUID} from 'node:crypto';
 import {abrirPglite, type Db} from '../lib/db/index.ts';
-import {areas, recursos, usuarioAreas, usuarios, type Perfil} from '../lib/db/schema.ts';
+import {areas, avisos, recursos, tareas, usuarioAreas, usuarios, type Perfil} from '../lib/db/schema.ts';
 import type {Ctx} from '../nucleo/ctx.ts';
 import {instalarRubro} from '../nucleo/instalar.ts';
-import type {NuevaOperacion} from '../nucleo/reservas.ts';
+import {registrarPago} from '../nucleo/confirmacion.ts';
+import {reservar, type NuevaOperacion} from '../nucleo/reservas.ts';
 import {hotelEventos} from '../rubros/hotel-eventos.ts';
 import type {Rubro} from '../rubros/tipos.ts';
 import {and, eq} from 'drizzle-orm';
@@ -43,3 +44,23 @@ export const evento = (recursoIds: string[], cambios: Partial<NuevaOperacion> = 
 });
 
 export const en = (ctx: Ctx, ahora: Date): Ctx => ({...ctx, ahora});
+
+/** Un evento confirmado para el viernes a las 18:00. Quien pruebe el reparto necesita su propia base: ese mira la cola completa. */
+export async function listo(db?: Db) {
+  const m = await montar(undefined, db);
+  const pepe = await m.persona('Pepe', 'empleado', 'bodega');
+  const ana = await m.persona('Ana', 'empleado', 'bodega');
+  const {id} = await reservar(m.gerencia, evento([m.salones[0].id]));
+  await registrarPago(m.gerencia, id, 60_000, null);
+  const a = (c: Ctx, h: number) => en(c, masHoras(INICIO, h));
+  const t = async (clave: string) => (await m.db.select().from(tareas).where(and(eq(tareas.operacionId, id), eq(tareas.clave, clave))))[0];
+  /** Lo nuevo desde la última vez que se miró. */
+  let vistos: string[] = [];
+  const nuevos = async () => {
+    const todos = await m.db.select({id: avisos.id, nombre: usuarios.nombre, nivel: avisos.nivel, titulo: avisos.titulo}).from(avisos).innerJoin(usuarios, eq(usuarios.id, avisos.usuarioId)).where(eq(avisos.empresaId, m.empresaId));
+    const r = todos.filter((x) => !vistos.includes(x.id)).map((x) => `${x.nivel} ${x.nombre}: ${x.titulo}`).sort();
+    vistos = todos.map((x) => x.id);
+    return r;
+  };
+  return {...m, pepe, ana, id, a, t, nuevos};
+}

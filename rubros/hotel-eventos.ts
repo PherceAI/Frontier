@@ -77,11 +77,12 @@ export const hotelEventos: Rubro = {
       tareas: [
         {
           clave: 'cliente', area: 'recepcion', titulo: 'Confirmar detalles con el cliente',
-          detalle: 'Hora de llegada, contacto en sitio y cambios de último momento.',
+          puntos: ['Hora de llegada', 'Contacto en el sitio', 'Cambios de último momento'],
           ancla: 'inicio', activaH: -24, venceH: -12, evidencia: 'confirmacion', sensibleA: ['horario'],
         },
         {
           clave: 'limpieza', area: 'limpieza', titulo: 'Dejar limpio {recurso}', ancla: 'inicio', activaH: -24, venceH: -12,
+          puntos: ['Pisos y ventanas', 'Baños del salón', 'Basura fuera'],
           evidencia: 'confirmacion', sensibleA: ['horario', 'recursos'],
         },
         {
@@ -98,6 +99,7 @@ export const hotelEventos: Rubro = {
       tareas: [
         {
           clave: 'pilas', area: 'audio', titulo: 'Verificar pilas de repuesto', detalle: '{items}.', ancla: 'inicio',
+          puntos: ['Pilas nuevas puestas', 'Un juego de repuesto aparte', 'Enciende y se oye'],
           activaH: -24, venceH: -12, evidencia: 'confirmacion', critica: true, sensibleA: ['items', 'horario'],
         },
         {
@@ -113,6 +115,7 @@ export const hotelEventos: Rubro = {
       tareas: [
         {
           clave: 'equipo', area: 'audio', titulo: 'Probar equipo de video y cables', detalle: '{items}.', ancla: 'inicio',
+          puntos: ['Enciende y proyecta', 'Cable y adaptador', 'Control con pilas'],
           activaH: -24, venceH: -12, evidencia: 'confirmacion', sensibleA: ['items', 'horario', 'recursos'],
         },
       ],
@@ -124,10 +127,12 @@ export const hotelEventos: Rubro = {
       tareas: [
         {
           clave: 'insumos', area: 'cocina', titulo: 'Asegurar insumos del menú', detalle: '{items} para {cantidad} personas.',
+          puntos: ['Todo comprado o en bodega', 'Alergias y dietas preguntadas'],
           ancla: 'inicio', activaH: -72, venceH: -48, evidencia: 'confirmacion', critica: true, sensibleA: ['cantidad', 'items', 'horario'],
         },
         {
           clave: 'servicio', area: 'cocina', titulo: 'Servicio listo para salir', detalle: '{items} para {cantidad} personas.',
+          puntos: ['Comida lista', 'Vajilla en su sitio', 'Camareros en su puesto'],
           ancla: 'inicio', activaH: -3, venceH: -1, evidencia: 'confirmacion', critica: true, sensibleA: ['cantidad', 'items', 'horario'],
         },
         {
@@ -143,6 +148,7 @@ export const hotelEventos: Rubro = {
       tareas: [
         {
           clave: 'lavar', area: 'lavanderia', titulo: 'Lavar y planchar mantelería', detalle: '{items}.', ancla: 'inicio', activaH: -48, venceH: -20,
+          puntos: ['Limpia y planchada', 'Sin manchas ni roturas', 'Entregada en el salón'],
           evidencia: 'confirmacion', critica: true, sensibleA: ['items', 'horario'],
         },
       ],
@@ -153,7 +159,7 @@ export const hotelEventos: Rubro = {
       condicion: {tipo: 'item', categoria: 'hospedaje'},
       tareas: [
         {
-          clave: 'huespedes', area: 'recepcion', titulo: 'Pedir la lista de huéspedes', detalle: 'Nombres, documentos y con quién comparte cada uno.',
+          clave: 'huespedes', area: 'recepcion', titulo: 'Pedir la lista de huéspedes', puntos: ['Nombres y documentos', 'Quién comparte cuarto', 'Cuidados especiales'],
           ancla: 'inicio', activaH: -72, venceH: -24, evidencia: 'confirmacion', critica: true, sensibleA: ['cantidad', 'horario'],
         },
         porHuesped('sabanas', 'lavanderia', 'juegos de sábanas', 1),
@@ -161,6 +167,7 @@ export const hotelEventos: Rubro = {
         porHuesped('kits', 'bodega', 'kits de baño', 1),
         {
           clave: 'revision', area: 'mantenimiento', titulo: 'Probar agua caliente, luces y TV', detalle: 'En los cuartos del grupo: {items}.',
+          puntos: ['Agua caliente', 'Luces', 'TV y control'],
           ancla: 'inicio', activaH: -30, venceH: -6, evidencia: 'confirmacion', critica: true, sensibleA: ['items', 'horario'],
         },
         {
@@ -169,6 +176,7 @@ export const hotelEventos: Rubro = {
         },
         {
           clave: 'llaves', area: 'recepcion', titulo: 'Llaves y registro listos', ancla: 'inicio', activaH: -4, venceH: -0.5, evidencia: 'confirmacion',
+          puntos: ['Llaves probadas', 'Hojas de registro impresas'],
           critica: true, sensibleA: ['items', 'horario'],
         },
       ],
@@ -178,7 +186,7 @@ export const hotelEventos: Rubro = {
       nombre: 'Todo grupo encuentra limpias las áreas comunes',
       condicion: {tipo: 'siempre', clases: GRUPO},
       tareas: [
-        {clave: 'lobby', area: 'limpieza', titulo: 'Repasar lobby y pasillos', ancla: 'inicio', activaH: -5, venceH: -1, evidencia: 'confirmacion', sensibleA: ['horario']},
+        {clave: 'lobby', area: 'limpieza', titulo: 'Repasar lobby y pasillos', puntos: ['Pisos', 'Baños', 'Basura fuera'], ancla: 'inicio', activaH: -5, venceH: -1, evidencia: 'confirmacion', sensibleA: ['horario']},
       ],
     },
     {
@@ -191,7 +199,7 @@ export const hotelEventos: Rubro = {
           evidencia: 'confirmacion', sensibleA: ['horario'],
         },
         {
-          clave: 'cobro', area: 'cobranza', titulo: 'Dar seguimiento al pago de {cliente}', ancla: 'fin', activaH: 24, venceH: 72,
+          clave: 'cobro', area: 'cobranza', titulo: 'Dar seguimiento al pago de {cliente}', puntos: ['Cliente contactado', 'Fecha de pago acordada'], ancla: 'fin', activaH: 24, venceH: 72,
           evidencia: 'confirmacion', critica: true, sensibleA: ['horario'],
         },
       ],

@@ -47,3 +47,21 @@ test('confirmado tarde: las tareas se activan ya, con margen corto y sin vencer 
 test('sin montaje definido el texto sigue siendo legible', () => {
   assert.equal(correr({montaje: null}).find((x) => x.clave === 'salon.montaje')!.detalle, 'Montaje por definir para 150 personas.');
 });
+
+test('lo crítico se comprueba: ninguna tarea crítica del hotel se cierra con un solo toque', () => {
+  const sueltas = hotelEventos.reglas.flatMap((r) => r.tareas).filter((t) => (t.critica || t.area === 'limpieza') && t.evidencia === 'confirmacion' && !t.puntos?.length);
+  assert.deepEqual(sueltas.map((t) => t.titulo), []);
+});
+
+test('ningún plazo cae de madrugada: pasa a la mañana si queda margen, o a la tarde anterior', () => {
+  const zona = 'America/Guayaquil';
+  const vence = (inicio: string, clave: string) => {
+    const desde = new Date(inicio);
+    const t = explotar({...base, inicio: desde, fin: new Date(desde.getTime() + 4 * 3_600_000)}, hotelEventos.reglas, HOY, zona).find((x) => x.clave === clave)!;
+    return t.venceEn.toLocaleString('es-EC', {timeZone: zona, day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false});
+  };
+  assert.equal(vence('2026-12-18T18:00:00-05:00', 'audio.pilas'), '18, 09:00', 'tocaba a las 06:00 del mismo día');
+  assert.equal(vence('2026-12-18T10:00:00-05:00', 'audio.pilas'), '17, 20:00', 'tocaba a las 22:00; a las 09:00 sería tarde');
+  assert.equal(vence('2026-12-18T08:00:00-05:00', 'salon.montaje'), '18, 07:00', 'lo que se hace justo antes del evento no se mueve');
+  assert.equal(vence('2026-12-18T14:00:00-05:00', 'menaje.vasos'), '16, 14:00', 'de día no se toca');
+});

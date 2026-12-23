@@ -19,7 +19,7 @@ import {empresaDe, ErrorNucleo, type Ctx} from '@/nucleo/ctx.ts';
 import {cambiarActivo, crearEmpleado, crearEnlace, entrarConClave, entrarConPin, marcarTurno, nuevoPin, usarEnlace, type Usuario} from '@/nucleo/personal.ts';
 import {clasesDe} from '@/nucleo/reglas.ts';
 import {cancelar, ocupacion, reservar, type NuevaOperacion} from '@/nucleo/reservas.ts';
-import {cerrar, destrabar, reportar, tomar} from '@/nucleo/tareas.ts';
+import {aprobar, asignar, atender, cerrar, destrabar, devolver, reportar, responder, tomar} from '@/nucleo/tareas.ts';
 import {prever, publicarVersion, type Efecto} from '@/nucleo/versiones.ts';
 import {recordar} from '@/nucleo/vigilante.ts';
 
@@ -179,10 +179,44 @@ export async function accionCancelar(id: string, motivo: string): Promise<Respue
 
 const TODOS: Perfil[] = ['empleado', 'gerencia', 'dueno'];
 
-export async function accionTomar(id: string): Promise<Respuesta> {
+const Ids = z.array(Id).min(1).max(50);
+
+export async function accionTomar(ids: string[]): Promise<Respuesta> {
   return con(TODOS, async (ctx) => {
-    await tomar(ctx, Id.parse(id));
+    await tomar(ctx, Ids.parse(ids));
     return {};
+  });
+}
+
+export async function accionResponder(id: string): Promise<Respuesta> {
+  return con(TODOS, async (ctx) => {
+    await responder(ctx, Id.parse(id));
+    return {mensaje: 'Gracias. Ya lo saben.'};
+  });
+}
+
+export async function accionAsignar(ids: string[], usuarioId: string): Promise<Respuesta> {
+  return con(JEFES, async (ctx) => ({mensaje: `Listo, le avisamos a ${await asignar(ctx, Ids.parse(ids), Id.parse(usuarioId))}. Te diremos si no confirma.`}));
+}
+
+export async function accionAtender(id: string): Promise<Respuesta> {
+  return con(JEFES, async (ctx) => {
+    await atender(ctx, Id.parse(id));
+    return {mensaje: 'Ya sabe que lo estás viendo.'};
+  });
+}
+
+export async function accionAprobar(id: string): Promise<Respuesta> {
+  return con(JEFES, async (ctx) => {
+    await aprobar(ctx, Id.parse(id));
+    return {mensaje: 'Foto aprobada.'};
+  });
+}
+
+export async function accionDevolver(id: string, motivo: string): Promise<Respuesta> {
+  return con(JEFES, async (ctx) => {
+    await devolver(ctx, Id.parse(id), Texto.parse(motivo));
+    return {mensaje: 'Enviado. Te avisamos cuando lo corrija.'};
   });
 }
 
@@ -193,7 +227,8 @@ export async function accionCerrar(form: FormData): Promise<Respuesta<{faltante:
     const archivo = form.get('foto');
     const foto = archivo instanceof File && archivo.size ? await guardarFoto(ctx.empresaId, archivo) : undefined;
     try {
-      const r = await cerrar(ctx, id, {cantidad: typeof n === 'string' && n.trim() ? Number(n) : undefined, foto});
+      const puntos = form.getAll('punto').map((p) => Texto.parse(p));
+      const r = await cerrar(ctx, id, {cantidad: typeof n === 'string' && n.trim() ? Number(n) : undefined, puntos, foto});
       return {mensaje: r.faltante ? `Gerencia ya sabe que faltan ${r.faltante}. Gracias por avisar a tiempo.` : '¡Listo! Quedó registrado.', datos: {faltante: r.faltante}};
     } catch (e) {
       if (foto) await borrarFoto(ctx.empresaId, foto.archivo);
@@ -216,9 +251,9 @@ export async function accionDestrabar(id: string, solucion: string): Promise<Res
   });
 }
 
-export async function accionTurno(entra: boolean): Promise<Respuesta> {
+export async function accionTurno(entra: boolean, nota = ''): Promise<Respuesta> {
   return con(['empleado'], async (ctx) => {
-    await marcarTurno(ctx, entra === true);
+    await marcarTurno(ctx, entra === true, Texto.parse(nota));
     return {};
   });
 }

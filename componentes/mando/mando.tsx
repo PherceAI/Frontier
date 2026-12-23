@@ -24,7 +24,7 @@ interface Props extends Datos {
 }
 
 /** El puesto de mando: lo próximo al frente, los días que vienen, cada área trabajando y a un lado lo que hay que decidir. */
-export function Mando({vuelos, areas, ayuda, actividad, saludo, vocabulario, zona, ahora, revisadaEn}: Props) {
+export function Mando({vuelos, areas, ayuda, actividad, gente, saludo, vocabulario, zona, ahora, revisadaEn}: Props) {
   const [vueloId, setVuelo] = useState<string | null>(null);
   const [area, setArea] = useState<string | null>(null);
   const [abierto, setAbierto] = useState<string | null | undefined>(undefined);
@@ -109,9 +109,9 @@ export function Mando({vuelos, areas, ayuda, actividad, saludo, vocabulario, zon
 
         <aside className="contents xl:grid xl:min-w-0 xl:grid-cols-1 xl:gap-4">
           <div ref={lado} key={`${vueloId}:${area}`} aria-live="polite" className="entra min-w-0 scroll-mt-20 max-xl:order-2">
-            {elegida ? <DentroDeArea {...elegida} luces={vuelo ? lucesDe(elegida.clave) : [...lucesDe(elegida.clave), ...luego(elegida.clave)]} vuelos={vuelos} ahora={ahora} zona={zona} alCerrar={() => setArea(null)} />
+            {elegida ? <DentroDeArea {...elegida} luces={vuelo ? lucesDe(elegida.clave) : [...lucesDe(elegida.clave), ...luego(elegida.clave)]} vuelos={vuelos} gente={gente} ahora={ahora} zona={zona} alCerrar={() => setArea(null)} />
               : vuelo ? <DentroDeVuelo v={vuelo} clase={clase} cantidad={vocabulario.cantidad} ahora={ahora} zona={zona} alElegirArea={elegirArea} />
-              : <Pendientes lista={pendientes} vuelos={vuelos} ayuda={ayuda} ahora={ahora} abierto={abierto === undefined ? pendientes[0]?.id ?? null : abierto} abrir={(p) => setAbierto((abierto === undefined ? pendientes[0]?.id : abierto) === p.id ? null : p.id)} />}
+              : <Pendientes lista={pendientes} vuelos={vuelos} ayuda={ayuda} gente={gente} ahora={ahora} abierto={abierto === undefined ? pendientes[0]?.id ?? null : abierto} abrir={(p) => setAbierto((abierto === undefined ? pendientes[0]?.id : abierto) === p.id ? null : p.id)} />}
           </div>
           {!vuelo && !elegida && <div className="min-w-0 max-xl:order-5"><Actividad lista={actividad} ahora={ahora} /></div>}
         </aside>

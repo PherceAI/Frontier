@@ -243,18 +243,32 @@ export const tareas = pgTable('tareas', {
   unidad: text(),
   critica: boolean().notNull().default(false),
   sensibleA: text().array().notNull().default(sql`'{}'::text[]`),
+  /** Lo que hay que mirar una por una antes de darla por hecha. */
+  puntos: text().array().notNull().default(sql`'{}'::text[]`),
   activaEn: hora().notNull(),
   venceEn: hora().notNull(),
   margenCorto: boolean().notNull().default(false),
   estado: text().$type<EstadoTarea>().notNull().default('pendiente'),
   versionOperacion: integer().notNull().default(1),
+  /** Quien la tiene a cargo. Sin `tomadaEn`, se la encargaron y todavía no ha confirmado. */
   tomadaPor: uuid(),
+  tomadaEn: hora(),
+  asignadaPor: uuid(),
+  /** Toda pregunta espera respuesta: si la última pregunta es más nueva que la última respuesta, hay silencio. */
+  preguntaEn: hora(),
+  respuestaEn: hora(),
   cerradaPor: uuid(),
   cerradaEn: hora(),
   cantidadContada: integer(),
   nota: text(),
   /** Por qué hay que mirarla otra vez: «Personas: 120 → 150». */
   cambio: text(),
+  /** Lo que dejó dicho quien salió de turno: «Pepe: conté 80». */
+  relevo: text(),
+  /** Se cerró con foto y falta que la mire otra persona. */
+  porRevisar: boolean().notNull().default(false),
+  revisadaPor: uuid(),
+  revisadaEn: hora(),
 }, (t) => [
   unique().on(t.operacionId, t.clave),
   unique().on(t.empresaId, t.id),
@@ -263,6 +277,8 @@ export const tareas = pgTable('tareas', {
   foreignKey({columns: [t.empresaId, t.areaId], foreignColumns: [areas.empresaId, areas.id]}),
   check('tareas_estado', sql`${t.estado} in ${enLista(ESTADOS_TAREA)}`),
   check('tareas_evidencia', sql`${t.evidencia} in ${enLista(EVIDENCIAS)}`),
+  check('tareas_con_responsable', sql`${t.estado} <> 'en_proceso' or (${t.tomadaPor} is not null and ${t.tomadaEn} is not null)`),
+  check('tareas_por_revisar', sql`not ${t.porRevisar} or ${t.estado} = 'verificada'`),
 ]);
 
 const aTarea = (t: {empresaId: any; tareaId: any}) =>
@@ -276,6 +292,9 @@ export const bloqueos = pgTable('bloqueos', {
   faltante: integer(),
   reportadoPor: uuid().notNull(),
   reportadoEn: hora().notNull(),
+  /** «Lo estoy viendo»: quien pidió ayuda sabe que lo leyeron. */
+  atendidoPor: uuid(),
+  atendidoEn: hora(),
   resueltoPor: uuid(),
   resueltoEn: hora(),
   solucion: text(),

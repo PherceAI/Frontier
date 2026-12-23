@@ -26,7 +26,7 @@ Un solo lugar coordina a todas las áreas a la vez y responde quién hace qué, 
 
 ## Operating Context
 - Hoy la operación vive en chats de WhatsApp, llamadas y acuerdos verbales.
-- El personal rota: las tareas son del área, no de la persona.
+- El personal rota: las tareas son del área, y en cada momento una persona responde por ellas. Al terminar el turno pasan a quien sigue.
 - Las reglas de negocio siempre tienen excepciones (entidades públicas pagan después del evento).
 
 ## Capabilities and Constraints

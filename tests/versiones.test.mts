@@ -30,7 +30,7 @@ test('de 120 a 150 personas: Bodega y Cocina vuelven a revisar, Audio no se ente
   await cerrar(pepe, (await t('menaje.vasos')).id, {cantidad: 120});
   await cerrar(pepe, (await t('menaje.platos')).id, {cantidad: 200});
   await cerrar(pepe, (await t('menaje.sillas')).id, {cantidad: 110});
-  await cerrar(rosa, (await t('cocina.insumos')).id, {});
+  await cerrar(rosa, (await t('cocina.insumos')).id, {puntos: (await t('cocina.insumos')).puntos});
 
   const vista = await prever(g, id, {...base, cantidad: 150});
   assert.deepEqual(vista.cambios, ['Personas: 120 → 150']);

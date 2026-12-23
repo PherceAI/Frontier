@@ -85,7 +85,7 @@ export function Formulario(p: Props) {
     const derivados = explotar({
       clase: clase.clave, titulo: f.titulo || v.operacion, cliente: f.cliente || 'el cliente', inicio, fin, cantidad, montaje: f.montaje || null, items: limpios, via: 'anticipo',
       recursos: p.recursos.filter((r) => libres.includes(r.id)).map((r) => r.nombre).concat(libres.length ? [] : [v.recurso.toLowerCase()]),
-    }, p.reglas, ahora);
+    }, p.reglas, ahora, p.zona);
     return p.areas.map((a) => ({...a, tareas: derivados.filter((d) => d.area === a.clave).map((d) => ({...d, hora: cuando(d.activaEn, ahora, p.zona)}))})).filter((a) => a.tareas.length);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [f, items, elegidos, ocupados]);

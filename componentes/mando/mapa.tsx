@@ -34,6 +34,7 @@ function resumen(luces: Luz[], luz: EstadoLuz): string {
     const trabada = mal.find((l) => l.estado === 'bloqueada');
     return trabada?.motivo ?? `${mal.length} ${mal.length === 1 ? 'atrasada' : 'atrasadas'}`;
   }
+  if (luz === 'amarillo' && luces.some((l) => l.callada)) return luces.some((l) => l.callada && !l.quien) ? 'Sin encargado' : 'Sin respuesta';
   return {vacio: 'Sin tareas', luego: 'Programada', activa: 'En marcha', hecha: 'Completa', amarillo: 'Por revisar'}[luz];
 }
 

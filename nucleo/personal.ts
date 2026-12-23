@@ -1,10 +1,12 @@
-import {and, eq, inArray, isNull, lte, sql} from 'drizzle-orm';
+import {and, eq, inArray, isNull, lt, lte, notInArray, sql} from 'drizzle-orm';
 import type {Db} from '../lib/db/index.ts';
 import {hashClave, hashToken, pinNuevo, tokenNuevo, verificarClave} from '../lib/auth/clave.ts';
 import type {Token} from '../lib/auth/sesion.ts';
-import {areas, empresas, enlacesMagicos, pushSuscripciones, turnos, usuarioAreas, usuarios, type Perfil} from '../lib/db/schema.ts';
+import {areas, empresas, enlacesMagicos, pushSuscripciones, tareas, turnos, usuarioAreas, usuarios, type Perfil} from '../lib/db/schema.ts';
+import {directorio} from './avisos.ts';
 import {registrar} from './bitacora.ts';
 import {enTransaccion, ErrorNucleo, exigirPerfil, idActor, type Ctx} from './ctx.ts';
+import {dejarAlRelevo} from './tareas.ts';
 
 export type Usuario = typeof usuarios.$inferSelect;
 
@@ -125,6 +127,7 @@ export async function cambiarActivo(ctx: Ctx, id: string, activo: boolean): Prom
     await tx.db.update(usuarios).set({activo, sesionVersion: u.sesionVersion + 1}).where(eq(usuarios.id, id));
     if (!activo) {
       await tx.db.update(turnos).set({fin: tx.ahora}).where(and(eq(turnos.usuarioId, id), isNull(turnos.fin)));
+      await dejarAlRelevo(tx, u, null, Infinity);
       await tx.db.delete(enlacesMagicos).where(eq(enlacesMagicos.usuarioId, id));
       await tx.db.delete(pushSuscripciones).where(eq(pushSuscripciones.usuarioId, id));
     }
@@ -132,13 +135,27 @@ export async function cambiarActivo(ctx: Ctx, id: string, activo: boolean): Prom
   });
 }
 
-export async function marcarTurno(ctx: Ctx, entra: boolean): Promise<void> {
+/** Entrar enciende los avisos del área. Salir deja lo pendiente al relevo, con la nota que la persona quiera dejar. */
+export async function marcarTurno(ctx: Ctx, entra: boolean, nota: string | null = null): Promise<void> {
   const usuarioId = idActor(ctx);
   await enTransaccion(ctx, async (tx) => {
     const [abierto] = await tx.db.select().from(turnos).where(and(eq(turnos.usuarioId, usuarioId), isNull(turnos.fin)));
     if (Boolean(abierto) === entra) return;
-    if (entra) await tx.db.insert(turnos).values({empresaId: tx.empresaId, usuarioId, inicio: tx.ahora});
-    else await tx.db.update(turnos).set({fin: tx.ahora}).where(eq(turnos.id, abierto.id));
+    if (entra) {
+      // Lo que se preguntó cuando no había nadie no cuenta como silencio de quien acaba de llegar.
+      const quien = await directorio(tx);
+      const [yo] = quien.una(usuarioId);
+      const solas = yo.areaIds.filter((a) => !quien.cubierta(a));
+      if (solas.length) {
+        await tx.db.update(tareas).set({preguntaEn: tx.ahora}).where(and(
+          eq(tareas.empresaId, tx.empresaId), inArray(tareas.areaId, solas), isNull(tareas.tomadaPor), notInArray(tareas.estado, ['verificada', 'cancelada', 'bloqueada']), lt(tareas.preguntaEn, tx.ahora),
+        ));
+      }
+      await tx.db.insert(turnos).values({empresaId: tx.empresaId, usuarioId, inicio: tx.ahora});
+    } else {
+      await tx.db.update(turnos).set({fin: tx.ahora}).where(eq(turnos.id, abierto.id));
+      await dejarAlRelevo(tx, {id: usuarioId, nombre: tx.actor.nombre}, nota?.trim() || null);
+    }
     await registrar(tx, {accion: entra ? 'turno_iniciado' : 'turno_terminado'});
   });
 }

@@ -1,6 +1,6 @@
-import {and, asc, eq, inArray} from 'drizzle-orm';
+import {and, asc, desc, eq, inArray} from 'drizzle-orm';
 import {evidencias, operacionVersiones, reglas, tareas, type DatosVersion} from '../lib/db/schema.ts';
-import {actividad, areasAhora, excepcionesPendientes, franjas, necesitanAyuda, type Franja} from './consultas.ts';
+import {actividad, areasAhora, excepcionesPendientes, franjas, gente, necesitanAyuda, type Franja} from './consultas.ts';
 import type {Ctx} from './ctx.ts';
 import {etapaDe, type Etapa} from './etapas.ts';
 import type {Regla} from './reglas.ts';
@@ -42,20 +42,20 @@ export interface Vuelo extends Franja {
   notas: string | null;
   contacto: string | null;
   origenes: Origen[];
-  /** Fotos de prueba por tarea. */
+  /** Fotos de prueba por tarea, la última primero. */
   fotos: Record<string, string[]>;
 }
 
 export async function mando(ctx: Ctx) {
   const lista = await franjas(ctx);
   const ids = lista.map((f) => f.id);
-  const [areas, ayuda, excepciones, reciente, susReglas, versiones, fotos] = await Promise.all([
-    areasAhora(ctx, lista), necesitanAyuda(ctx), excepcionesPendientes(ctx), actividad(ctx),
+  const [areas, ayuda, excepciones, reciente, personas, susReglas, versiones, fotos] = await Promise.all([
+    areasAhora(ctx, lista), necesitanAyuda(ctx), excepcionesPendientes(ctx), actividad(ctx), gente(ctx),
     ctx.db.select({clave: reglas.clave, condicion: reglas.condicion}).from(reglas).where(eq(reglas.empresaId, ctx.empresaId)).orderBy(asc(reglas.orden)),
     ids.length ? ctx.db.select({operacionId: operacionVersiones.operacionId, version: operacionVersiones.version, datos: operacionVersiones.datos}).from(operacionVersiones)
       .where(inArray(operacionVersiones.operacionId, ids)).orderBy(asc(operacionVersiones.version)) : [],
     ids.length ? ctx.db.select({id: evidencias.id, tareaId: evidencias.tareaId}).from(evidencias).innerJoin(tareas, eq(tareas.id, evidencias.tareaId))
-      .where(and(eq(evidencias.empresaId, ctx.empresaId), inArray(tareas.operacionId, ids))) : [],
+      .where(and(eq(evidencias.empresaId, ctx.empresaId), inArray(tareas.operacionId, ids))).orderBy(desc(evidencias.subidaEn)) : [],
   ]);
   // Van en orden: la última de cada expediente es la vigente.
   const vigente = new Map(versiones.map((v) => [v.operacionId, v.datos]));
@@ -67,6 +67,6 @@ export async function mando(ctx: Ctx) {
       fotos: Object.fromEntries(suyas.map((x) => [x.tareaId, suyas.filter((y) => y.tareaId === x.tareaId).map((y) => y.id)])),
     };
   });
-  return {vuelos, areas: areas.map(({clave, nombre, enTurno}) => ({clave, nombre, enTurno})), ayuda, excepciones, actividad: reciente};
+  return {vuelos, areas: areas.map(({clave, nombre, enTurno}) => ({clave, nombre, enTurno})), ayuda, excepciones, actividad: reciente, gente: personas};
 }
 export type Mando = Awaited<ReturnType<typeof mando>>;

@@ -1,6 +1,7 @@
 import type {EstadoOperacion, EstadoTarea} from './db/schema.ts';
 import {enumerar} from './cambios.ts';
 import {dinero} from './dinero.ts';
+import {faltan} from './fechas.ts';
 
 export const ESTADO_OPERACION: Record<EstadoOperacion, string> = {
   borrador: 'Borrador', tentativa: 'Sin confirmar', confirmada: 'Confirmado', en_ejecucion: 'En curso', por_liquidar: 'Por liquidar',
@@ -8,8 +9,16 @@ export const ESTADO_OPERACION: Record<EstadoOperacion, string> = {
 };
 
 export const ESTADO_TAREA: Record<EstadoTarea, string> = {
-  pendiente: 'Pendiente', en_proceso: 'En proceso', bloqueada: 'Bloqueada', reconfirmar: 'Por reconfirmar', verificada: 'Verificada', cancelada: 'Cancelada',
+  pendiente: 'Pendiente', en_proceso: 'En marcha', bloqueada: 'Bloqueada', reconfirmar: 'Por reconfirmar', verificada: 'Lista', cancelada: 'Cancelada',
 };
+
+/** Quién responde por una tarea abierta y cuándo dio señales de vida. */
+export function quienLleva(t: {quien: string | null; confirmada: boolean; respuestaEn: Date | null}, ahora: Date): string {
+  if (!t.quien) return 'Nadie se ha hecho cargo';
+  if (!t.confirmada) return `${t.quien} aún no confirma`;
+  if (!t.respuestaEn) return `A cargo de ${t.quien}`;
+  return `${t.quien}, respondió ${ahora.getTime() - t.respuestaEn.getTime() < 60_000 ? 'ahora' : faltan(t.respuestaEn, ahora)}`;
+}
 
 const entre = (s: unknown) => (s ? `: ${String(s)}` : '');
 
@@ -25,7 +34,13 @@ export function hecho(accion: string, d: Record<string, any>): string {
     case 'excepcion_solicitada': return `pidió una excepción${entre(d.motivo)}`;
     case 'excepcion_aprobada': return `aprobó la excepción${entre(d.motivo)}`;
     case 'excepcion_rechazada': return 'rechazó la excepción';
-    case 'tarea_tomada': return `empezó «${d.titulo}»`;
+    case 'tarea_tomada': return `se encargó de «${d.titulo}»`;
+    case 'tarea_asignada': return `le encargó «${d.titulo}» a ${d.a}`;
+    case 'tarea_sigue': return `dijo que va bien con «${d.titulo}»`;
+    case 'tarea_relevo': return `salió de turno y dejó «${d.titulo}» al relevo${entre(d.nota)}`;
+    case 'tarea_revisada': return `revisó la foto de «${d.titulo}» y está bien`;
+    case 'tarea_devuelta': return `pidió corregir «${d.titulo}»${entre(d.motivo)}`;
+    case 'ayuda_atendida': return `está viendo «${d.titulo}»${entre(d.motivo)}`;
     case 'tarea_verificada': return `terminó «${d.titulo}»${d.contado !== undefined ? `, contó ${d.contado}` : ''}${d.foto ? ', con foto' : ''}`;
     case 'tarea_bloqueada': return d.faltante ? `contó ${d.contado} de ${d.requerido} en «${d.titulo}»: faltan ${d.faltante}` : `pidió ayuda en «${d.titulo}»${entre(d.motivo)}`;
     case 'tarea_destrabada': return `respondió en «${d.titulo}»${entre(d.solucion)}`;

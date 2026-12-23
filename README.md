@@ -32,7 +32,7 @@ rubros/       configuración por industria (hotel de eventos; ferretería como p
 lib/          base de datos, sesión, fechas, dinero y fotos
 app/          /entrar  /turno (Empleado)  /panel (Gerencia)  /torre (Dueño)
 componentes/  piezas de interfaz
-docs/         los 5 entregables técnicos
+docs/         los 5 entregables técnicos y el ciclo de cumplimiento
 ```
 
 El sistema visual está en `DESIGN.md`.

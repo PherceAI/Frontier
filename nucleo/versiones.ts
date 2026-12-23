@@ -82,7 +82,7 @@ async function preparar(tx: Ctx, id: string, cambio: NuevaOperacion) {
   let pide: Derivado[] = [];
   if (op.estado === 'confirmada') {
     const activas = await tx.db.select().from(reglas).where(and(eq(reglas.empresaId, tx.empresaId), eq(reglas.activa, true))).orderBy(asc(reglas.orden));
-    pide = explotar({...datos, inicio: n.inicio, fin: n.fin, via: op.confirmadaVia!}, activas, tx.ahora);
+    pide = explotar({...datos, inicio: n.inicio, fin: n.fin, via: op.confirmadaVia!}, activas, tx.ahora, empresa.zonaHoraria);
     hay = (await tx.db.select({t: tareas, area: areas.clave, faltante: bloqueos.faltante}).from(tareas).innerJoin(areas, eq(areas.id, tareas.areaId))
       .leftJoin(bloqueos, and(eq(bloqueos.tareaId, tareas.id), isNull(bloqueos.resueltoEn))).where(eq(tareas.operacionId, id)).orderBy(asc(areas.orden), asc(tareas.titulo)))
       .map((x) => ({...x.t, area: x.area, faltante: x.faltante}));
@@ -143,11 +143,13 @@ export async function publicarVersion(ctx: Ctx, id: string, n: NuevaOperacion, m
       const t = p.hay.find((x) => x.clave === paso.clave);
       const soltar = (solucion: string) => tx.db.update(bloqueos).set({resueltoPor: idActor(tx), resueltoEn: tx.ahora, solucion}).where(and(eq(bloqueos.tareaId, t!.id), isNull(bloqueos.resueltoEn)));
       const poner = (cambio: Partial<Tarea>) => tx.db.update(tareas).set({versionOperacion: version, ...cambio}).where(eq(tareas.id, t!.id));
-      const limpia = {estado: 'pendiente' as EstadoTarea, tomadaPor: null, cerradaPor: null, cerradaEn: null, cantidadContada: null, nota: null, cambio: null};
-      if (paso.accion === 'cancelar') { await soltar('Ya no hace falta'); await poner({estado: 'cancelada'}); continue; }
+      // Lo que cambió vuelve a preguntarse: la respuesta anterior era para otra cosa.
+      const suelta = {tomadaPor: null, tomadaEn: null, asignadaPor: null, preguntaEn: null, respuestaEn: null, cerradaPor: null, cerradaEn: null, porRevisar: false, revisadaPor: null, revisadaEn: null, nota: null, relevo: null};
+      const limpia = {...suelta, estado: 'pendiente' as EstadoTarea, cantidadContada: null, cambio: null};
+      if (paso.accion === 'cancelar') { await soltar('Ya no hace falta'); await poner({estado: 'cancelada', porRevisar: false}); continue; }
 
       const {area, ...nueva} = d!;
-      const textos = {titulo: nueva.titulo, detalle: nueva.detalle, cantidadRequerida: nueva.cantidadRequerida};
+      const textos = {titulo: nueva.titulo, detalle: nueva.detalle, cantidadRequerida: nueva.cantidadRequerida, puntos: nueva.puntos};
       if (paso.accion === 'crear' && !t) await tx.db.insert(tareas).values({...nueva, empresaId: tx.empresaId, operacionId: id, areaId: p.lasAreas.find((a) => a.clave === area)!.id, versionOperacion: version});
       else if (paso.accion === 'crear') await poner({...nueva, ...limpia});
       else if (paso.accion === 'ajustar') await poner(textos);
@@ -160,7 +162,7 @@ export async function publicarVersion(ctx: Ctx, id: string, n: NuevaOperacion, m
       } else {
         await soltar('Cambió el expediente');
         // Se conserva el conteo anterior como punto de partida.
-        await poner({...textos, estado: 'reconfirmar', tomadaPor: null, cerradaPor: null, cerradaEn: null, nota: null, venceEn: nueva.venceEn,
+        await poner({...textos, ...suelta, estado: 'reconfirmar', venceEn: nueva.venceEn,
           cambio: palabras(p.campos.filter((c) => nueva.sensibleA.includes(c))).join('. ')});
       }
     }

@@ -62,7 +62,7 @@ test('las etapas avanzan como un pedido: apartado, preparando, listo, en curso y
   await registrarPago(gerencia, id, 60_000, null);
   assert.deepEqual(await etapa(HOY), ['preparando', false]);
   const cerca = masHoras(INICIO, -2);
-  for (const t of await db.select().from(tareas).where(eq(tareas.operacionId, id))) await cerrar(en(gerencia, cerca), t.id, {foto: {archivo: 'x.jpg', tipo: 'image/jpeg', bytes: 1}});
+  for (const t of await db.select().from(tareas).where(eq(tareas.operacionId, id))) await cerrar(en(gerencia, cerca), t.id, {puntos: t.puntos, foto: {archivo: 'x.jpg', tipo: 'image/jpeg', bytes: 1}});
   assert.deepEqual(await etapa(cerca), ['listo', false]);
   assert.deepEqual(await etapa(masHoras(INICIO, 1)), ['en_curso', false]);
   assert.deepEqual(await etapa(masHoras(FIN, 1)), ['cobrado', false], 'terminó y falta cobrar: sigue a la vista');

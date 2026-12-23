@@ -7,6 +7,7 @@ import {PencilSimpleIcon} from '@/componentes/iconos.ts';
 import {Refrescar} from '@/componentes/refrescar.tsx';
 import {Estado} from '@/componentes/estado.tsx';
 import {Luces, luzDe} from '@/componentes/luces.tsx';
+import {BotonEncargar, Revisar} from '@/componentes/mando/encargar.tsx';
 import {Etapas} from '@/componentes/mando/etapas.tsx';
 import {Barra} from '@/componentes/medidor.tsx';
 import {Protagonista, Tablero} from '@/componentes/tablero.tsx';
@@ -14,9 +15,9 @@ import {Marca} from '@/componentes/ui.tsx';
 import {empresaActual, requerir} from '@/lib/auth/cookies.ts';
 import {dinero} from '@/lib/dinero.ts';
 import {cuando, dia, faltan, horario, variosDias} from '@/lib/fechas.ts';
-import {ESTADO_OPERACION, ESTADO_TAREA, hecho} from '@/lib/textos.ts';
+import {ESTADO_OPERACION, ESTADO_TAREA, hecho, quienLleva} from '@/lib/textos.ts';
 import {anticipoDe} from '@/nucleo/confirmacion.ts';
-import {expediente} from '@/nucleo/consultas.ts';
+import {expediente, gente} from '@/nucleo/consultas.ts';
 import {ErrorNucleo} from '@/nucleo/ctx.ts';
 import {etapaDe} from '@/nucleo/etapas.ts';
 import {nivelOperacion} from '@/nucleo/semaforo.ts';
@@ -28,7 +29,7 @@ export default async function Expediente({params}: {params: Promise<{id: string}
   const {id} = await params;
   const ctx = await requerir('gerencia', 'dueno');
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const [e, x] = await Promise.all([empresaActual(), expediente(ctx, id).catch((err) => { if (err instanceof ErrorNucleo) return null; throw err; })]);
+  const [e, personas, x] = await Promise.all([empresaActual(), gente(ctx), expediente(ctx, id).catch((err) => { if (err instanceof ErrorNucleo) return null; throw err; })]);
   if (!x) notFound();
   const {op, datos} = x;
   const zona = e.zonaHoraria;
@@ -115,7 +116,10 @@ export default async function Expediente({params}: {params: Promise<{id: string}
                               <p className="text-[0.8125rem] text-tinta-2">
                                 {t.cerro ? `${t.cerro}, ${hora(t.cerradaEn!)}` : t.activaEn > ctx.ahora ? `Se activa ${hora(t.activaEn)}` : `${t.venceEn < ctx.ahora ? 'Venció' : 'Hasta'} ${hora(t.venceEn)}`}
                               </p>
-                              {t.bloqueo && <p className="text-sm font-medium text-naranja-tinta">{t.bloqueo}</p>}
+                              {t.reviso && <p className="text-[0.8125rem] text-tinta-2">Foto revisada por {t.reviso}</p>}
+                              {!t.cerro && t.estado !== 'cancelada' && t.estado !== 'bloqueada' && (t.activaEn <= ctx.ahora || t.quien) && <p className={`text-[0.8125rem] ${t.callada ? 'font-medium text-amarillo-tinta' : 'text-tinta-2'}`}>{quienLleva(t, ctx.ahora)}</p>}
+                              {t.bloqueo && <p className="text-sm font-medium text-naranja-tinta">{t.bloqueo}{t.atendida ? '. Gerencia lo está viendo' : ''}</p>}
+                              {t.relevo && <p className="text-sm">{t.relevo}</p>}
                               {t.cambio && <p className="text-sm font-medium text-amarillo-tinta">{t.cambio}</p>}
                               {t.nota && <p className="text-sm">Gerencia: {t.nota}</p>}
                               {t.fotos.map((f) => (
@@ -124,10 +128,12 @@ export default async function Expediente({params}: {params: Promise<{id: string}
                                   <img src={`/api/evidencias/${f}`} alt={`Evidencia de ${t.titulo}`} className="h-28 rounded-xl border border-linea object-cover" loading="lazy" />
                                 </a>
                               ))}
+                              {viva && t.estado === 'verificada' && <Revisar id={t.id} titulo={t.titulo} fotos={[]} pendiente={t.porRevisar} />}
+                              {viva && !['verificada', 'cancelada', 'bloqueada'].includes(t.estado) && <BotonEncargar ids={[t.id]} area={t.areaClave} gente={personas} actual={t.quien} />}
                             </div>
                             {t.estado === 'cancelada' || (t.nivel === 'verde' && t.estado !== 'verificada')
                               ? <Marca nivel={null} texto={t.estado === 'cancelada' ? 'Cancelada' : 'Programada'} />
-                              : <Marca nivel={t.nivel} texto={t.nivel !== 'verde' && t.estado === 'pendiente' && t.venceEn < ctx.ahora ? 'Vencida' : ESTADO_TAREA[t.estado]} />}
+                              : <Marca nivel={t.porRevisar ? 'amarillo' : t.nivel} texto={t.porRevisar ? 'Falta mirar la foto' : t.nivel !== 'verde' && t.estado !== 'bloqueada' && t.venceEn < ctx.ahora ? 'Atrasada' : t.callada ? 'Sin respuesta' : ESTADO_TAREA[t.estado]} />}
                           </li>
                         ))}
                       </ul>

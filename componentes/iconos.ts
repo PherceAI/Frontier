@@ -2,6 +2,7 @@
 export type {Icon} from '@phosphor-icons/react';
 export {ArmchairIcon} from '@phosphor-icons/react/dist/ssr/Armchair';
 export {ArrowUpRightIcon} from '@phosphor-icons/react/dist/ssr/ArrowUpRight';
+export {ArrowUUpLeftIcon} from '@phosphor-icons/react/dist/ssr/ArrowUUpLeft';
 export {BackspaceIcon} from '@phosphor-icons/react/dist/ssr/Backspace';
 export {BatteryFullIcon} from '@phosphor-icons/react/dist/ssr/BatteryFull';
 export {BedIcon} from '@phosphor-icons/react/dist/ssr/Bed';
@@ -54,4 +55,7 @@ export {WineIcon} from '@phosphor-icons/react/dist/ssr/Wine';
 export {WrenchIcon} from '@phosphor-icons/react/dist/ssr/Wrench';
 export {XIcon} from '@phosphor-icons/react/dist/ssr/X';
 export {UserCircleDashedIcon} from '@phosphor-icons/react/dist/ssr/UserCircleDashed';
+export {UserPlusIcon} from '@phosphor-icons/react/dist/ssr/UserPlus';
+export {EyeIcon} from '@phosphor-icons/react/dist/ssr/Eye';
+export {HandPalmIcon} from '@phosphor-icons/react/dist/ssr/HandPalm';
 export {PaperPlaneTiltIcon} from '@phosphor-icons/react/dist/ssr/PaperPlaneTilt';

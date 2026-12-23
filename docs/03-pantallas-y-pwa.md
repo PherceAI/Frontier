@@ -30,7 +30,8 @@ Todo está conectado. Al elegir una reserva, el avance, el cobro y las áreas mu
 |---|---|
 | En qué va una reserva | Apartado → Preparando → Listo → En curso → Cobrado |
 | Qué se acordó y quién lo hace | «Lo acordado»: cada cosa con sus tareas y su área. Si nadie la tiene, dice «Sin encargado» |
-| Qué está frenado | «Por resolver», de lo más urgente a lo menos, con respuestas de un toque |
+| Qué está frenado | «Por resolver», de lo más urgente a lo menos: ayudas, atrasos, tareas sin respuesta y fotos por mirar. Cada una se resuelve ahí mismo |
+| Quién responde por cada tarea | Su nombre y hace cuánto contestó. Se le pasa a otra persona con un toque |
 | Quién no ha pagado | «Por cobrar» y, en Dirección, «Quién debe» |
 | Qué ha pasado | «Actividad», con lo que hizo cada persona y lo que hizo el sistema solo |
 
@@ -58,11 +59,15 @@ Lo que no puede esperar a que alguien abra la app sale como aviso: queda en la c
 
 | Situación | Qué pasa |
 |---|---|
-| Tarea de confirmación | Un toque en **Listo** |
+| Nadie la tiene | **Yo me encargo**, **No puedo** o **Ya está hecha**. Si son varias del mismo evento, se toman juntas |
+| Se la encargaron | «Gabriel te la encargó. Confirma para que sepa que cuenta contigo» |
+| La Torre pregunta cómo va | **Voy bien**, sin salir de la tarea |
+| Tarea de confirmación | Marca cada punto («Pilas nuevas puestas») y luego **Marcar como lista** |
 | Tarea con número | Cuenta con el teclado o toca **Hay 150**. Si falta, el botón cambia a **Avisar que faltan 30** |
-| Tarea con foto | **Tomar foto** abre la cámara; al elegirla se envía y se cierra |
+| Tarea con foto | **Tomar foto** abre la cámara; al elegirla se envía y la mira Gerencia. Si falta algo, vuelve con lo que hay que corregir |
 | Necesito ayuda | Motivos rápidos (falta material, está dañado, no alcanzo) y una nota opcional |
 | Gerencia destrabó | La tarea vuelve con el mensaje: «Gerencia: llegan 30 alquilados mañana a las 9» |
+| Termina su turno | Ve lo que deja y escribe una nota para quien sigue |
 | Otro la cerró antes | «Ya lo cerró Pepito a las 10:42» |
 | Sin tareas | «Todo al día. Lo próximo: Prueba de sonido, viernes 15:00» |
 | Sin señal | Fase 1: «No se guardó, revisa tu señal» y se conserva lo escrito. Fase 4: se guarda y se envía al volver |

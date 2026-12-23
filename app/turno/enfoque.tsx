@@ -14,10 +14,13 @@ export function Enfoque({cabecera, tareas, luego, hechas, ahora}: {cabecera: Rea
   const [todas, setTodas] = useState(false);
   const [logro, setLogro] = useState<{texto: string; bien: boolean} | null>(null);
 
-  const pendientes = tareas.filter((t) => !t.bloqueo);
+  const pendientes = tareas.filter((t) => !t.bloqueo && !t.deOtro);
+  const deOtros = tareas.filter((t) => !t.bloqueo && t.deOtro);
   const avisadas = tareas.filter((t) => t.bloqueo);
   // Si la elegida ya se cerró, sigue la primera pendiente: siempre la más urgente.
   const t = tareas.find((x) => x.id === elegida) ?? pendientes[0] ?? null;
+  // La tarea en pantalla no cambia sola: si llega otra más urgente, no se pierde lo que se estaba contando.
+  if (!logro && t && elegida !== t.id) setElegida(t.id);
   const i = t ? pendientes.indexOf(t) : -1;
   const ir = (paso: number) => setElegida(pendientes[(i + paso + pendientes.length) % pendientes.length].id);
 
@@ -36,8 +39,9 @@ export function Enfoque({cabecera, tareas, luego, hechas, ahora}: {cabecera: Rea
   const abrir = (id: string) => () => { setElegida(id); setTodas(false); };
   const listado = (
     <>
-      {pendientes.length > 0 && <><h2 className="text-base">Te {pendientes.length === 1 ? 'toca 1 tarea' : `tocan ${pendientes.length} tareas`}</h2><ul className="mt-1 divide-y divide-linea">{pendientes.map((x) => fila(x, x.cambio ?? (x.vencida ? 'Se pasó la hora' : `Hasta ${x.plazo}`), x.cambio || x.vencida ? 'font-medium text-naranja-tinta' : 'text-tinta-2', abrir(x.id)))}</ul></>}
-      {avisadas.length > 0 && <><h2 className="mt-6 text-base first:mt-0">Gerencia lo está viendo</h2><ul className="mt-1 divide-y divide-linea">{avisadas.map((x) => fila(x, x.bloqueo!, 'font-medium text-amarillo-tinta', abrir(x.id)))}</ul></>}
+      {pendientes.length > 0 && <><h2 className="text-base">Te {pendientes.length === 1 ? 'toca 1 tarea' : `tocan ${pendientes.length} tareas`}</h2><ul className="mt-1 divide-y divide-linea">{pendientes.map((x) => fila(x, x.cambio ?? (x.devuelta ? x.nota ?? 'Falta un detalle' : x.vencida ? 'Se pasó la hora' : `${x.esMia ? 'Es tuya, hasta' : x.encargo ? `Te la encargó ${x.encargo}, hasta` : 'Nadie la tiene, hasta'} ${x.plazo}`), x.cambio || x.vencida || x.devuelta ? 'font-medium text-naranja-tinta' : 'text-tinta-2', abrir(x.id)))}</ul></>}
+      {avisadas.length > 0 && <><h2 className="mt-6 text-base first:mt-0">Pediste ayuda</h2><ul className="mt-1 divide-y divide-linea">{avisadas.map((x) => fila(x, `${x.bloqueo}. ${x.ayuda ?? ''}`, 'font-medium text-amarillo-tinta', abrir(x.id)))}</ul></>}
+      {deOtros.length > 0 && <><h2 className="mt-6 text-base first:mt-0">Las lleva el equipo</h2><ul className="mt-1 divide-y divide-linea">{deOtros.map((x) => fila(x, `${x.tomadaPor}, hasta ${x.plazo}`, 'text-tinta-2', abrir(x.id)))}</ul></>}
       {luego.length > 0 && <><h2 className="mt-6 text-base first:mt-0">Más adelante</h2><ul className="mt-1 divide-y divide-linea">{luego.map((x) => fila(x, `Desde ${x.hora}`, 'text-tinta-2'))}</ul></>}
     </>
   );
@@ -73,7 +77,7 @@ export function Enfoque({cabecera, tareas, luego, hechas, ahora}: {cabecera: Rea
                 <IconoArea clave={t.areaClave} className="size-12 !rounded-2xl" tamano={25} />
               </div>
               {!t.bloqueo && <p className="mt-4">{t.vencida
-                ? <span className="pastilla h-8 bg-naranja-suave text-sm text-naranja-tinta">Se pasó la hora. ¿Algo te frena?</span>
+                ? <span className="pastilla h-8 bg-naranja-suave text-sm text-naranja-tinta">Se pasó la hora</span>
                 : <span className="text-tinta-2">Te quedan <Cuenta hasta={t.venceEn} ahora={ahora} className="ml-1 text-xl text-tinta" /></span>}
               </p>}
             </section>
@@ -96,8 +100,8 @@ export function Enfoque({cabecera, tareas, luego, hechas, ahora}: {cabecera: Rea
           <div className="hoja p-5">{listado}</div>
           <div className="sticky bottom-4 mt-auto pt-6"><button className="boton boton-grande w-full" onClick={() => setTodas(false)}>{t ? 'Volver a mi tarea' : 'Volver'}</button></div>
         </section>
-      ) : t ? <section key={t.id} className={`${hoja} entra`}><Manos t={t} alGuardar={alGuardar} /></section>
-        : (avisadas.length > 0 || luego.length > 0) && <section className={hoja}><div className="hoja p-5">{listado}</div></section>}
+      ) : t ? <section key={t.id} className={`${hoja} entra`}><Manos key={`${t.id}:${t.esMia}`} t={t} juntas={t.esMia || t.deOtro ? [] : pendientes.filter((x) => x.grupo === t.grupo && !x.esMia).map((x) => x.id)} alGuardar={alGuardar} /></section>
+        : (avisadas.length > 0 || luego.length > 0 || deOtros.length > 0) && <section className={hoja}><div className="hoja p-5">{listado}</div></section>}
     </main>
   );
 }

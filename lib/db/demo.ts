@@ -5,7 +5,8 @@ import {pedirExcepcion, registrarPago} from '../../nucleo/confirmacion.ts';
 import type {Ctx} from '../../nucleo/ctx.ts';
 import {instalarRubro} from '../../nucleo/instalar.ts';
 import {reservar, type NuevaOperacion} from '../../nucleo/reservas.ts';
-import {cerrar, tomar} from '../../nucleo/tareas.ts';
+import {asignar, cerrar, tomar} from '../../nucleo/tareas.ts';
+import {revisar} from '../../nucleo/vigilante.ts';
 import {marcarTurno} from '../../nucleo/personal.ts';
 import {hotelEventos} from '../../rubros/hotel-eventos.ts';
 import type {Db} from './index.ts';
@@ -82,7 +83,7 @@ export async function sembrarDemo(db: Db, hoy = new Date()) {
     titulo: 'Congreso Andino de Turismo', cliente: 'Cámara de Turismo', inicio: en(2, '18:00'), fin: en(2, '22:00'), cantidad: 150, totalCentavos: 240_000,
     montaje: 'Auditorio', items: [item('Micrófono inalámbrico', 'audio', 2), item('Proyector', 'video'), item('Coffee break', 'alimentacion', 150)],
   }, ['Salón Cóndor'], 120_000);
-  await crear(5, {
+  const taller = await crear(5, {
     titulo: 'Taller de seguridad industrial', cliente: 'Cementos del Centro', inicio: en(1, '09:00'), fin: en(1, '13:00'), cantidad: 18, totalCentavos: 38_000,
     montaje: 'Escuela', items: [item('Proyector', 'video')],
   }, ['Salón Quinde'], 38_000);
@@ -96,7 +97,8 @@ export async function sembrarDemo(db: Db, hoy = new Date()) {
   }, ['Salón Quinde']);
   await pedirExcepcion(gerencia(), sesion, 'Entidad pública: paga a los 30 días con orden de compra.');
 
-  for (const quien of ['pepe', 'rosa', 'carla', 'marta', 'hugo', 'ivan']) await marcarTurno(gente.get(quien)!(), true);
+  const horas = (n: number) => n / 24;
+  for (const quien of ['pepe', 'rosa', 'carla', 'marta', 'hugo', 'ivan']) await marcarTurno(gente.get(quien)!(horas(4)), true);
 
   const deCada = new Map(DEMO.empleados.flatMap((e) => e.areas.map((a) => [deArea.get(a)!, e.usuario] as const)).reverse());
   const suyas = (operacionId: string) => db.select().from(tareas).where(eq(tareas.operacionId, operacionId));
@@ -105,14 +107,23 @@ export async function sembrarDemo(db: Db, hoy = new Date()) {
     for (const t of await suyas(operacionId)) {
       if (claves && !claves.includes(t.clave) && !(t.clave in cuenta)) continue;
       const ctx = {...gente.get(deCada.get(t.areaId)!)!(), ahora: new Date(Math.min(hoy.getTime(), (t.activaEn.getTime() + t.venceEn.getTime()) / 2))};
-      await cerrar(ctx, t.id, {cantidad: cuenta[t.clave] ?? t.cantidadRequerida ?? undefined});
+      await cerrar(ctx, t.id, {cantidad: cuenta[t.clave] ?? t.cantidadRequerida ?? undefined, puntos: t.puntos});
     }
   };
   await cumplir(deAyer, null);
   await cumplir(almuerzo, ['menaje.vasos', 'menaje.platos', 'menaje.cubiertos', 'menaje.sillas', 'cocina.insumos', 'cocina.camareros', 'manteleria.lavar', 'salon.cliente', 'salon.limpieza', 'audio.pilas']);
   // Al grupo le faltan toallas, y al congreso, vasos.
   await cumplir(grupo, ['hospedaje.huespedes', 'hospedaje.sabanas', 'hospedaje.kits', 'cocina.insumos', 'cocina.camareros'], {'hospedaje.toallas': 60});
-  await cumplir(congreso, ['menaje.platos', 'menaje.cubiertos', 'menaje.sillas', 'cocina.insumos'], {'menaje.vasos': 120});
-  const revision = (await suyas(grupo)).find((t) => t.clave === 'hospedaje.revision')!;
-  if (revision.activaEn <= hoy) await tomar(gente.get('hugo')!(), revision.id);
+  await cumplir(congreso, ['menaje.platos', 'cocina.insumos'], {'menaje.vasos': 120});
+
+  // Las últimas horas, tal como las habría vivido el equipo: unos se hacen cargo, otros no contestan y Gerencia mueve a alguien.
+  const activa = async (operacionId: string, clave: string, haceHoras: number) => (await suyas(operacionId)).find((t) => t.clave === clave && t.activaEn.getTime() <= hoy.getTime() - haceHoras * 3_600_000);
+  const revision = await activa(grupo, 'hospedaje.revision', 0.5);
+  const cubiertos = await activa(congreso, 'menaje.cubiertos', 3);
+  const equipoVideo = await activa(taller, 'video.equipo', 0.2);
+  await revisar(gerencia(horas(3.5)));
+  if (cubiertos) await tomar(gente.get('pepe')!(horas(3)), cubiertos.id);
+  await revisar(gerencia(horas(2)));
+  if (revision) await tomar(gente.get('hugo')!(horas(0.5)), revision.id);
+  if (equipoVideo) await asignar(gerencia(horas(0.2)), equipoVideo.id, gente.get('luis')!().actor.id!);
 }

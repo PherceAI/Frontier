@@ -1,16 +1,15 @@
-import {and, asc, desc, eq, inArray, isNull, lt, lte, notInArray, sql} from 'drizzle-orm';
+import {and, asc, desc, eq, inArray, isNull, lt, lte, notInArray, or, sql} from 'drizzle-orm';
 import type {Db} from '../lib/db/index.ts';
 import {avisos, pushSuscripciones, tareas, turnos, usuarioAreas, usuarios, type Perfil} from '../lib/db/schema.ts';
 import {aUtc, fechaLocal, horaLocal, sumarDias} from '../lib/fechas.ts';
 import {registrar} from './bitacora.ts';
 import {comoTorre, empresaDe, ErrorNucleo, idActor, type Ctx} from './ctx.ts';
+import {enSilencio, SILENCIO} from './cumplimiento.ts';
 
 // La cola de avisos. Todo aviso se ve dentro de la app; además, si la persona activó su teléfono, le llega como notificación.
 
 const MIN = 60_000;
 const DIA = 1440 * MIN;
-/** De noche no se molesta a quien no está en turno. Lo crítico siempre pasa. */
-const SILENCIO = {desde: '21:00', hasta: '07:00'};
 /** Minutos hasta el siguiente intento. Después del cuarto, se queda solo dentro de la app. */
 const REINTENTOS = [1, 5, 15, 15];
 
@@ -41,9 +40,8 @@ export async function directorio(tx: Ctx) {
   };
 }
 
-export const enSilencio = (d: Date, zona: string) => { const h = horaLocal(d, zona); return h >= SILENCIO.desde || h < SILENCIO.hasta; };
-
-function desde(ahora: Date, zona: string, nivel: number, enTurno: boolean): Date {
+/** Cuándo le llega de verdad: de noche, a quien no está en turno le espera hasta la mañana. */
+export function saleEn(ahora: Date, zona: string, nivel: number, enTurno: boolean): Date {
   if (nivel === 3 || enTurno || !enSilencio(ahora, zona)) return ahora;
   const hoy = fechaLocal(ahora, zona);
   return aUtc(horaLocal(ahora, zona) < SILENCIO.hasta ? hoy : sumarDias(hoy, 1), SILENCIO.hasta, zona)!;
@@ -66,7 +64,7 @@ export async function avisar(tx: Ctx, {a, clave, ...m}: Mensaje): Promise<string
   if (!para.length) return [];
   const {zonaHoraria} = await empresaDe(tx);
   const puestos = await tx.db.insert(avisos).values(para.map((p) => ({
-    ...m, clave: `${clave}:${p.id}`, empresaId: tx.empresaId, usuarioId: p.id, creadoEn: tx.ahora, enviarDesde: desde(tx.ahora, zonaHoraria, m.nivel, p.enTurno),
+    ...m, clave: `${clave}:${p.id}`, empresaId: tx.empresaId, usuarioId: p.id, creadoEn: tx.ahora, enviarDesde: saleEn(tx.ahora, zonaHoraria, m.nivel, p.enTurno),
   }))).onConflictDoNothing().returning({id: avisos.usuarioId});
   const nombres = para.filter((p) => puestos.some((x) => x.id === p.id)).map((p) => p.nombre);
   if (nombres.length) await registrar(comoTorre(tx), {accion: 'aviso_enviado', operacionId: m.operacionId, detalle: {titulo: m.titulo, nivel: m.nivel, a: nombres}});
@@ -101,7 +99,11 @@ export async function repartir(db: Db, enviar: Enviar, ahora: Date): Promise<num
     if (!a) return enviados;
     const listo = (error: string | null) => db.update(avisos).set({enviadoEn: ahora, error}).where(eq(avisos.id, a.id));
 
-    const abiertas = a.tareaIds.length ? await db.select({id: tareas.id}).from(tareas).where(and(inArray(tareas.id, a.tareaIds), notInArray(tareas.estado, ['verificada', 'cancelada']))).limit(1) : [true];
+    // Una pregunta que ya se contestó mientras esperaba su hora no suena.
+    const esPregunta = a.nivel === 1 || a.clave.startsWith('silencio:');
+    const abiertas = a.tareaIds.length ? await db.select({id: tareas.id}).from(tareas).where(and(
+      inArray(tareas.id, a.tareaIds), notInArray(tareas.estado, ['verificada', 'cancelada']), esPregunta ? or(isNull(tareas.respuestaEn), lte(tareas.respuestaEn, a.creadoEn)) : undefined,
+    )).limit(1) : [true];
     if (a.leidoEn || !abiertas.length || ahora.getTime() - a.creadoEn.getTime() > DIA) { await listo('ya no hacía falta'); continue; }
     const suyos = await db.select({s: pushSuscripciones, perfil: usuarios.perfil}).from(pushSuscripciones).innerJoin(usuarios, eq(usuarios.id, pushSuscripciones.usuarioId))
       .where(and(eq(pushSuscripciones.usuarioId, a.usuarioId), eq(usuarios.activo, true)));
