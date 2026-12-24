@@ -4,7 +4,7 @@ import {hecho} from '@/lib/textos.ts';
 import {esEncargo} from '@/nucleo/reglas.ts';
 import type {Fuente} from '@/nucleo/fuentes.ts';
 import type {Parte} from '@/nucleo/parte.ts';
-import {Avatar} from '../ui.tsx';
+import {Avatar, Logo} from '../ui.tsx';
 
 const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 interface Suceso {clave: string; en: Date; quien: string | null; texto: string; donde: string | null; color?: string}
@@ -34,15 +34,13 @@ export function EnVivo({reciente, fuentes, ahora, maximo = 9}: {reciente: Parte[
   const alla: Suceso[] = fuentes.filter((f) => f.pulso).flatMap((f) => f.pulso!.hechos.map((h) => ({clave: `${f.clave}:${h.clave}`, en: new Date(h.en), quien: h.quien, texto: h.texto, donde: f.nombre, color: f.color})));
   const lista = [...aqui, ...alla].filter((x) => x.en <= ahora).sort((a, b) => b.en.getTime() - a.en.getTime()).slice(0, maximo);
   return (
-    <section className="hoja p-5" aria-label="En vivo">
-      <h2 className="flex items-center gap-2 text-base"><span className="size-2 rounded-full bg-verde" aria-hidden />En vivo</h2>
+    <section className="hoja p-5" aria-label="Acaba de pasar">
+      <h2 className="text-lg">Acaba de pasar</h2>
       {lista.length ? (
         <ol className="mt-4 grid grid-cols-1 gap-3.5">
           {lista.map((s) => (
             <li key={s.clave} className="llega flex gap-3">
-              {s.quien ? <Avatar nombre={s.quien} className="size-7 text-[0.6875rem]" /> : (
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#020705] ring-1 ring-marca-linea" aria-hidden>{s.color ? <span className="size-2.5 rounded-full" style={{background: s.color}} /> : <span className="flex gap-1"><i className="h-2 w-1 rounded-full bg-marca" /><i className="h-2 w-1 rounded-full bg-marca" /></span>}</span>
-              )}
+              {s.quien ? <Avatar nombre={s.quien} className="size-7 text-[0.6875rem]" /> : s.color ? <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-suave" aria-hidden><span className="size-2.5 rounded-full" style={{background: s.color}} /></span> : <Logo className="size-7" />}
               <div className="min-w-0 flex-1 text-[0.8125rem] leading-snug">
                 <p className="line-clamp-3">{s.quien ? <><span className="font-medium">{s.quien.split(' ')[0]}</span> {s.texto}</> : mayuscula(s.texto)}</p>
                 <p className="mt-0.5 flex min-w-0 gap-1.5 text-tinta-3"><span className="shrink-0">{ahora.getTime() - s.en.getTime() < 60_000 ? 'ahora' : faltan(s.en, ahora)}</span>{s.donde && <span className="truncate">{s.donde}</span>}</p>

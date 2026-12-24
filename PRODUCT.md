@@ -42,7 +42,7 @@ Es el **ente central** de una empresa que trabaja con aplicaciones pequeñas, un
 - El sistema tiene presencia propia y se llama Torre: «Torre cuida 42 tareas», «Torre notó esto». Cuenta lo urgente, dice con quién hablar y también reconoce lo que salió bien.
 - Se presenta como «apoyado por inteligencia artificial» cuando la Fase 3 esté activa. Hoy Torre razona con reglas; no decir que es IA todavía.
 - Voz de copiloto: cercana, de tú, sin culpar. Nunca «incumpliste»; sí «¿te ayudo a destrabarlo?».
-- Aspecto: tablero premium y profesional, visual antes que textual, con verde profundo como color de la casa y un tono por área. Ni videojuego ni plano. Ver `DESIGN.md`.
+- Aspecto: claro, premium y profesional, visual antes que textual: blanco, negro y un solo acento naranja, el mismo aire de las demás aplicaciones de la empresa. Torre se siente presente en cada pantalla. Ni videojuego ni plano. Ver `DESIGN.md`.
 
 ## Evidence on Hand
 Solo hay datos de demostración (Hotel Mirador, ficticio). No existen clientes, testimonios ni métricas reales: no inventarlos.

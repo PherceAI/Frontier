@@ -1,7 +1,7 @@
 import type {Metadata} from 'next';
 import {notFound, redirect} from 'next/navigation';
 import Link from 'next/link';
-import {IconoArea, tono} from '@/componentes/area.tsx';
+import {IconoArea} from '@/componentes/area.tsx';
 import {Cuenta} from '@/componentes/cuenta.tsx';
 import {PencilSimpleIcon} from '@/componentes/iconos.ts';
 import {Refrescar} from '@/componentes/refrescar.tsx';
@@ -10,7 +10,6 @@ import {Luces, luzDe} from '@/componentes/luces.tsx';
 import {BotonEncargar, Revisar} from '@/componentes/mando/encargar.tsx';
 import {Etapas} from '@/componentes/mando/etapas.tsx';
 import {Barra} from '@/componentes/medidor.tsx';
-import {Protagonista, Tablero} from '@/componentes/tablero.tsx';
 import {Marca} from '@/componentes/ui.tsx';
 import {empresaActual, requerir} from '@/lib/auth/cookies.ts';
 import {dinero} from '@/lib/dinero.ts';
@@ -49,12 +48,12 @@ export default async function Expediente({params}: {params: Promise<{id: string}
 
   const historial = (
     <>
-      <h2 className="text-[0.9375rem]">Historial</h2>
+      <h2 className="text-lg">Historial</h2>
       <ol className="mt-4 text-[0.8125rem]">
         {x.historial.map((h, i) => (
           <li key={h.id} className="relative pb-5 pl-5 last:pb-0">
             {i < x.historial.length - 1 && <span className="absolute top-3 bottom-0 left-[2.5px] w-px translate-y-1 bg-linea-2" aria-hidden />}
-            <span className={`absolute top-[0.4375rem] left-0 size-1.5 rounded-full ${i ? 'bg-apagado' : 'bg-marca'}`} aria-hidden />
+            <span className={`absolute top-[0.4375rem] left-0 size-1.5 rounded-full ${i ? 'bg-apagado' : 'bg-tinta'}`} aria-hidden />
             <p><span className="font-medium">{h.actorNombre}</span> {hecho(h.accion, h.detalle)}.</p>
             <p className="mt-0.5 text-tinta-2 first-letter:uppercase">{hora(h.en)}</p>
           </li>
@@ -67,11 +66,11 @@ export default async function Expediente({params}: {params: Promise<{id: string}
   return (
     <>
       <Refrescar segundos={30} />
-      <Protagonista className="p-5 sm:p-6">
+      <section className="hoja p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <h1 className="text-[1.625rem] font-medium tracking-[-0.03em]">{op.titulo}</h1>
+              <h1>{op.titulo}</h1>
               {abierta || !viva ? <Marca nivel={null} texto={ESTADO_OPERACION[vencida ? 'expirada' : op.estado]} /> : <Marca nivel={nivelOperacion(x.tareas.map((t) => t.nivel))} />}
             </div>
             <p className="mt-1 text-tinta-2">{op.cliente}{op.contacto ? `, ${op.contacto}` : ''}. Expediente {String(op.numero).padStart(4, '0')}, versión {op.versionActual}</p>
@@ -82,8 +81,8 @@ export default async function Expediente({params}: {params: Promise<{id: string}
           </div>
         </div>
         {viva && !vencida && <div className="mt-6"><Etapas v={{...etapaDe({...op, pagadoCentavos: x.pagadoCentavos, luces: vivas}, ctx.ahora), luces: vivas}} /></div>}
-      </Protagonista>
-      <Tablero className="mt-4">
+      </section>
+      <section className="hoja mt-4 overflow-hidden">
         <dl className="grid grid-cols-2 gap-x-6 gap-y-4 p-5 md:grid-cols-4">
           {variosDias(op.inicio, op.fin) ? <>{dato('Llegan', <span className="inline-block first-letter:uppercase">{hora(op.inicio)}</span>)}{dato('Se van', <span className="inline-block first-letter:uppercase">{hora(op.fin)}</span>)}</>
             : dato('Cuándo', <><span className="block first-letter:uppercase">{dia(op.inicio, ctx.ahora, zona)}</span>{horario(op.inicio, op.fin, zona)}</>)}
@@ -91,21 +90,21 @@ export default async function Expediente({params}: {params: Promise<{id: string}
           {dato(e.vocabulario.cantidad, op.cantidad)}
           {(datos.montaje || x.recursos.length > 0) && dato(e.vocabulario.montaje, datos.montaje ?? 'Por definir')}
         </dl>
-        {datos.items.length > 0 && <ul className="flex flex-wrap gap-1.5 border-t border-linea p-4 px-5" aria-label="Incluye">{datos.items.map((i, n) => <li key={n} className="pastilla h-auto min-h-7 bg-marca-suave py-0.5 whitespace-normal text-marca-2">{i.cantidad > 1 ? `${i.cantidad} × ${i.descripcion}` : i.descripcion}</li>)}</ul>}
+        {datos.items.length > 0 && <ul className="flex flex-wrap gap-1.5 border-t border-linea p-4 px-5" aria-label="Incluye">{datos.items.map((i, n) => <li key={n} className="pastilla h-auto min-h-7 bg-suave py-0.5 whitespace-normal">{i.cantidad > 1 ? `${i.cantidad} × ${i.descripcion}` : i.descripcion}</li>)}</ul>}
         {datos.notas && <p className="border-t border-linea px-5 py-4 whitespace-pre-line text-tinta-2 sm:px-5">{datos.notas}</p>}
-      </Tablero>
+      </section>
 
       <div className="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="min-w-0 space-y-6">
           <section>
-            <h2 className="mb-3 text-base">Tareas</h2>
+            <h2 className="mb-3 text-xl">Tareas</h2>
             {areas.length ? (
               <div className="grid gap-3">
                 {areas.map((area) => {
                   const suyas = x.tareas.filter((t) => t.area === area);
                   const vivas = suyas.filter((t) => t.estado !== 'cancelada');
                   return (
-                    <div key={area} style={tono(suyas[0].areaClave)} className="tono hoja px-5">
+                    <div key={area} className="hoja px-5">
                       <div className="flex items-center justify-between gap-4 py-3.5">
                         <h3 className="flex min-w-0 items-center gap-2.5 text-[0.9375rem]"><IconoArea clave={suyas[0].areaClave} className="size-8" tamano={17} /> {area}</h3>
                         <Luces className="focos-grandes shrink-0" luces={vivas.map((t) => ({...t, trabada: t.estado === 'bloqueada' || ctx.ahora > t.venceEn}))} />
@@ -150,7 +149,7 @@ export default async function Expediente({params}: {params: Promise<{id: string}
 
         <div className="order-first grid gap-5 xl:order-none">
           <section className="hoja p-5">
-            <div className="flex items-baseline justify-between gap-4"><h2 className="text-[0.9375rem]">Pago</h2><span className="text-sm text-tinta-2">de {dinero(op.totalCentavos)}</span></div>
+            <div className="flex items-baseline justify-between gap-4"><h2 className="text-lg">Pago</h2><span className="text-sm text-tinta-2">de {dinero(op.totalCentavos)}</span></div>
             <p className="mt-2 text-[1.75rem] leading-none font-medium tracking-[-0.03em]">{dinero(x.pagadoCentavos)}</p>
             <Barra parte={op.totalCentavos ? x.pagadoCentavos / op.totalCentavos : 0} className="mt-3 h-3" />
             {abierta && (

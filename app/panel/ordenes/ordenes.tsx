@@ -5,7 +5,7 @@ import {accionPausarRutina, accionRecordar, accionRetirar} from '@/app/acciones.
 import {IconoArea} from '@/componentes/area.tsx';
 import {CaretDownIcon, MagnifyingGlassIcon, PencilSimpleIcon, PlusIcon, RepeatIcon, XIcon} from '@/componentes/iconos.ts';
 import {Encargar, Revisar} from '@/componentes/mando/encargar.tsx';
-import {Orden, PILDORA, type AreaElegible} from '@/componentes/orden.tsx';
+import {Orden, type AreaElegible} from '@/componentes/orden.tsx';
 import {Aviso, Marca, Vacio} from '@/componentes/ui.tsx';
 import {usarAccion} from '@/componentes/usar-accion.ts';
 import {cuando} from '@/lib/fechas.ts';
@@ -96,7 +96,7 @@ export function Ordenes({ver, abiertas, cerradas, rutinas, ejemplos, areas, gent
     <>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div role="group" aria-label="Qué ver" className="flex gap-1.5">
-          {([['abiertas', 'Abiertas', abiertas.length], ['rutinas', 'Rutinas', rutinas.length], ['cerradas', 'Terminadas', 0]] as const).map(([v, t, n]) => <button key={v} type="button" aria-pressed={vista === v} className={PILDORA} onClick={() => ir(v)}>{t}{n > 0 && <span className="font-normal text-tinta-2">{n}</span>}</button>)}
+          {([['abiertas', 'Abiertas', abiertas.length], ['rutinas', 'Rutinas', rutinas.length], ['cerradas', 'Terminadas', 0]] as const).map(([v, t, n]) => <button key={v} type="button" aria-pressed={vista === v} className="pildora" onClick={() => ir(v)}>{t}{n > 0 && <span className="font-normal text-tinta-3">{n}</span>}</button>)}
         </div>
         <button type="button" className="boton ml-auto max-sm:order-first max-sm:w-full" onClick={() => abrir(vista === 'rutinas' ? 'rutina' : 'orden')}><PlusIcon size={16} weight="bold" aria-hidden /> {vista === 'rutinas' ? 'Nueva rutina' : 'Nueva orden'}</button>
       </div>
@@ -112,9 +112,9 @@ export function Ordenes({ver, abiertas, cerradas, rutinas, ejemplos, areas, gent
           : vista === 'cerradas' ? <Vacio titulo="Todavía no se termina ninguna">Aquí queda quién hizo cada cosa y si llegó a tiempo.</Vacio>
             : (
               <section className="hoja p-5 sm:p-6">
-                <h2 className="text-base">Lo que se hace todos los días, que lo pida Torre</h2>
+                <h2 className="text-lg">Lo que se hace todos los días, que lo pida Torre</h2>
                 <p className="mt-1 max-w-[60ch] text-pretty text-tinta-2">Una rutina aparece sola a su hora, busca quién la haga y te avisa si nadie la toma. Empieza con una de estas o crea la tuya.</p>
-                <ul className="mt-4 grid gap-2 sm:grid-cols-2">{ejemplos.map((x) => <li key={x.titulo}><button type="button" className="flex w-full items-center gap-3 rounded-2xl border border-linea-2 p-3 text-left transition-colors duration-100 hover:border-marca" onClick={() => abrir('rutina', x)}><IconoArea clave={x.area} /><span className="min-w-0"><span className="block leading-snug font-medium">{x.titulo}</span><span className="block text-[0.8125rem] text-tinta-2">{queDias(x.dias)}, {x.desde} a {x.hasta}</span></span></button></li>)}</ul>
+                <ul className="mt-4 grid gap-2 sm:grid-cols-2">{ejemplos.map((x) => <li key={x.titulo}><button type="button" className="flex w-full items-center gap-3 rounded-lg border border-linea-2 p-3 text-left transition-colors duration-100 hover:bg-suave" onClick={() => abrir('rutina', x)}><IconoArea clave={x.area} /><span className="min-w-0"><span className="block leading-snug font-medium">{x.titulo}</span><span className="block text-[0.8125rem] text-tinta-2">{queDias(x.dias)}, {x.desde} a {x.hasta}</span></span></button></li>)}</ul>
               </section>
             ))}
 
@@ -150,7 +150,7 @@ export function Ordenes({ver, abiertas, cerradas, rutinas, ejemplos, areas, gent
         className="cajon fixed inset-x-0 top-auto bottom-0 m-0 max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-papel text-tinta sm:inset-y-2 sm:right-2 sm:left-auto sm:max-h-none sm:w-[29rem] sm:rounded-3xl">
         {crear && (
           <div className="px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-            <div className="mb-3 flex items-center justify-between"><h2 id="titulo-dialogo" className="flex items-center gap-2 text-base">{crear === 'rutina' && <RepeatIcon size={18} aria-hidden />}{crear === 'orden' ? 'Nueva orden' : cambia?.id ? 'Cambiar rutina' : 'Nueva rutina'}</h2><button type="button" aria-label="Cerrar" className="boton boton-icono" onClick={cerrar}><XIcon size={18} weight="bold" aria-hidden /></button></div>
+            <div className="mb-3 flex items-center justify-between"><h2 id="titulo-dialogo" className="flex items-center gap-2 text-lg">{crear === 'rutina' && <RepeatIcon size={18} aria-hidden />}{crear === 'orden' ? 'Nueva orden' : cambia?.id ? 'Cambiar rutina' : 'Nueva rutina'}</h2><button type="button" aria-label="Cerrar" className="boton boton-icono" onClick={cerrar}><XIcon size={18} weight="bold" aria-hidden /></button></div>
             {crear === 'orden' ? <Orden areas={areas} gente={gente} zona={zona} ahora={ahora} alLograr={alLograr} /> : <Rutina inicial={cambia ?? {}} areas={areas} gente={gente} alLograr={alLograr} />}
           </div>
         )}

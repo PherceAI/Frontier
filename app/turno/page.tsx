@@ -15,7 +15,7 @@ import {Enfoque} from './enfoque.tsx';
 import {Marcar} from './marcar.tsx';
 
 export const metadata: Metadata = {title: 'Mi turno'};
-export const viewport: Viewport = {themeColor: '#17614a'};
+export const viewport: Viewport = {themeColor: '#ffffff'};
 
 /** Para qué es: el evento, o quién lo pidió si es una orden suelta. */
 const paraQue = (x: {clase: string; operacion: string; pide: string}) => (!esEncargo(x) ? x.operacion : x.pide === 'Rutina' ? 'Rutina de hoy' : x.pide === 'Torre' ? 'Lo pide Torre' : `Lo pide ${x.pide}`);

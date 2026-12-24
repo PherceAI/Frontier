@@ -24,14 +24,14 @@ export function Entrada({soloClave = false}: {soloClave?: boolean}) {
 
   const pestana = (m: typeof modo, texto: string) => (
     <button type="button" aria-pressed={modo === m} onClick={() => { setModo(m); setAviso(null); }}
-      className={`min-h-9 flex-1 rounded-full text-[0.8125rem] font-medium transition-colors duration-100 [@media(pointer:coarse)]:min-h-11 ${modo === m ? 'bg-papel text-tinta shadow-hoja' : 'text-tinta-2 hover:text-tinta'}`}>
+      className={`min-h-9 flex-1 rounded-md text-[0.8125rem] font-medium transition-colors duration-100 [@media(pointer:coarse)]:min-h-11 ${modo === m ? 'bg-papel text-tinta' : 'text-tinta-2 hover:text-tinta'}`}>
       {texto}
     </button>
   );
 
   return (
     <>
-      {!soloClave && <div className="flex gap-1 rounded-full bg-[#e2eae4] p-1">
+      {!soloClave && <div className="flex gap-1 rounded-lg bg-gris p-1">
         {pestana('pin', 'Soy del equipo')}
         {pestana('clave', 'Dueño o Gerencia')}
       </div>}
@@ -55,7 +55,7 @@ export function Entrada({soloClave = false}: {soloClave?: boolean}) {
             <input id="pin" name="pin" className="campo !text-lg tracking-[0.4em]" type="password" inputMode="numeric" pattern="[0-9]{4}" maxLength={4}
               title="4 números" autoComplete="off" required />
           </div>
-          <button className="boton boton-grande w-full" disabled={ocupado}>{ocupado ? 'Entrando…' : 'Entrar'}</button>
+          <button className="boton boton-marca boton-grande w-full" disabled={ocupado}>{ocupado ? 'Entrando…' : 'Entrar'}</button>
           <p className="text-sm text-tinta-2">¿Olvidaste tu PIN? Gerencia te da uno nuevo en segundos.</p>
         </form>
       ) : (
@@ -72,7 +72,7 @@ export function Entrada({soloClave = false}: {soloClave?: boolean}) {
             <label className="etiqueta" htmlFor="clave">Clave</label>
             <input id="clave" name="clave" className="campo" type="password" autoComplete="current-password" required />
           </div>
-          <button className="boton boton-grande w-full" disabled={ocupado}>{ocupado ? 'Entrando…' : 'Entrar'}</button>
+          <button className="boton boton-marca boton-grande w-full" disabled={ocupado}>{ocupado ? 'Entrando…' : 'Entrar'}</button>
         </form>
       )}
       <Aviso aviso={aviso} />

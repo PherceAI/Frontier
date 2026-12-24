@@ -21,8 +21,6 @@ export interface Inicial {
   origen?: string | null;
 }
 
-export const PILDORA = 'inline-flex min-h-9 items-center gap-1.5 rounded-full border border-linea-2 px-3 text-[0.8125rem] font-medium transition-colors duration-100 hover:border-marca aria-pressed:border-marca aria-pressed:bg-marca-suave aria-pressed:text-marca-2 disabled:opacity-60 [@media(pointer:coarse)]:min-h-11';
-
 /** Los pasos de una orden o una rutina: se cumplen uno por uno. */
 export function Pasos({puntos, cambiar, id}: {puntos: string[]; cambiar: (p: string[]) => void; id: string}) {
   const [nuevo, setNuevo] = useState('');
@@ -84,9 +82,9 @@ export function Orden({inicial = {}, resumida = false, areas, gente, zona, ahora
         </div>
         <Aviso aviso={aviso} />
         <div className="mt-4 flex flex-wrap gap-2">
-          <button className="boton boton-grande min-w-32 flex-1" disabled={ocupado || pasada} autoFocus><PaperPlaneTiltIcon size={17} aria-hidden /> {ocupado ? 'Enviando…' : 'Enviar'}</button>
-          <button type="button" className="boton boton-2 boton-grande" onClick={() => setCorta(false)}>Cambiar algo</button>
-          {alCerrar && <button type="button" className="boton boton-2 boton-grande" onClick={alCerrar}>Cancelar</button>}
+          <button className="boton boton-grande flex-1 max-sm:basis-full" disabled={ocupado || pasada} autoFocus><PaperPlaneTiltIcon size={17} aria-hidden /> {ocupado ? 'Enviando…' : 'Enviar'}</button>
+          <button type="button" className="boton boton-2 boton-grande max-sm:flex-1" onClick={() => setCorta(false)}>Cambiar algo</button>
+          {alCerrar && <button type="button" className="boton boton-2 boton-grande max-sm:flex-1" onClick={alCerrar}>Cancelar</button>}
         </div>
       </form>
     );
@@ -109,21 +107,21 @@ export function Orden({inicial = {}, resumida = false, areas, gente, zona, ahora
         <fieldset>
           <legend className="etiqueta">A quién</legend>
           <div className="flex flex-wrap gap-1.5">
-            <button type="button" aria-pressed={!usuarioId} className={PILDORA} onClick={() => setUsuarioId(null)}>Quien esté en turno</button>
-            {suyos.map((p) => <button key={p.id} type="button" aria-pressed={usuarioId === p.id} className={`${PILDORA} !pl-1.5`} onClick={() => setUsuarioId(p.id)}><Avatar nombre={p.nombre} className="size-6 text-[0.625rem]" />{p.nombre.split(' ')[0]}{!p.enTurno && <span className="font-normal text-tinta-3">fuera de turno</span>}</button>)}
+            <button type="button" aria-pressed={!usuarioId} className="pildora" onClick={() => setUsuarioId(null)}>Quien esté en turno</button>
+            {suyos.map((p) => <button key={p.id} type="button" aria-pressed={usuarioId === p.id} className="pildora !pl-1.5" onClick={() => setUsuarioId(p.id)}><Avatar nombre={p.nombre} className="size-6 text-[0.625rem]" />{p.nombre.split(' ')[0]}{!p.enTurno && <span className="font-normal text-tinta-3">fuera de turno</span>}</button>)}
           </div>
         </fieldset>
       )}
       <fieldset>
         <legend className="etiqueta">Para cuándo</legend>
-        <div className="mb-2 flex flex-wrap gap-1.5">{rapidos.map(([t, d]) => <button key={t} type="button" aria-pressed={fechaLocal(d, zona) === fecha && horaLocal(d, zona) === hora} className={PILDORA} onClick={() => { setFecha(fechaLocal(d, zona)); setHora(horaLocal(d, zona)); }}>{t}</button>)}</div>
+        <div className="mb-2 flex flex-wrap gap-1.5">{rapidos.map(([t, d]) => <button key={t} type="button" aria-pressed={fechaLocal(d, zona) === fecha && horaLocal(d, zona) === hora} className="pildora" onClick={() => { setFecha(fechaLocal(d, zona)); setHora(horaLocal(d, zona)); }}>{t}</button>)}</div>
         <div className="grid grid-cols-2 gap-2"><input type="date" aria-label="Día" className="campo" value={fecha} min={hoy} onChange={(e) => setFecha(e.target.value)} required /><input type="time" aria-label="Hora" className="campo" value={hora} onChange={(e) => setHora(e.target.value)} required /></div>
         {pasada && <p className="mt-1.5 text-[0.8125rem] text-naranja-tinta">Esa hora ya pasó.</p>}
       </fieldset>
       <div className="flex flex-wrap gap-1.5">
-        <button type="button" aria-pressed={evidencia === 'foto'} className={PILDORA} onClick={() => setEvidencia(evidencia === 'foto' ? 'confirmacion' : 'foto')}><CameraIcon size={16} aria-hidden /> Pedir foto al terminar</button>
-        <button type="button" aria-pressed={critica} className={PILDORA} onClick={() => setCritica(!critica)}>Urgente</button>
-        {!mas && <button type="button" className={`${PILDORA} border-transparent text-tinta-2`} onClick={() => setMas(true)}><PlusIcon size={14} weight="bold" aria-hidden /> Detalles y pasos</button>}
+        <button type="button" aria-pressed={evidencia === 'foto'} className="pildora" onClick={() => setEvidencia(evidencia === 'foto' ? 'confirmacion' : 'foto')}><CameraIcon size={16} aria-hidden /> Pedir foto al terminar</button>
+        <button type="button" aria-pressed={critica} className="pildora" onClick={() => setCritica(!critica)}>Urgente</button>
+        {!mas && <button type="button" className="quieto" onClick={() => setMas(true)}><PlusIcon size={14} weight="bold" aria-hidden /> Detalles y pasos</button>}
       </div>
       {mas && (
         <div className="entra grid gap-4">

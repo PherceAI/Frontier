@@ -1,87 +1,88 @@
 # Sistema visual de Torre de Control
 
-Dos ambientes con las mismas piezas:
-- **Sala de control** (`.noche`, Gerencia y Dirección): oscura, como una central de mando. Torre en el centro, el hotel conectado a su alrededor y todo al momento.
-- **Mi turno** (el personal): clara y con botones grandes, para leer al sol y con una mano. Torre va arriba, en lo oscuro, y habla de una sola cosa.
-
-Tarjetas sobre un fondo apenas verdoso y una sola pieza protagonista en verde profundo.
+Blanco, negro y un solo acento naranja, con mucho aire. Encima, alguien que acompaña: Torre, una cara hecha de puntos de luz.
+Es el mismo aire de las demás aplicaciones de la empresa: quien pasa de una a otra no siente que cambió de casa.
 Los valores viven en `app/globals.css`; este archivo explica cómo usarlos.
 
-Ni videojuego (sombras pesadas, botones con relieve, brillos) ni plano y gris (todo blanco con líneas). El color siempre dice algo.
+Ni videojuego (sombras pesadas, brillos, degradados) ni plano y gris. El color siempre dice algo.
 
 ## Cada pantalla responde una pregunta
 
 | Quién | Su pregunta | Cómo se responde |
 |---|---|---|
-| Dueño y Gerencia (`/torre`) | ¿Cómo va el hotel y qué me necesita? | Torre lo dice en una frase; el mapa muestra cada área y cada aplicación, y lo que espera una decisión se resuelve ahí mismo |
+| Dueño y Gerencia (`/torre`) | ¿Cómo va el hotel y qué me necesita? | Torre lo dice en una frase; el mapa muestra cada área, y lo que espera una decisión se resuelve ahí mismo |
 | Gerencia (`/panel/ordenes`) | ¿Qué pedí y en qué quedó? | Órdenes abiertas, rutinas y terminadas, con buscador y páginas |
 | Gerencia (`/panel`) | ¿Cómo van los eventos? | Los próximos días, el recorrido de cada reserva y sus áreas |
 | Empleado (`/turno`) | ¿Qué hago ahora? | Una sola tarea a la vez, con su teclado, su cámara o un botón grande |
 
 ## Las cuatro ideas
 
-1. **Lleno está hecho, rayado falta.** Vale para todo: el medidor, el cobro, los días y las tareas de cada área. Se aprende una vez.
-2. **Una protagonista por pantalla.** `Protagonista` (verde profundo, `.hondo`) lleva lo más importante: la cuenta regresiva y el recorrido Apartado → Preparando → Listo → En curso → Cobrado, como el de un pedido.
-3. **Cada área tiene su tono y su ícono** (`componentes/area.tsx`). Todos los tonos son fríos.
-4. **Los cálidos son solo para avisar.** Amarillo, naranja y rojo nunca decoran, y la causa siempre está escrita cerca.
+1. **Lleno está hecho, vacío falta.** Los puntos son el idioma de la casa: las tareas, la cara de Torre, la onda y el piso del mapa.
+2. **Un botón naranja por pantalla:** el siguiente paso. Las demás acciones van en negro, o en blanco con borde.
+3. **Durazno es «aquí falta algo».** Ningún área tiene color propio: cada una tiene su ícono, y solo se pinta la que pide ayuda. Lo que no tiene a nadie va con borde punteado.
+4. **Lo que dice Torre lleva sus dos esquinas naranjas** (`marco-arriba`, `marco-abajo`): su tarjeta y «Para decidir». Nada más las usa.
 
 ## Color
 
 | Token | Valor | Uso |
 |---|---|---|
-| `bosque` | `#0f3f2f` | Marca, pestaña elegida, protagonista |
-| `marca`, `marca-2` | `#1b7a55`, `#125a3e` | Acción y selección. El único color de acción |
-| `marca-suave`, `marca-linea` | `#e4f4eb`, `#a9d8bf` | Opción elegida y su borde |
-| `pista`, `papel`, `suave` | `#eff3ef`, `#ffffff`, `#f4f7f4` | Fondo, tarjetas, franjas |
-| `tinta`, `tinta-2`, `tinta-3` | `#14231c`, `#4c5d54`, `#5f7067` | Título, apoyo, texto tenue |
-| `amarillo`, `naranja`, `rojo` | `#dc9a17`, `#e2642a`, `#d23743` | Por revisar, atrasado, en riesgo |
+| `pista`, `papel` | `#fafafa`, `#ffffff` | Fondo y tarjetas |
+| `suave`, `gris` | `#f5f5f5`, `#ebebeb` | Franjas, pestañas, lo que está de fondo |
+| `linea`, `linea-2` | `#e5e5e5`, `#d4d4d4` | Bordes |
+| `tinta`, `tinta-2`, `tinta-3` | `#171717`, `#525252`, `#6b6b6b` | Título y acción, apoyo, texto tenue |
+| `marca` | `#f0360a` | El acento: puntos, esquinas, pestaña activa |
+| `marca-boton`, `marca-2` | `#dd2f06`, `#c62b05` | Botón naranja y texto naranja: con estos sí se lee |
+| `marca-suave`, `marca-linea` | `#fff1ea`, `#ffd0bf` | Durazno y su borde |
+| `verde`, `amarillo`, `rojo` | `#15803d`, `#d18700`, `#b3141d` | Va bien, espera, riesgo. Siempre con su palabra al lado |
 
-- `.hondo` reescribe los tokens para sus hijos: dentro se usan los mismos nombres. `.claro` los devuelve, para lo que se abre desde ahí.
-- `.tono` recibe un matiz en `--h` y entrega `--tono`, `--tono-suave`, `--tono-medio` y `--tono-tinta`. Lo usan las áreas y los tipos de reserva: estadías en verde, eventos en índigo.
-- Un área nueva sin entrada propia recibe un tono estable, calculado con su nombre.
-- `.noche` reescribe los mismos tokens en oscuro. No se usan colores sueltos: si algo no se lee ahí, falta un token.
+- No se usan colores sueltos en las pantallas. Si algo no se lee, falta un token.
 - En los avisos y en los eventos, al Dueño se le muestra en amarillo lo que Gerencia ya está resolviendo. En la sala de control los dos ven lo mismo.
 
 ## Letra
-Geist, pesos 400 y 500. Títulos de 28 px y cifras grandes con espaciado de −0,03 em. Los números que cambian llevan ancho fijo.
+Instrument Sans. El título de la pantalla en peso 400 y grande (27 px en el teléfono, 34 px en computadora); los de sección en 500 y los de cada cosa en 600. Los números llevan ancho fijo.
 
 ## Forma
-- Tarjetas con radio de 18 a 20 px y una sombra que casi no se ve. Nunca una tarjeta dentro de otra.
-- Botones y pestañas en píldora, sin relieve. Una sola acción principal por tarjeta; lo demás es secundario.
-- Movimiento corto y una sola vez: al abrir, los medidores se llenan. Se apaga si la persona pidió menos movimiento.
+- Tarjetas blancas con una línea de 1 px y radio de 12 px, sin sombra. Solo lo que flota (diálogos, lo que comenta Torre) la lleva. Nunca una tarjeta dentro de otra.
+- Botones, campos y opciones con radio de 8 px. Redondos, solo los puntos, los contadores, las personas, los interruptores y las áreas del mapa.
+- Cada decisión cabe en una línea: su botón, «¿Por qué?» y «Más».
 
 ## Piezas
 
 | Pieza | Dónde | Qué muestra |
 |---|---|---|
-| `Protagonista`, `Foco` | `tablero.tsx`, `mando/resumen.tsx` | Lo próximo, o la reserva elegida |
-| `Medidor`, `Barra` | `medidor.tsx` | Avance de tareas y dinero recibido |
-| `Etapas` | `mando/etapas.tsx` | El recorrido de una reserva |
-| `Pista` | `mando/pista.tsx` | Los próximos 10 días. En el teléfono, una lista |
-| `Mapa` | `mando/mapa.tsx` | Una tarjeta por área: cómo va, cuánto lleva y quién está |
-| `Luces` | `luces.tsx` | Una cápsula por tarea |
-| `Actividad` | `actividad.tsx` | Lo último que pasó. Lo que hizo el sistema solo lleva su logo |
-| `Ser`, `Dicho` | `ser.tsx` | Torre: su cara dice cómo está todo (calma, atenta, alerta, pensando, hablando, celebra, duerme) y lo que dice aparece palabra por palabra |
-| `Mapa` | `sala/mapa.tsx` | Torre conectada a cada área y a cada aplicación |
-| `Asuntos` | `sala/asuntos.tsx` | Lo que espera una decisión, con cómo resolverlo ahí mismo |
-| `EnVivo` | `sala/envivo.tsx` | Lo que está pasando, también en las otras aplicaciones |
-| `Orden` | `orden.tsx` | Encargarle algo a alguien, o pedirlo a otra área |
-| `Acompana` | `acompana.tsx` | Torre a mano en las demás pantallas de mando |
+| `Ser` | `ser.tsx` | La cara de Torre: cómo está todo. Mira lo que tocas |
+| `Onda`, `Dicho` | `ser.tsx` | Los puntos detrás de lo que dice, y lo que dice, palabra por palabra |
+| `Cara`, `Onda`, `Campo` | `lib/puntos.ts` | El motor de puntos: un solo reloj a 30 cuadros por segundo, y nada si no está a la vista |
+| `Mapa`, `Tablerito` | `sala/mapa.tsx` | Torre conectada a cada área. En el teléfono, las mismas áreas en dos columnas |
+| `Asuntos` | `sala/asuntos.tsx` | «Para decidir»: qué pasa, por qué y cómo resolverlo ahí mismo |
+| `Consola` | `sala/voz.tsx` | Para preguntarle o pedirle algo |
+| `EnVivo` | `sala/envivo.tsx` | «Acaba de pasar», también en las otras aplicaciones |
+| `Acompana` | `acompana.tsx`, frases en `lib/compania.ts` | Torre en la esquina de las demás pantallas: comenta lo que hay en cada una |
 | `Companero` | `turno/companero.tsx` | En qué puede ayudar Torre a quien está trabajando |
+| `Orden` | `orden.tsx` | Encargarle algo a alguien, o pedirlo a otra área |
+| `Luces`, `Barra` | `luces.tsx`, `medidor.tsx` | Un punto por tarea; el dinero recibido y lo cumplido |
+| `Foco`, `Etapas`, `Pista`, `Mapa` | `mando/` | Lo próximo, el recorrido Apartado → Cobrado, los 10 días y una tarjeta por área |
+| `Actividad` | `actividad.tsx` | Lo último que pasó. Lo que hizo el sistema solo lleva su logo |
 
 En el mando todo está conectado: al elegir una reserva, el resto del tablero muestra solo lo suyo y las áreas que no participan se apagan.
 
 ## Presencia
 Torre es alguien que está ahí, no una función escondida.
+- **Su cara nunca miente:** sale del parte, no de la decoración. Si está en calma es porque no hay nada que resolver, y solo entonces se duerme (a los 90 segundos sin que nadie toque nada).
+- **Nunca hay dos caras a la vista.** Si se abre su panel, la de la esquina se va.
+- En las demás pantallas comenta una vez al entrar y se calla solo. Cada frase sale de los datos de esa pantalla; si no hay nada que decir, no dice nada.
+- Siempre se puede saber por qué: «¿Por qué?» en cada decisión y «En qué me fijé» al final.
+- «Dejar para después» aparta algo dos horas, solo en ese equipo, y siempre se puede traer de vuelta.
+- Las chispas del mapa son movimientos reales: si no pasó nada, no hay chispas.
 - «Torre revisó hace 1 min», con la hora real de la última vuelta del vigilante. Si pasan 15 minutos, se pone en rojo y lo dice.
-- **Su cara nunca miente:** sale del parte, no de la decoración. Si está en calma es porque no hay nada que resolver.
-- Es sobria: ojos, antena y luz. Sin manos, sin disfraces y sin chistes. Con menos movimiento pedido, se queda quieta.
+- Es sobria: dos ojos y una luz. Sin manos, sin disfraces y sin chistes.
+- Quien no quiera movimiento lo quita ahí mismo («Quitar movimiento») y se recuerda. Si el aparato ya lo pide, Torre se queda quieta sola.
 - La voz es la del propio aparato, solo si la persona la enciende. Nada de lo que dice sale del equipo.
 - Al empleado se le acompaña, no se le vigila. Si ya avisó un problema, no se le reclama la hora.
 
 ## Reglas
 1. Nunca desplazamiento horizontal en el teléfono.
-2. En el teléfono, lo que hay que decidir va justo después de lo próximo. En la sala de control, el resto va en pestañas (La casa, Aplicaciones, En vivo, Agenda): nunca una página larguísima.
+2. En el teléfono, lo que hay que decidir va pegado a lo que dice Torre. El resto va en pestañas (La casa, Aplicaciones, En vivo, Agenda): nunca una página larguísima.
 3. Lo primero que se lee es una frase que dice cómo va todo.
 4. En «Mi turno», el botón principal se ve sin desplazarse en un teléfono de 375 × 812.
 5. Sin etiquetas pequeñas encima de los títulos.

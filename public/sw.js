@@ -1,7 +1,7 @@
 // Solo guarda iconos y archivos con huella de Next. Nunca páginas ni datos:
 // una lista de tareas vieja es peor que un aviso de «sin señal».
-const CACHE = 'torre-v2';
-const FIJOS = ['/icono.svg', '/icono-192.png', '/icono-512.png'];
+const CACHE = 'torre-v3';
+const FIJOS = ['/icono-v2.svg', '/icono-192-v2.png', '/icono-512-v2.png'];
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
@@ -13,9 +13,9 @@ self.addEventListener('activate', (e) => {
 });
 
 const SIN_SENAL = `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sin señal</title><body style="font-family:system-ui;background:#eff3ef;color:#14231c;padding:5rem 1.5rem;max-width:26rem;margin:auto">
-<h1 style="font-size:1.4rem">Sin señal</h1><p>No podemos mostrarte tus tareas al día. Acércate a un lugar con internet.</p>
-<button onclick="location.reload()" style="font:inherit;font-weight:700;padding:.8rem 1.2rem;border:0;border-radius:99px;background:#1b7a55;color:#fff">Intentar otra vez</button>`;
+<title>Sin señal</title><body style="font-family:system-ui;background:#fafafa;color:#171717;padding:5rem 1.5rem;max-width:26rem;margin:auto">
+<h1 style="font-size:1.6rem;font-weight:400">Sin señal</h1><p>No podemos mostrarte tus tareas al día. Acércate a un lugar con internet.</p>
+<button onclick="location.reload()" style="font:inherit;font-weight:600;padding:.8rem 1.2rem;border:0;border-radius:8px;background:#171717;color:#fff">Intentar otra vez</button>`;
 
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
@@ -34,7 +34,7 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => {
   const a = e.data.json();
   e.waitUntil(self.registration.showNotification(a.titulo, {
-    body: a.texto, tag: a.id, icon: '/icono-192.png', badge: '/icono-192.png', data: {ruta: a.ruta}, requireInteraction: a.nivel === 3, vibrate: a.nivel === 3 ? [200, 80, 200, 80, 200] : [120],
+    body: a.texto, tag: a.id, icon: '/icono-192-v2.png', badge: '/icono-192-v2.png', data: {ruta: a.ruta}, requireInteraction: a.nivel === 3, vibrate: a.nivel === 3 ? [200, 80, 200, 80, 200] : [120],
   }));
 });
 

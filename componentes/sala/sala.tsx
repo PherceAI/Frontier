@@ -2,10 +2,10 @@
 
 import {useState, type ReactNode} from 'react';
 import type {Parte} from '@/nucleo/parte.ts';
-import {Ser} from '../ser.tsx';
+import {Onda, Ser} from '../ser.tsx';
 import {Asuntos} from './asuntos.tsx';
-import {Mapa, Tablerito} from './mapa.tsx';
-import {Consola, Habla, usarVoz} from './voz.tsx';
+import {Mapa, Tablerito, type Movimiento} from './mapa.tsx';
+import {Consola, Habla, Respuesta, usarVoz} from './voz.tsx';
 
 const SUGERENCIAS = ['¿Cómo va todo?', '¿Quién está en turno?', '¿Qué hay mañana?', 'Encárgale a…'];
 
@@ -13,31 +13,45 @@ const SUGERENCIAS = ['¿Cómo va todo?', '¿Quién está en turno?', '¿Qué hay
 const VISTAS = [['casa', 'La casa'], ['aplicaciones', 'Aplicaciones'], ['vivo', 'En vivo'], ['agenda', 'Agenda']] as const;
 type Vista = (typeof VISTAS)[number][0];
 
-/** El centro de mando: Torre en medio, la casa conectada a su alrededor y lo que espera una decisión, a un lado. */
-export function Sala({p, zona, partes}: {p: Pick<Parte, 'dice' | 'animo' | 'areas' | 'personas' | 'asuntos' | 'ahora'> & {movimientos: {id: number; areaClave: string | null; solo: boolean}[]}; zona: string; partes: Record<Exclude<Vista, 'casa'>, ReactNode>}) {
+type Sabe = Pick<Parte, 'saluda' | 'dice' | 'animo' | 'areas' | 'personas' | 'asuntos' | 'ahora'> & {movimientos: Movimiento[]; fijado: [string, string][]};
+
+/** El centro de mando. En pantalla grande, la casa conectada alrededor de Torre y lo que espera una decisión a un lado; en el teléfono, su tarjeta con lo mismo debajo. */
+export function Sala({p, zona, cifras, partes}: {p: Sabe; zona: string; /** En el teléfono van después de hablarle. */ cifras: ReactNode; partes: Record<Exclude<Vista, 'casa'>, ReactNode>}) {
   const [vista, setVista] = useState<Vista>('casa');
   const ver = (v: Vista) => (vista === v ? '' : 'max-lg:hidden');
   const voz = usarVoz(p.animo);
   const elegibles = p.areas.map(({id, clave, nombre}) => ({id, clave, nombre}));
+  const comun = {areas: elegibles, gente: p.personas, zona, ahora: p.ahora};
   const porArea = (a: {nombre: string}) => void voz.preguntar(`¿Cómo va ${a.nombre}?`);
   return (
-    <div className="grid grid-cols-1 items-start gap-x-6 gap-y-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
-      <div className="min-w-0">
-        <div className="max-lg:hidden"><Mapa areas={p.areas} movimientos={p.movimientos} ahora={p.ahora} alElegir={porArea}><Ser estado={voz.estado} className="w-[clamp(9.5rem,15vw,13rem)]" /></Mapa></div>
-        <div className="flex justify-center lg:hidden"><Ser estado={voz.estado} className="size-36" /></div>
-        <div className="mx-auto mt-2 max-w-[46rem]">
-          <Habla voz={voz} dice={p.dice} areas={elegibles} gente={p.personas} zona={zona} ahora={p.ahora} centrado />
-          <div className="mt-5"><Consola voz={voz} sugerencias={SUGERENCIAS} /></div>
+    // En pantalla grande son dos columnas que crecen cada una a su paso; en el teléfono, una sola fila en el orden en que se usa.
+    <div className="grid grid-cols-1 items-start gap-x-6 xl:grid-cols-[minmax(0,1fr)_25rem]">
+      <div className="min-w-0 max-xl:contents">
+        <div className="order-1 min-w-0 max-lg:marco-arriba max-lg:rounded-t-2xl max-lg:border max-lg:border-linea max-lg:bg-papel">
+          <div className="max-lg:hidden"><Mapa areas={p.areas} movimientos={p.movimientos} ahora={p.ahora} pensando={voz.pensando} alElegir={porArea}><Ser estado={voz.estado} className="size-[8rem]" /></Mapa></div>
+          <div className={`relative mx-auto max-w-[46rem] max-lg:p-4 lg:mt-3 ${voz.contesta ? '' : 'max-lg:pb-[4.25rem]'}`}>
+            {!voz.contesta && <Onda className="lg:hidden" pensando={voz.pensando} dice={voz.hecho ?? p.dice[0]} />}
+            <div className="relative flex items-start gap-3.5 lg:justify-center lg:text-center">
+              <Ser estado={voz.estado} className="size-[4.5rem] lg:hidden" />
+              <Habla voz={voz} saluda={p.saluda} dice={p.dice} />
+            </div>
+            <Respuesta voz={voz} {...comun} />
+            <div className="mt-5 max-lg:hidden"><Consola voz={voz} sugerencias={SUGERENCIAS} /></div>
+          </div>
         </div>
+        <div className={`order-6 min-w-0 lg:mt-10 ${ver('aplicaciones')}`}>{partes.aplicaciones}</div>
+        <div className={`order-8 min-w-0 lg:mt-10 ${ver('agenda')}`}>{partes.agenda}</div>
       </div>
-      <Asuntos asuntos={p.asuntos} gente={p.personas} areas={elegibles} zona={zona} ahora={p.ahora} alLograr={voz.celebrar} />
-      <div className="-mb-4 grid grid-cols-[auto_auto_auto_auto] rounded-full border border-linea p-1 lg:hidden" role="group" aria-label="Qué ver">
-        {VISTAS.map(([v, nombre]) => <button key={v} type="button" aria-pressed={vista === v} onClick={() => setVista(v)} className="min-h-11 rounded-full px-1.5 text-[0.8125rem] font-medium text-tinta-2 transition-colors duration-100 aria-pressed:bg-marca-suave aria-pressed:text-tinta">{nombre}</button>)}
+      <div className="min-w-0 max-xl:contents">
+        <Asuntos asuntos={p.asuntos} fijado={p.fijado} {...comun} alLograr={voz.celebrar} />
+        <div className="order-3 mt-4 lg:hidden"><Consola voz={voz} id="consola-tel" sugerencias={SUGERENCIAS} /></div>
+        <div className="order-4 mt-6 lg:hidden">{cifras}</div>
+        <div className="order-5 mt-6 mb-4 grid grid-cols-[auto_auto_auto_auto] rounded-lg bg-gris p-1 lg:hidden" role="group" aria-label="Qué ver">
+          {VISTAS.map(([v, nombre]) => <button key={v} type="button" aria-pressed={vista === v} onClick={() => setVista(v)} className="min-h-11 rounded-md px-1.5 text-[0.8125rem] font-medium text-tinta-2 transition-colors duration-100 aria-pressed:bg-papel aria-pressed:text-tinta">{nombre}</button>)}
+        </div>
+        <div className={`order-6 lg:hidden ${ver('casa')}`}><h2 className="sr-only">La casa ahora</h2><Tablerito areas={p.areas} ahora={p.ahora} alElegir={porArea} /></div>
+        <div className={`order-7 min-w-0 lg:mt-10 ${ver('vivo')}`}>{partes.vivo}</div>
       </div>
-      <div className={`lg:hidden ${ver('casa')}`}><h2 className="sr-only">La casa ahora</h2><Tablerito areas={p.areas} ahora={p.ahora} alElegir={(a) => { porArea(a); scrollTo({top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); }} /></div>
-      <div className={`xl:col-start-1 xl:row-start-2 ${ver('aplicaciones')}`}>{partes.aplicaciones}</div>
-      <div className={`xl:col-start-2 xl:row-span-2 xl:row-start-2 ${ver('vivo')}`}>{partes.vivo}</div>
-      <div className={`min-w-0 xl:col-start-1 xl:row-start-3 ${ver('agenda')}`}>{partes.agenda}</div>
     </div>
   );
 }

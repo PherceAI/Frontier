@@ -3,7 +3,7 @@
 import {useState} from 'react';
 import {accionGuardarRutina} from '@/app/acciones.ts';
 import {CameraIcon} from '@/componentes/iconos.ts';
-import {Pasos, PILDORA, type AreaElegible} from '@/componentes/orden.tsx';
+import {Pasos, type AreaElegible} from '@/componentes/orden.tsx';
 import {Aviso} from '@/componentes/ui.tsx';
 import {usarAccion} from '@/componentes/usar-accion.ts';
 import type {Alguien} from '@/nucleo/consultas.ts';
@@ -39,7 +39,7 @@ export function Rutina({inicial, areas, gente, alLograr}: {inicial: Partial<Ruti
       </div>
       <fieldset>
         <legend className="etiqueta">Días</legend>
-        <div className="grid grid-cols-7 gap-1.5">{SEMANA.map(([n, letra, nombre]) => <button key={n} type="button" aria-pressed={dias.includes(n)} aria-label={nombre} className={`${PILDORA} justify-center !px-0`} onClick={() => setDias(dias.includes(n) ? dias.filter((x) => x !== n) : [...dias, n])}>{letra}</button>)}</div>
+        <div className="grid grid-cols-7 gap-1.5">{SEMANA.map(([n, letra, nombre]) => <button key={n} type="button" aria-pressed={dias.includes(n)} aria-label={nombre} className={`pildora justify-center !px-0`} onClick={() => setDias(dias.includes(n) ? dias.filter((x) => x !== n) : [...dias, n])}>{letra}</button>)}</div>
       </fieldset>
       <div className="grid grid-cols-2 gap-2">
         <div><label className="etiqueta" htmlFor="r-desde">Aparece a las</label><input id="r-desde" type="time" className="campo" value={desde} onChange={(e) => setDesde(e.target.value)} required /></div>
@@ -47,8 +47,8 @@ export function Rutina({inicial, areas, gente, alLograr}: {inicial: Partial<Ruti
       </div>
       {hasta < desde && <p className="-mt-2 text-[0.8125rem] text-tinta-2">Termina al día siguiente.</p>}
       <div className="flex flex-wrap gap-1.5">
-        <button type="button" aria-pressed={foto} className={PILDORA} onClick={() => setFoto(!foto)}><CameraIcon size={16} aria-hidden /> Se cierra con foto</button>
-        <button type="button" aria-pressed={critica} className={PILDORA} onClick={() => setCritica(!critica)}>Importante</button>
+        <button type="button" aria-pressed={foto} className="pildora" onClick={() => setFoto(!foto)}><CameraIcon size={16} aria-hidden /> Se cierra con foto</button>
+        <button type="button" aria-pressed={critica} className="pildora" onClick={() => setCritica(!critica)}>Importante</button>
       </div>
       {!foto && <Pasos puntos={puntos} cambiar={setPuntos} id="rutina" />}
       <div><label className="etiqueta" htmlFor="r-det">Detalles, si hacen falta</label><textarea id="r-det" className="campo min-h-20 py-2" value={detalle} maxLength={400} onChange={(e) => setDetalle(e.target.value)} /></div>

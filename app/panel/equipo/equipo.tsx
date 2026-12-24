@@ -2,7 +2,7 @@
 
 import {useEffect, useRef, useState} from 'react';
 import {accionActivo, accionAreas, accionCrearEmpleado, accionCrearEnlace, accionNuevoPin} from '@/app/acciones.ts';
-import {iconoDeArea, tono} from '@/componentes/area.tsx';
+import {iconoDeArea} from '@/componentes/area.tsx';
 import {PlusIcon} from '@/componentes/iconos.ts';
 import {Aviso, Avatar, Vacio} from '@/componentes/ui.tsx';
 import {enumerar} from '@/lib/cambios.ts';
@@ -21,7 +21,7 @@ function Areas({areas, elegidas, cambiar}: {areas: Area[]; elegidas: string[]; c
         return (
           <label key={a.id} className="opcion min-h-9 !gap-1.5 px-2.5 text-[0.8125rem] [@media(pointer:coarse)]:min-h-11">
             <input type="checkbox" className="sr-only" checked={elegidas.includes(a.id)} onChange={(e) => cambiar(e.target.checked ? [...elegidas, a.id] : elegidas.filter((x) => x !== a.id))} />
-            <span style={tono(a.clave)} className="tono text-(--tono)"><Dibujo size={16} aria-hidden /></span> {a.nombre}
+            <Dibujo size={16} className="text-tinta-2" aria-hidden /> {a.nombre}
           </label>
         );
       })}
@@ -81,7 +81,7 @@ export function Equipo({codigo, gente, areas, central, solas}: {codigo: string; 
         </>}
         {central ? (
           <div className="hoja p-5">
-            <h2 className="text-[0.9375rem]">¿Falta alguien?</h2>
+            <h2 className="text-lg">¿Falta alguien?</h2>
             <p className="mt-2 text-tinta-2">Dale Torre desde el panel de {central.nombre} y aparece aquí. Luego elige qué áreas cubre.</p>
             <a className="boton boton-2 mt-4 w-full" href={`${central.url}/panel`} target="_top">Abrir el panel</a>
           </div>
@@ -89,7 +89,7 @@ export function Equipo({codigo, gente, areas, central, solas}: {codigo: string; 
           e.preventDefault();
           correr(() => accionCrearEmpleado(nombre, usuario, elegidas), (d) => { if (d) { mostrar({...d, usuario: usuario.trim().toLowerCase()}); setNombre(''); setUsuario(''); setElegidas([]); setAbierto(false); } });
         }}>
-          <h2 className="text-[0.9375rem]">Agregar a alguien</h2>
+          <h2 className="text-lg">Agregar a alguien</h2>
           <div className="mt-5 grid gap-4">
             <div><label className="etiqueta" htmlFor="nombre">Nombre</label><input id="nombre" className="campo" value={nombre} maxLength={80} onChange={(e) => setNombre(e.target.value)} required /></div>
             <div><label className="etiqueta" htmlFor="usuario">Usuario corto o teléfono</label><input id="usuario" className="campo" value={usuario} maxLength={40} autoCapitalize="none" onChange={(e) => setUsuario(e.target.value)} required /></div>
@@ -118,7 +118,7 @@ export function Equipo({codigo, gente, areas, central, solas}: {codigo: string; 
                 {p.activo && p.hechas > 0 && <p className="text-[0.8125rem] text-tinta-2">{p.aTiempo} de {p.hechas} a tiempo</p>}
                 {p.activo && !p.telefono && !central && <p className="text-[0.8125rem] text-tinta-3">Sin avisos en el teléfono</p>}
               </div>
-              <ul className={`flex flex-1 basis-52 flex-wrap gap-1.5 text-sm ${p.activo ? '' : 'opacity-50'}`}>{p.activo && !p.areas.length && <li className="pastilla bg-naranja-suave text-naranja-tinta">Elige sus áreas</li>}{p.areas.map((a) => <li key={a} style={tono(claveDe(a))} className="tono ficha pastilla">{(() => { const Area = iconoDeArea(claveDe(a)); return <Area size={14} aria-hidden />; })()}{a}</li>)}</ul>
+              <ul className={`flex flex-1 basis-52 flex-wrap gap-1.5 text-sm ${p.activo ? '' : 'opacity-50'}`}>{p.activo && !p.areas.length && <li className="pastilla bg-naranja-suave text-naranja-tinta">Elige sus áreas</li>}{p.areas.map((a) => <li key={a} className="ficha pastilla">{(() => { const Area = iconoDeArea(claveDe(a)); return <Area size={14} aria-hidden />; })()}{a}</li>)}</ul>
               <div className={`flex flex-wrap gap-2 lg:flex-nowrap lg:justify-end ${central ? '' : 'lg:w-[21.5rem]'}`}>
                 {p.activo && baja !== p.id && <button className="boton boton-2 boton-chico" aria-expanded={cubre?.id === p.id} aria-label={`Áreas de ${p.nombre}`} onClick={() => setCubre(cubre?.id === p.id ? null : {id: p.id, ids: areas.filter((a) => p.areas.includes(a.nombre)).map((a) => a.id)})}>Áreas</button>}
                 {central ? null : p.activo ? (baja === p.id ? (

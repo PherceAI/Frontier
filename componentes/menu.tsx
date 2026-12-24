@@ -27,10 +27,10 @@ export function Menu({abajo = false}: {abajo?: boolean}) {
   }
   return (
     <>
-      <nav aria-label="Principal" className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 rounded-full bg-papel p-1 ring-1 ring-linea lg:flex">
+      <nav aria-label="Principal" className="ml-5 hidden h-full gap-6 lg:flex">
         {paginas.map(({href, texto}) => (
           <Link key={href} href={href} aria-current={ruta === href ? 'page' : undefined}
-            className="flex h-9 items-center rounded-full px-4 font-medium text-tinta-2 transition-colors duration-150 hover:text-tinta aria-[current]:bg-bosque aria-[current]:text-white">{texto}</Link>
+            className="flex h-full items-center border-y-2 border-transparent font-medium text-tinta-2 transition-colors duration-150 hover:text-tinta aria-[current]:border-b-marca aria-[current]:text-tinta">{texto}</Link>
         ))}
       </nav>
       <Link href="/panel/nuevo" className="boton order-last ml-2 max-lg:hidden"><PlusIcon size={15} weight="bold" aria-hidden /> Crear reserva</Link>

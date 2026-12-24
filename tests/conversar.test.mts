@@ -100,7 +100,8 @@ test('el parte junta eventos, órdenes y aplicaciones, y propone a quién', asyn
   assert.deepEqual(de('fuente'), ['Quedan 84 piezas por lavar']);
   assert.equal(p.asuntos.find((x) => x.tipo === 'vencida')!.propuesta?.nombre, 'Ana', 'Pepe ya tiene algo entre manos');
   assert.equal(p.animo, 'atento');
-  assert.match(p.dice[0], /^Buen\S+ \S+, Gabriel\. \d+ cosas te necesitan/);
+  assert.match(p.saluda, /^Buen\S+ \S+, Gabriel$/);
+  assert.match(p.dice[0], /^\d+ cosas te necesitan/);
   assert.equal(p.cuenta.enTurno, 2);
   await encargar(a(gerencia, -70), {titulo: 'Lavar lo que queda', areaId: await areaDe('lavanderia'), venceEn: a(gerencia, -60).ahora, origen: 'lavanderia:por-lavar'});
   assert.deepEqual((await parte(a(gerencia, -69.95))).asuntos.filter((x) => x.tipo === 'fuente'), [], 'ya se encargó: no espera a nadie');

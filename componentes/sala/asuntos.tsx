@@ -1,76 +1,123 @@
 'use client';
 
 import Link from 'next/link';
-import {useState} from 'react';
+import {useEffect, useState, type ReactNode} from 'react';
 import {accionAsignar, accionRecordar, accionRetirar} from '@/app/acciones.ts';
 import {Responder} from '@/app/panel/responder.tsx';
 import {Resolver} from '@/app/torre/resolver.tsx';
 import type {Alguien} from '@/nucleo/consultas.ts';
 import type {Asunto} from '@/nucleo/parte.ts';
-import {CaretRightIcon} from '../iconos.ts';
+import {CaretDownIcon, XIcon} from '../iconos.ts';
 import {Encargar, Revisar} from '../mando/encargar.tsx';
 import {Orden, type AreaElegible} from '../orden.tsx';
+import {Movimiento} from '../ser.tsx';
 import {Aviso, Avatar, IconoNivel} from '../ui.tsx';
 import {usarAccion} from '../usar-accion.ts';
 
 const POR_PAGINA = 4;
-const QUIETO = 'inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-[0.8125rem] font-medium text-marca transition-colors duration-100 hover:bg-marca-suave disabled:opacity-60 [@media(pointer:coarse)]:min-h-11';
+
+/** Por qué se lo muestra: la regla que lo trajo hasta aquí, en palabras. */
+const REGLA: Record<Asunto['tipo'], string> = {
+  ayuda: 'Alguien pidió ayuda y su tarea está parada hasta que le contestes.',
+  vencida: 'Ya pasó la hora y la tarea sigue abierta.',
+  callada: 'Ya avisé y nadie contestó. Si nadie la toma, se atrasa.',
+  foto: 'Esta tarea se da por buena cuando alguien mira la foto.',
+  excepcion: 'Confirmar sin anticipo siempre lo decide una persona.',
+  lugar: 'Lo que se aparta sin anticipo se libera al vencer el plazo.',
+  fuente: 'Lo contó otra aplicación y todavía no es tarea de nadie.',
+};
 
 interface Comun {gente: Alguien[]; areas: AreaElegible[]; zona: string; ahora: Date; alLograr: (texto: string) => void}
 
-function Ficha({a, gente, areas, zona, ahora, alLograr}: {a: Asunto} & Comun) {
+function Ficha({a, primera, dejar, gente, areas, zona, ahora, alLograr}: {a: Asunto; /** Lo más grave lleva el único botón naranja. */ primera: boolean; dejar: () => void} & Comun) {
   const [abierto, setAbierto] = useState<'gente' | 'orden' | 'responder' | null>(null);
+  const [porque, setPorque] = useState(false);
+  const [mas, setMas] = useState(false);
   const {ocupado, aviso, correr} = usarAccion(alLograr);
   const sinRespuesta = a.tipo === 'vencida' || a.tipo === 'callada';
   const abrir = (que: typeof abierto) => () => setAbierto(abierto === que ? null : que);
+  /** Lo que casi nunca se usa va detrás de «Más», para que cada decisión sea una sola línea. Si hay una sola cosa, se ve de una vez. */
+  const otras: ReactNode[] = [
+    a.operacionId && !a.suelta && a.tipo !== 'lugar' && <Link key="ver" href={`/panel/eventos/${a.operacionId}`} className="quieto">Ver expediente</Link>,
+    ((sinRespuesta && a.propuesta) || a.tipo === 'ayuda') && <button key="otra" type="button" className="quieto" aria-expanded={abierto === 'gente'} onClick={abrir('gente')}>{a.propuesta ? 'Encargar a otra persona' : 'Encargar a alguien'}</button>,
+    sinRespuesta && <button key="preguntar" type="button" className="quieto" disabled={ocupado} onClick={() => correr(() => accionRecordar(a.operacionId!, 'area', a.areaClave!))}>Preguntar cómo va</button>,
+    a.suelta && <button key="retirar" type="button" className="quieto" disabled={ocupado} onClick={() => correr(() => accionRetirar(a.operacionId!))}>Ya no hace falta</button>,
+  ].filter(Boolean);
+  const principal = `boton boton-chico ${primera ? 'boton-marca' : ''}`;
   return (
-    <li className="flex gap-3 p-4">
-      <IconoNivel nivel={a.nivel} />
-      <div className="min-w-0 flex-1">
-        <h3 className="text-[0.9375rem] leading-snug text-pretty">{a.titulo}</h3>
-        <p className="mt-0.5 text-[0.8125rem] text-pretty text-tinta-2">{a.porque}</p>
-
-        {a.tipo === 'excepcion' && <Resolver id={a.excepcionId!} />}
-        {a.tipo === 'foto' && <Revisar id={a.tareaIds[0]} titulo={a.titulo} fotos={a.fotos} alLograr={alLograr} />}
-
-        {(sinRespuesta || a.tipo === 'fuente' || a.tipo === 'ayuda') && (
-          <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            {a.tipo === 'ayuda' && <button type="button" className="boton boton-chico" aria-expanded={abierto === 'responder'} onClick={abrir('responder')}>Responder</button>}
-            {sinRespuesta && a.propuesta && <button type="button" className="boton boton-chico !pl-1.5" disabled={ocupado} title={a.propuesta.porque} onClick={() => correr(() => accionAsignar(a.tareaIds, a.propuesta!.id))}><Avatar nombre={a.propuesta.nombre} className="size-5 text-[0.5625rem]" />{ocupado ? 'Enviando…' : `Encargar a ${a.propuesta.nombre.split(' ')[0]}`}</button>}
-            {a.tipo === 'fuente' && <button type="button" className="boton boton-chico" aria-expanded={abierto === 'orden'} onClick={abrir('orden')}>Convertir en orden</button>}
-            {(sinRespuesta || a.tipo === 'ayuda') && <button type="button" className={QUIETO} aria-expanded={abierto === 'gente'} onClick={abrir('gente')}>{a.propuesta ? 'A otra persona' : 'Encargar a alguien'}</button>}
-            {sinRespuesta && <button type="button" className={QUIETO} disabled={ocupado} onClick={() => correr(() => accionRecordar(a.operacionId!, 'area', a.areaClave!))}>Preguntar</button>}
-            {a.suelta && <button type="button" className={`${QUIETO} !text-tinta-2`} disabled={ocupado} onClick={() => correr(() => accionRetirar(a.operacionId!))}>Ya no hace falta</button>}
-          </div>
-        )}
-        {sinRespuesta && a.propuesta && !abierto && <p className="mt-1.5 text-[0.8125rem] text-tinta-3">{a.propuesta.porque}.</p>}
-        {abierto === 'gente' && <div className="entra"><Encargar ids={a.tareaIds} area={a.areaClave!} gente={gente} alLograr={alLograr} /></div>}
-        {abierto === 'responder' && <div className="entra"><Responder id={a.tareaIds[0]} faltante={a.faltante} atendida={a.atendida} alLograr={alLograr} /></div>}
-        {abierto === 'orden' && (
-          <div className="entra mt-4 border-t border-linea pt-4">
-            <Orden id={`o-${a.clave}`} areas={areas} gente={gente} zona={zona} ahora={ahora} alLograr={alLograr} alCerrar={() => setAbierto(null)}
-              inicial={{titulo: a.titulo.slice(0, 120), areaId: areas.find((x) => x.clave === a.areaClave)?.id, usuarioId: a.propuesta?.id, origen: a.origen}} />
-          </div>
-        )}
-        {a.operacionId && !a.suelta && <Link href={`/panel/eventos/${a.operacionId}`} className={`${QUIETO} mt-1.5 -ml-2.5`}>Ver expediente <CaretRightIcon size={12} weight="bold" aria-hidden /></Link>}
-        <Aviso aviso={aviso} />
+    <li className="px-4 py-4 sm:px-5">
+      <div className="flex items-start gap-3">
+        <IconoNivel nivel={a.nivel} className="size-7" tamano={15} />
+        <div className="min-w-0 flex-1 pt-0.5">
+          <h3 className="text-[0.9375rem] text-pretty">{a.titulo}</h3>
+          <p className="mt-0.5 text-[0.8125rem] text-pretty text-tinta-2">{a.porque}</p>
+        </div>
+        <button type="button" onClick={dejar} title="Dejar para después" aria-label={`Dejar para después: ${a.titulo}`} className="boton boton-icono -mt-1.5 -mr-2.5"><XIcon size={15} aria-hidden /></button>
       </div>
+
+      {a.tipo === 'excepcion' && <Resolver id={a.excepcionId!} />}
+      {a.tipo === 'foto' && <Revisar id={a.tareaIds[0]} titulo={a.titulo} fotos={a.fotos} alLograr={alLograr} />}
+
+      <div className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 [&>.boton+.quieto]:ml-1 [&>.quieto:first-child]:-ml-1.5">
+        {a.tipo === 'ayuda' && <button type="button" className={principal} aria-expanded={abierto === 'responder'} onClick={abrir('responder')}>Responder</button>}
+        {sinRespuesta && a.propuesta && <button type="button" className={`${principal} !pl-2`} disabled={ocupado} onClick={() => correr(() => accionAsignar(a.tareaIds, a.propuesta!.id))}><Avatar nombre={a.propuesta.nombre} className="size-5 !bg-white text-[0.5625rem]" />{ocupado ? 'Enviando…' : `Encargar a ${a.propuesta.nombre.split(' ')[0]}`}</button>}
+        {sinRespuesta && !a.propuesta && <button type="button" className={principal} aria-expanded={abierto === 'gente'} onClick={abrir('gente')}>Encargar a alguien</button>}
+        {a.tipo === 'fuente' && <button type="button" className={principal} aria-expanded={abierto === 'orden'} onClick={abrir('orden')}>Convertir en orden</button>}
+        {a.tipo === 'lugar' && a.operacionId && <Link href={`/panel/eventos/${a.operacionId}`} className={principal}>Ver expediente</Link>}
+        <button type="button" className="quieto" aria-expanded={porque} onClick={() => setPorque(!porque)}>¿Por qué?</button>
+        {otras.length === 1 ? otras : otras.length > 1 && <button type="button" className="quieto" aria-expanded={mas} onClick={() => setMas(!mas)}>Más<CaretDownIcon size={12} className={`transition-transform duration-150 ${mas ? 'rotate-180' : ''}`} aria-hidden /></button>}
+      </div>
+      {porque && <p className="entra mt-1.5 text-[0.8125rem] text-pretty text-tinta-2">{REGLA[a.tipo]}{a.propuesta && ` Propongo a ${a.propuesta.nombre.split(' ')[0]}: está ${a.propuesta.porque.charAt(0).toLowerCase()}${a.propuesta.porque.slice(1)}.`}</p>}
+      {mas && otras.length > 1 && <div className="entra mt-1 -ml-1.5 flex flex-wrap gap-x-2.5">{otras}</div>}
+      {abierto === 'gente' && <div className="entra"><Encargar ids={a.tareaIds} area={a.areaClave!} gente={gente} alLograr={alLograr} /></div>}
+      {abierto === 'responder' && <div className="entra"><Responder id={a.tareaIds[0]} faltante={a.faltante} atendida={a.atendida} alLograr={alLograr} /></div>}
+      {abierto === 'orden' && (
+        <div className="entra mt-4 border-t border-linea pt-4">
+          <Orden id={`o-${a.clave}`} areas={areas} gente={gente} zona={zona} ahora={ahora} alLograr={alLograr} alCerrar={() => setAbierto(null)}
+            inicial={{titulo: a.titulo.slice(0, 120), areaId: areas.find((x) => x.clave === a.areaClave)?.id, usuarioId: a.propuesta?.id, origen: a.origen}} />
+        </div>
+      )}
+      <Aviso aviso={aviso} />
     </li>
   );
 }
 
-/** Lo que no avanza hasta que alguien decida, con la decisión a un toque. */
-export function Asuntos({asuntos, ...comun}: {asuntos: Asunto[]} & Comun) {
+const DEJADO = 'torre:despues';
+const VUELVE_MS = 2 * 3_600_000;
+
+/** Lo que alguien dejó para después sale de su vista dos horas, solo en su equipo. Si sigue sin resolverse, vuelve. */
+function usarDespues() {
+  const [dejado, setDejado] = useState<Record<string, number>>({});
+  useEffect(() => {
+    try { setDejado(Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(DEJADO) ?? '{}') as Record<string, number>).filter(([, hasta]) => hasta > Date.now()))); } catch { /* sin memoria: se ve todo */ }
+  }, []);
+  const guardar = (d: Record<string, number>) => { setDejado(d); try { localStorage.setItem(DEJADO, JSON.stringify(d)); } catch { /* no se recuerda, pero funciona */ } };
+  return {esta: (clave: string) => clave in dejado, dejar: (clave: string) => guardar({...dejado, [clave]: Date.now() + VUELVE_MS}), traer: () => guardar({})};
+}
+
+/** Lo que no avanza hasta que alguien decida, con la decisión a un toque. En el teléfono va pegado a la tarjeta de Torre: es lo que ella encontró. */
+export function Asuntos({asuntos, fijado, ...comun}: {asuntos: Asunto[]; /** De dónde sale todo lo que dice. */ fijado: [string, string][]} & Comun) {
   const [hasta, setHasta] = useState(POR_PAGINA);
+  const despues = usarDespues();
+  const lista = asuntos.filter((a) => !despues.esta(a.clave));
+  const dejados = asuntos.length - lista.length;
   return (
-    <section aria-label="Te necesitan">
-      <h2 className="mb-3 flex items-baseline gap-2 text-base">Te necesitan <span className="text-sm font-normal text-tinta-2">{asuntos.length || ''}</span></h2>
-      {asuntos.length ? (
-        <>
-          <ul className="hoja divide-y divide-linea">{asuntos.slice(0, hasta).map((a) => <Ficha key={a.clave} a={a} {...comun} />)}</ul>
-          {asuntos.length > hasta && <button type="button" className="boton boton-2 mt-3 w-full" onClick={() => setHasta(hasta + POR_PAGINA)}>Ver {Math.min(POR_PAGINA, asuntos.length - hasta)} más</button>}
-        </>
-      ) : <p className="hoja p-5 text-tinta-2">Nada espera por ti. Lo que pase, Torre te lo dice aquí.</p>}
+    <section aria-label="Para decidir" className="order-2 marco-abajo rounded-b-2xl border border-linea bg-papel max-lg:border-t-0 lg:marco-arriba lg:mt-10 lg:rounded-2xl xl:mt-0">
+      <h2 className="flex items-baseline justify-between gap-2 border-b border-linea px-4 py-3.5 text-lg max-lg:border-t sm:px-5">Para decidir {lista.length > 0 && <span className="text-sm font-normal tracking-normal text-tinta-2">{lista.length}</span>}</h2>
+      {lista.length ? <ul className="divide-y divide-linea">{lista.slice(0, hasta).map((a, i) => <Ficha key={a.clave} a={a} primera={!i} dejar={() => despues.dejar(a.clave)} {...comun} />)}</ul>
+        : <p className="px-4 py-6 text-tinta-2 sm:px-5">{dejados ? 'Lo demás ya está resuelto.' : 'Nada espera por ti. Si algo te necesita, te lo digo aquí.'}</p>}
+      {(lista.length > hasta || dejados > 0) && (
+        <div className="grid gap-2 border-t border-linea px-4 py-3 sm:px-5">
+          {lista.length > hasta && <button type="button" className="boton boton-2 boton-chico" onClick={() => setHasta(hasta + POR_PAGINA)}>Ver {Math.min(POR_PAGINA, lista.length - hasta)} más</button>}
+          {dejados > 0 && <button type="button" className="quieto justify-self-start" onClick={despues.traer}>Mostrar lo que dejé ({dejados})</button>}
+        </div>
+      )}
+      <details className="group border-t border-linea px-4 sm:px-5">
+        <summary className="flex min-h-11 items-center gap-1.5 text-[0.875rem] font-medium text-tinta-2 hover:text-tinta">En qué me fijé <CaretDownIcon size={13} className="transition-transform duration-150 group-open:rotate-180" aria-hidden /></summary>
+        <dl className="grid gap-1 pb-2 text-[0.8125rem]">{fijado.map(([que, cuanto]) => <div key={que} className="flex justify-between gap-4"><dt className="text-tinta-2">{que}</dt><dd className="text-right font-medium">{cuanto}</dd></div>)}</dl>
+        <p className="text-[0.8125rem] text-pretty text-tinta-2">Comparo la hora de cada tarea con quién respondió. Si no tengo el dato, no lo digo.</p>
+        <Movimiento className="my-1.5 -ml-1.5" />
+      </details>
     </section>
   );
 }

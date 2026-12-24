@@ -8,7 +8,7 @@ const LUZ = {bien: 'bg-verde', atencion: 'bg-amarillo', urgente: 'bg-naranja'};
 export function Sentidos({fuentes, ahora}: {fuentes: Fuente[]; ahora: Date}) {
   return (
     <section aria-label="Las otras aplicaciones">
-      <h2 className="mb-3 text-base">Lo que cuentan las otras aplicaciones</h2>
+      <h2 className="mb-3 text-lg">Lo que cuentan las otras aplicaciones</h2>
       {fuentes.length ? (
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {fuentes.map((f) => {
@@ -18,7 +18,7 @@ export function Sentidos({fuentes, ahora}: {fuentes: Fuente[]; ahora: Date}) {
                 <div className="flex items-center gap-2">
                   <span className={`size-2 rounded-full ${viva ? LUZ[f.pulso!.nivel] : 'bg-apagado'}`} aria-hidden />
                   <h3 className="min-w-0 flex-1 truncate text-[0.9375rem]">{f.nombre}</h3>
-                  <span className="text-xs text-tinta-3">{viva ? 'En vivo' : f.estado === 'nueva' ? 'Sin conectar' : f.vistaEn ? `Calló ${faltan(f.vistaEn, ahora)}` : 'No contesta'}</span>
+                  <span className="text-xs text-tinta-3">{viva ? 'En vivo' : f.estado === 'nueva' ? '' : f.vistaEn ? `Calló ${faltan(f.vistaEn, ahora)}` : 'No contesta'}</span>
                 </div>
                 {f.pulso ? (
                   <div className={viva ? '' : 'opacity-60'}>

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import {CaretLeftIcon, CaretRightIcon, PlusIcon, UsersIcon} from '@/componentes/iconos.ts';
 import {Luces} from '@/componentes/luces.tsx';
 import {avanceDe} from '@/componentes/mando/mapa.tsx';
-import {dibujoDeClase, tonoDeClase} from '@/componentes/mando/pista.tsx';
+import {dibujoDeClase} from '@/componentes/mando/pista.tsx';
 import {Encabezado} from '@/componentes/ui.tsx';
 import {empresaActual, requerir} from '@/lib/auth/cookies.ts';
 import {aUtc, diaCorto, diaSemana, fechaLocal, horario, partesDia, sumarDias} from '@/lib/fechas.ts';
@@ -32,12 +32,12 @@ export default async function Calendario({searchParams}: {searchParams: Promise<
   const ficha = (o: (typeof ocupados)[number], conLugar = false) => {
     const tentativa = o.estado === 'tentativa';
     return (
-      <Link key={o.operacionId + o.recursoId} href={`/panel/eventos/${o.operacionId}`} style={tonoDeClase(undefined)}
-        className={`tono block rounded-xl px-2.5 py-2 text-[0.8125rem] leading-snug text-(--tono-tinta) transition-shadow duration-150 hover:shadow-[0_0_0_1.5px_var(--tono)] ${tentativa ? 'outline-[1.5px] -outline-offset-[1.5px] outline-(--tono-medio) outline-dashed' : 'bg-(--tono-suave)'}`}>
-        <span className="block text-xs">{horario(o.inicio, o.fin, zona)}</span>
+      <Link key={o.operacionId + o.recursoId} href={`/panel/eventos/${o.operacionId}`}
+        className={`block rounded-lg px-2.5 py-2 text-[0.8125rem] leading-snug transition-colors duration-150 ${tentativa ? 'border border-dashed border-apagado hover:bg-suave' : 'bg-gris/70 hover:bg-gris'}`}>
+        <span className="block text-xs text-tinta-2">{horario(o.inicio, o.fin, zona)}</span>
         <span className="block font-medium break-words">{o.titulo}</span>
         {(conLugar || tentativa) && <span className="block text-xs">{[conLugar && nombreDe.get(o.recursoId), tentativa && 'Sin confirmar'].filter(Boolean).join('. ')}</span>}
-        {!tentativa && (lucesDe.get(o.operacionId)?.length ?? 0) > 0 && <Luces luces={lucesDe.get(o.operacionId)!} className="mt-1.5 !gap-0.5" />}
+        {!tentativa && (lucesDe.get(o.operacionId)?.length ?? 0) > 0 && <Luces luces={lucesDe.get(o.operacionId)!} className="mt-1.5 " />}
       </Link>
     );
   };
@@ -47,7 +47,7 @@ export default async function Calendario({searchParams}: {searchParams: Promise<
     const clase = clasesDe(e.vocabulario).find((c) => c.clave === g.clase);
     const Dibujo = dibujoDeClase(clase);
     return (
-      <Link key={g.id} href={`/panel/eventos/${g.id}`} style={{...tonoDeClase(clase), ...style}} className={`tono tramo !h-9 hover:shadow-[0_0_0_1.5px_var(--tono)] [@media(pointer:coarse)]:!h-11 ${g.estado === 'tentativa' ? 'tramo-apartado' : ''}`}>
+      <Link key={g.id} href={`/panel/eventos/${g.id}`} style={style} className={`tramo !h-9 hover:shadow-[0_0_0_1.5px_var(--color-apagado)] [@media(pointer:coarse)]:!h-11 ${g.estado === 'tentativa' ? 'tramo-apartado' : ''}`}>
         <span className="lleno" style={{width: `${avanceDe(lucesDe.get(g.id) ?? []) * 100}%`}} aria-hidden />
         <Dibujo size={16} className="shrink-0" aria-hidden /><span className="min-w-0 flex-1 truncate">{g.titulo}</span>
         <span className="flex shrink-0 items-center gap-1 text-xs"><UsersIcon size={15} aria-hidden />{g.cantidad}</span>
@@ -73,12 +73,12 @@ export default async function Calendario({searchParams}: {searchParams: Promise<
           <li key={d} className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-3 py-4">
             <span className="text-center">
               <span className="block text-[0.8125rem] text-tinta-2">{numero(d).semana}</span>
-              <span className={`mx-auto mt-0.5 flex size-7 items-center justify-center rounded-full font-medium ${d === hoy ? 'bg-bosque text-white' : d < hoy ? 'text-tinta-3' : ''}`}>{numero(d).numero}</span>
+              <span className={`mx-auto mt-0.5 flex size-7 items-center justify-center rounded-full font-medium ${d === hoy ? 'bg-tinta text-white' : d < hoy ? 'text-tinta-3' : ''}`}>{numero(d).numero}</span>
             </span>
             <span className="space-y-2">
               {grupos.filter((g) => fechaLocal(g.inicio, zona) === d || (d === lunes && g.inicio < desde)).map((g) => estadia(g))}
               {del(d).map((o) => ficha(o, true))}
-              {d >= hoy && <Link href={`/panel/nuevo?fecha=${d}`} className="flex min-h-11 items-center gap-2 px-1 text-sm font-medium text-marca"><PlusIcon size={15} weight="bold" aria-hidden /> Reservar</Link>}
+              {d >= hoy && <Link href={`/panel/nuevo?fecha=${d}`} className="flex min-h-11 items-center gap-2 px-1 text-sm font-medium text-marca-2"><PlusIcon size={15} weight="bold" aria-hidden /> Reservar</Link>}
             </span>
           </li>
         ))}
@@ -92,7 +92,7 @@ export default async function Calendario({searchParams}: {searchParams: Promise<
               {dias.map((d) => (
                 <th key={d} aria-current={d === hoy ? 'date' : undefined} className="border-l border-linea px-2.5 py-2 font-normal">
                   <span className="block text-[0.8125rem] text-tinta-2">{numero(d).semana}</span>
-                  <span className={`-ml-1 flex size-7 items-center justify-center rounded-full font-medium ${d === hoy ? 'bg-bosque text-white' : d < hoy ? 'text-tinta-3' : ''}`}>{numero(d).numero}</span>
+                  <span className={`-ml-1 flex size-7 items-center justify-center rounded-full font-medium ${d === hoy ? 'bg-tinta text-white' : d < hoy ? 'text-tinta-3' : ''}`}>{numero(d).numero}</span>
                 </th>
               ))}
             </tr>
@@ -104,7 +104,7 @@ export default async function Calendario({searchParams}: {searchParams: Promise<
                 <td colSpan={7} className="relative p-0 align-top">
                   <div className="absolute inset-0 grid grid-cols-7">
                     {dias.map((d) => <Link key={d} href={d >= hoy ? `/panel/nuevo?fecha=${d}&clase=${c.clave}` : `?semana=${lunes}`} tabIndex={d >= hoy ? undefined : -1} aria-hidden={d < hoy || undefined} aria-label={`Reservar ${c.nombre.toLowerCase()} desde el ${diaCorto(d)}`}
-                      className={`flex items-end justify-center border-l border-linea pb-3 text-marca ${d < hoy ? 'pointer-events-none bg-suave text-transparent' : 'opacity-100 [&>svg]:opacity-0 [&>svg]:transition-opacity hover:[&>svg]:opacity-100 focus-visible:[&>svg]:opacity-100'}`}><PlusIcon size={17} weight="bold" /></Link>)}
+                      className={`flex items-end justify-center border-l border-linea pb-3 text-marca-2 ${d < hoy ? 'pointer-events-none bg-suave text-transparent' : 'opacity-100 [&>svg]:opacity-0 [&>svg]:transition-opacity hover:[&>svg]:opacity-100 focus-visible:[&>svg]:opacity-100'}`}><PlusIcon size={17} weight="bold" /></Link>)}
                   </div>
                   <div className="pointer-events-none relative grid min-h-16 grid-cols-7 content-start gap-y-1.5 py-1.5 pb-8 [&>a]:pointer-events-auto">
                     {grupos.filter((g) => g.clase === c.clave).map((g) => estadia(g, {gridColumn: `${Math.max(0, enDia(g.inicio)) + 1} / ${Math.min(6, enDia(g.fin)) + 2}`, marginInline: 4}))}
@@ -121,7 +121,7 @@ export default async function Calendario({searchParams}: {searchParams: Promise<
                       {del(d, r.id).map((o) => ficha(o))}
                       {d >= hoy && (
                         <Link href={`/panel/nuevo?fecha=${d}&recurso=${r.id}`} aria-label={`Reservar ${r.nombre} el ${diaCorto(d)}`}
-                          className="flex min-h-9 flex-1 items-center justify-center rounded-xl text-marca opacity-0 transition-[opacity,background-color] duration-200 group-hover:opacity-60 hover:bg-marca-suave hover:opacity-100! focus-visible:opacity-100 [@media(hover:none)]:opacity-60">
+                          className="flex min-h-9 flex-1 items-center justify-center rounded-lg text-marca-2 opacity-0 transition-[opacity,background-color] duration-200 group-hover:opacity-60 hover:bg-suave hover:opacity-100! focus-visible:opacity-100 [@media(hover:none)]:opacity-60">
                           <PlusIcon size={17} weight="bold" />
                         </Link>
                       )}

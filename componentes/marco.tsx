@@ -1,6 +1,7 @@
 import {Suspense} from 'react';
 import type {Viewport} from 'next';
 import {empresaActual, parteActual, requerir} from '@/lib/auth/cookies.ts';
+import {compania} from '@/lib/compania.ts';
 import type {Perfil} from '@/lib/db/schema.ts';
 import {faltan} from '@/lib/fechas.ts';
 import {misAvisos} from '@/nucleo/avisos.ts';
@@ -15,12 +16,12 @@ export const avisosDe = async (ctx: Ctx) => (await misAvisos(ctx)).map((a) => ({
   id: a.id, nivel: a.nivel, titulo: a.titulo, texto: a.texto, operacionId: a.operacionId, nuevo: !a.leidoEn, hace: ctx.ahora.getTime() - a.en.getTime() < 60_000 ? 'Ahora mismo' : faltan(a.en, ctx.ahora).replace('hace', 'Hace'),
 }));
 
-export const viewport: Viewport = {themeColor: '#06100c'};
+export const viewport: Viewport = {themeColor: '#ffffff'};
 
 /** Con quién se habla en las pantallas que no son la sala. */
 async function Compania() {
   const p = await parteActual();
-  return <Acompana dice={p.dice} animo={p.animo} cuantos={p.asuntos.length} areas={p.areas} personas={p.personas} zona={p.zona} ahora={p.ahora} />;
+  return <Acompana dice={p.dice} animo={p.animo} cuantos={p.asuntos.length} comenta={compania(p)} areas={p.areas} personas={p.personas} zona={p.zona} ahora={p.ahora} />;
 }
 
 /** Arriba, una barra delgada. En el teléfono, las secciones quedan abajo, al alcance del pulgar. */
@@ -29,9 +30,9 @@ export async function Marco({perfiles, acompana = true, children}: {perfiles: Pe
   const [e, avisos] = await Promise.all([empresaActual(), avisosDe(ctx)]);
   const dueno = ctx.actor.perfil === 'dueno';
   return (
-    <div className="noche">
-      <header className="sticky top-0 z-20 bg-pista/80 backdrop-blur-md">
-        <div className="relative mx-auto flex h-[4.25rem] max-w-[1560px] items-center gap-4 px-4 sm:px-6">
+    <>
+      <header className="sticky top-0 z-20 border-b border-linea bg-papel">
+        <div className="relative mx-auto flex h-16 max-w-[1560px] items-center gap-4 px-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-2.5">
           <Logo className="size-8" />
           <p className="min-w-0 truncate font-semibold">{e.nombre}</p>
@@ -44,9 +45,9 @@ export async function Marco({perfiles, acompana = true, children}: {perfiles: Pe
         </div>
         </div>
       </header>
-      <main className="mx-auto min-w-0 max-w-[1200px] px-4 pt-3 pb-24 has-data-ancho:max-w-[1560px] sm:px-6 lg:pb-12">{children}</main>
+      <main className="mx-auto min-w-0 max-w-[1200px] px-4 pt-6 pb-24 has-data-ancho:max-w-[1560px] sm:px-6 lg:pb-12">{children}</main>
       <Menu abajo />
       {acompana && <Suspense><Compania /></Suspense>}
-    </div>
+    </>
   );
 }

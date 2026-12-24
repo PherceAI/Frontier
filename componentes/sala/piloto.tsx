@@ -14,7 +14,7 @@ export function Piloto({piloto, sola}: {piloto: string | null; sola: Parte['sola
   return (
     <section className="hoja p-5" aria-label="Piloto automático">
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-base" id="piloto">Piloto automático</h2>
+        <h2 className="text-lg" id="piloto">Piloto automático</h2>
         <button type="button" role="switch" aria-checked={Boolean(piloto)} aria-labelledby="piloto" disabled={ocupado} className="interruptor" onClick={() => correr(() => accionPiloto(!piloto))} />
       </div>
       <p className="mt-2 text-[0.8125rem] text-pretty text-tinta-2">{piloto

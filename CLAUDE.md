@@ -9,7 +9,7 @@ Lee `README.md`, `PRODUCT.md` y `DESIGN.md`. El plan completo está en `docs/05-
 - Comunicación y cumplimiento (`nucleo/cumplimiento.ts`, `nucleo/vigilante.ts`): la Torre pregunta, espera respuesta, insiste y sube. Lee `docs/06-ciclo-de-cumplimiento.md` antes de tocar avisos o tareas.
 - Órdenes de compra: sin empezar. Esperan los ejemplos de la persona.
 - Las proporciones del hotel (1 camarero por 15 personas, 2 toallas por huésped), los `puntos` de cada tarea y los tiempos de espera son supuestos: la persona los confirmará.
-- **Torre es el ente central** (publicado el 24 de diciembre de 2026). `/torre` es la sala de control de Gerencia y Dirección: el personaje (`componentes/ser.tsx`), el mapa vivo, lo que espera una decisión, lo que pasa en este momento y las otras aplicaciones. Lo arma `nucleo/parte.ts`, que solo lee.
+- **Torre es el ente central** (publicado el 24 de diciembre de 2026). `/torre` es la sala de control de Gerencia y Dirección: el personaje (`componentes/ser.tsx`), el mapa vivo, «Para decidir», lo que pasa en este momento y las otras aplicaciones. Lo arma `nucleo/parte.ts`, que solo lee.
 - **Órdenes y rutinas** (`nucleo/encargos.ts`): cualquier cosa se le encarga a un área o a una persona. Es una `operacion` con `clase='encargo'`, así que hereda todo el ciclo de cumplimiento. El personal también puede pedirle algo a otra área.
 - **Piloto** (`nucleo/piloto.ts`): si está encendido, Torre reparte sola lo que nadie tomó entre quienes están en turno. Empieza apagado; lo enciende una persona y queda en la bitácora.
 - **Se le habla** (`nucleo/entender.ts`, `nucleo/conversar.ts`): entiende preguntas y órdenes escritas, con reglas. Una orden siempre se muestra antes de enviarse.
@@ -17,6 +17,9 @@ Lee `README.md`, `PRODUCT.md` y `DESIGN.md`. El plan completo está en `docs/05-
 - **Compañero** (`app/turno/`, frases en `lib/guia.ts`): Torre saluda, dice el siguiente paso, comenta lo que la persona va contando, celebra y recuerda lo pendiente en las otras aplicaciones.
 - Torre habla con reglas. No presentarla como IA hasta la Fase 3.
 - Fases 3 (IA con Gemini) y 4 (cierre): cada una espera el visto bueno de la persona.
+
+- **Diseño claro y compañero en cada pantalla** (24 de diciembre de 2026): reemplaza el verde oscuro. La cara, la onda y el mapa se dibujan con puntos (`lib/puntos.ts`). En las demás pantallas Torre comenta desde la esquina lo que hay en cada una (`componentes/acompana.tsx`, frases en `lib/compania.ts`). Cambiar una frase es cambiar su regla, nunca escribirla en la pantalla.
+- Pendiente: en el expediente, muy de vez en cuando React avisa que la página no coincidió (error 418) cuando el compañero tarda en llegar. Se repara solo y ya pasaba antes del rediseño.
 
 ## La puerta única
 - Con `CENTRAL_URL`, **quién entra se decide allá**, no aquí: Equipo no agrega, no da PIN ni da de baja (las acciones también se niegan en el servidor). Aquí se organiza: qué áreas cubre cada quien.

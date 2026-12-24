@@ -1,5 +1,5 @@
 import type {Luz} from '@/nucleo/consultas.ts';
-import {IconoArea, tono} from '../area.tsx';
+import {IconoArea} from '../area.tsx';
 import type {EstadoLuz} from '../estado.tsx';
 import {UserCircleDashedIcon} from '../iconos.ts';
 import {Luces, luzDe} from '../luces.tsx';
@@ -46,7 +46,7 @@ export function Mapa({celdas, elegida, alElegir, children, className = ''}: {cel
         const luz = peorDe(c.luces);
         const sola = !c.enTurno.length && !c.ajeno && ['activa', 'amarillo', 'naranja', 'rojo'].includes(luz);
         return (
-          <button key={c.clave} type="button" onClick={() => alElegir(c.clave)} aria-pressed={elegida === c.clave} data-luz={luz} data-ajeno={c.ajeno || undefined} style={tono(c.clave)} className="tono celda flex h-[6.75rem] min-w-0 flex-col p-3.5 text-left">
+          <button key={c.clave} type="button" onClick={() => alElegir(c.clave)} aria-pressed={elegida === c.clave} data-luz={luz} data-ajeno={c.ajeno || undefined} className="celda flex h-[6.75rem] min-w-0 flex-col p-3.5 text-left">
             <span className="flex w-full items-center gap-2 sm:gap-2.5">
               <IconoArea clave={c.clave} className="size-7 sm:size-9" />
               <span className="min-w-0 flex-1">
@@ -58,7 +58,7 @@ export function Mapa({celdas, elegida, alElegir, children, className = ''}: {cel
               <Luces luces={c.marcas.slice(0, 14)} className="focos-grandes min-w-0 !flex-nowrap overflow-hidden" />
               <span className="flex shrink-0 -space-x-1.5" aria-label={c.enTurno.length ? `En turno: ${c.enTurno.join(', ')}` : 'Nadie en turno'} role="img">
                 {c.enTurno.slice(0, 2).map((n) => <Avatar key={n} nombre={n} className="size-7 border-2 border-papel text-[0.6875rem]" />)}
-                {sola && <span title="Nadie en turno"><UserCircleDashedIcon size={26} className="text-naranja" aria-hidden /></span>}
+                {sola && <span title="Nadie en turno"><UserCircleDashedIcon size={26} className="text-marca-2" aria-hidden /></span>}
               </span>
             </span>
           </button>

@@ -128,27 +128,32 @@ export async function parte(ctx: Ctx) {
   const sola = {avisos: n('aviso_enviado'), encargos: n('tarea_asignada'), ordenes: n('encargo_creado')};
   return {
     empresa: e.nombre, zona, ahora: ctx.ahora, eventos, ordenes, areas, personas, fuentes, asuntos, cuenta, nivel, animo: animoDe(nivel), piloto, sola, carga, reciente,
-    dice: loQueDice(ctx, zona, asuntos, cuenta, eventos, fuentes),
+    saluda: `${saludo(ctx.ahora, zona)}, ${corto(ctx.actor.nombre)}`, dice: loQueDice(ctx, zona, asuntos, cuenta, eventos, fuentes), repaso: elRepaso(cuenta),
   };
 }
 export type Parte = Awaited<ReturnType<typeof parte>>;
 
 /** Lo primero que dice al abrir. Una idea por frase, la más importante primero. */
 function loQueDice(ctx: Ctx, zona: string, asuntos: Asunto[], c: Cuentas, eventos: Franja[], fuentes: Fuente[]): string[] {
-  const hola = `${saludo(ctx.ahora, zona)}, ${corto(ctx.actor.nombre)}.`;
   const frases: string[] = [];
   const graves = asuntos.filter((a) => a.nivel === 'rojo' || a.nivel === 'naranja');
-  if (graves.length) frases.push(`${hola} ${asuntos.length === 1 ? 'Una cosa te necesita' : `${asuntos.length} cosas te necesitan`}${graves.length < asuntos.length ? `, ${graves.length} con prisa` : ''}. ${/[?!]$/.test(graves[0].titulo) ? graves[0].titulo : `${graves[0].titulo}.`}`);
-  else if (asuntos.length) frases.push(`${hola} Nada urgente. Hay ${enPalabras(asuntos.length, 'cosa', 'cosas')} para cuando tengas un momento.`);
-  else if (c.abiertas) frases.push(`${hola} ${c.enMarcha === c.abiertas ? 'Todo lo de ahora está en marcha.' : 'Estoy pendiente de todo. Nada te necesita ahora.'}`);
-  else frases.push(`${hola} Todo en calma.`);
-  if (c.hechas) frases.push(`Hoy el equipo ya terminó ${enPalabras(c.hechas, 'tarea', 'tareas')}${c.aTiempo === c.hechas ? ', todas a tiempo' : `, ${c.aTiempo} a tiempo`}.`);
-  frases.push(c.enTurno ? `${c.enTurno === 1 ? 'Hay 1 persona' : `Hay ${c.enTurno} personas`} en turno y ${enPalabras(c.abiertas, 'cosa abierta', 'cosas abiertas')}.` : 'Nadie ha marcado su turno todavía.');
+  if (graves.length) frases.push(`${asuntos.length === 1 ? 'Una cosa te necesita' : `${asuntos.length} cosas te necesitan`}${graves.length < asuntos.length ? `, ${graves.length} con prisa` : ''}. ${/[?!]$/.test(graves[0].titulo) ? graves[0].titulo : `${graves[0].titulo}.`}`);
+  else if (asuntos.length) frases.push(`Nada urgente. Hay ${enPalabras(asuntos.length, 'cosa', 'cosas')} para cuando tengas un momento.`);
+  else if (c.abiertas) frases.push(c.enMarcha === c.abiertas ? 'Todo lo de ahora está en marcha.' : 'Estoy pendiente de todo. Nada te necesita ahora.');
+  else frases.push('Todo en calma.');
   const [sigue] = eventos.filter((f) => f.inicio > ctx.ahora && f.estado === 'confirmada');
   if (sigue) frases.push(`Lo próximo es «${sigue.titulo}», ${cuando(sigue.inicio, ctx.ahora, zona)}. ${sigue.luces.length ? `Lleva ${sigue.luces.filter((l) => l.estado === 'verificada').length} de ${sigue.luces.length} listas.` : ''}`.trim());
   const mudas = fuentes.filter((f) => f.estado === 'callada').map((f) => f.nombre);
   if (mudas.length) frases.push(`No logro oír a ${new Intl.ListFormat('es').format(mudas)}. Lo que ves de ahí puede estar atrasado.`);
   return frases;
+}
+
+/** Las cifras del día dichas en frases, para cuando preguntan cómo va todo. */
+function elRepaso(c: Cuentas): string[] {
+  return [
+    ...(c.hechas ? [`Hoy el equipo ya terminó ${enPalabras(c.hechas, 'tarea', 'tareas')}${c.aTiempo === c.hechas ? ', todas a tiempo' : `, ${c.aTiempo} a tiempo`}.`] : []),
+    c.enTurno ? `${c.enTurno === 1 ? 'Hay 1 persona' : `Hay ${c.enTurno} personas`} en turno y ${enPalabras(c.abiertas, 'cosa abierta', 'cosas abiertas')}.` : 'Nadie ha marcado su turno todavía.',
+  ];
 }
 
 /** Cuántos avisos esperan a esta persona. */

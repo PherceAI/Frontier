@@ -64,8 +64,8 @@ export function Mando({vuelos, areas, ayuda, actividad, gente, vocabulario, zona
     <div data-ancho>
       <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div>
-          <h1 className="text-[1.75rem] font-medium tracking-[-0.03em]">{vocabulario.operaciones}</h1>
-          <p className="mt-0.5 text-tinta-2">{mal ? <><span className="font-medium text-naranja-tinta">{mal} {mal === 1 ? 'área' : 'áreas'}</span> {mal === 1 ? 'necesita' : 'necesitan'} tu atención</> : activas ? 'Todo va a tiempo' : 'Sin novedades'}</p>
+          <h1>{vocabulario.operaciones}</h1>
+          <p className="mt-1 text-tinta-2">{mal ? <><span className="font-medium text-naranja-tinta">{mal} {mal === 1 ? 'área' : 'áreas'}</span> {mal === 1 ? 'necesita' : 'necesitan'} tu atención</> : activas ? 'Todo va a tiempo' : 'Sin novedades'}</p>
         </div>
         <Revision en={revisadaEn} ahora={ahora} />
         <Link href="/panel/nuevo" className="boton w-full lg:hidden"><PlusIcon size={16} weight="bold" aria-hidden /> Crear reserva</Link>
@@ -85,9 +85,9 @@ export function Mando({vuelos, areas, ayuda, actividad, gente, vocabulario, zona
           {vuelos.length > 0 && (
             <section className="hoja p-5 pt-4 max-xl:order-3">
               <div className="mb-2 flex min-h-9 items-center justify-between">
-                <h2 className="text-base">Próximos días</h2>
+                <h2 className="text-lg">Próximos días</h2>
                 <span className="-mr-2 hidden md:flex">
-                  <button type="button" onClick={() => setDesde(Math.max(0, desde - 7))} disabled={desde <= 0} aria-label="Días anteriores" className="boton boton-icono disabled:!bg-transparent disabled:opacity-40"><CaretLeftIcon size={16} /></button>
+                  <button type="button" onClick={() => setDesde(Math.max(0, desde - 7))} disabled={desde <= 0} aria-label="Días anteriores" className="boton boton-icono disabled:opacity-40"><CaretLeftIcon size={16} /></button>
                   <button type="button" onClick={() => setDesde(desde + 7)} aria-label="Días siguientes" className="boton boton-icono"><CaretRightIcon size={16} /></button>
                 </span>
               </div>
@@ -98,7 +98,7 @@ export function Mando({vuelos, areas, ayuda, actividad, gente, vocabulario, zona
           <Mapa celdas={celdas} elegida={area} alElegir={elegirArea} className="max-xl:order-4">
             <Link href="/panel/equipo" className="celda flex h-[6.75rem] flex-col p-3.5">
               <span className="flex items-center gap-2.5">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-bosque text-white" aria-hidden><UsersThreeIcon size={19} /></span>
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-tinta text-white" aria-hidden><UsersThreeIcon size={19} /></span>
                 <span><span className="block leading-tight font-medium">Equipo</span><span className="mt-0.5 block text-[0.8125rem] leading-tight text-tinta-2">{turno.length} en turno</span></span>
               </span>
               <span className="mt-auto flex h-7 -space-x-1.5" aria-hidden>{turno.slice(0, 6).map((n) => <Avatar key={n} nombre={n} className="size-7 border-2 border-papel text-[0.6875rem]" />)}</span>

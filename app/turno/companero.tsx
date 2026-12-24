@@ -18,10 +18,10 @@ export function Otras({otras}: {otras: EnOtra[]}) {
   if (!faltan.length) return null;
   return (
     <section className="hoja p-5">
-      <h2 className="text-base">También te toca</h2>
+      <h2 className="text-lg">También te toca</h2>
       <ul className="mt-1 divide-y divide-linea">
         {faltan.map((o) => {
-          const cuerpo = <><span className="flex size-10 shrink-0 items-center justify-center rounded-xl text-sm font-medium text-white" style={{background: o.color}} aria-hidden>{o.faltan}</span><span className="min-w-0 flex-1"><span className="block leading-snug font-medium">{o.texto}</span><span className="block text-[0.8125rem] text-tinta-2">En {o.nombre}</span></span></>;
+          const cuerpo = <><span className="flex size-10 shrink-0 items-center justify-center rounded-lg text-sm font-medium text-white" style={{background: o.color}} aria-hidden>{o.faltan}</span><span className="min-w-0 flex-1"><span className="block leading-snug font-medium">{o.texto}</span><span className="block text-[0.8125rem] text-tinta-2">En {o.nombre}</span></span></>;
           // Se abre en la app central, que es quien tiene su entrada a las demás.
           return <li key={o.app}>{o.url ? <a href={o.url} target="_top" className="flex items-center gap-3.5 py-3.5">{cuerpo}<CaretRightIcon size={15} className="text-tinta-3" aria-hidden /></a> : <div className="flex items-center gap-3.5 py-3.5">{cuerpo}</div>}</li>;
         })}
@@ -58,23 +58,23 @@ export function Companero({abierto, alCerrar, estado, nombre, voz, areas, pedido
   const dialogo = useRef<HTMLDialogElement>(null);
   const [pide, setPide] = useState(false);
   useEffect(() => { if (abierto) dialogo.current?.showModal(); else dialogo.current?.close(); }, [abierto]);
-  const opcion = 'flex min-h-14 w-full items-center gap-3.5 rounded-2xl border border-linea-2 px-4 text-left text-[0.9375rem] font-medium transition-colors duration-100 hover:border-marca';
+  const opcion = 'flex min-h-14 w-full items-center gap-3.5 rounded-lg border border-linea-2 px-4 text-left text-base font-medium transition-colors duration-100 hover:bg-suave';
   return (
     <dialog ref={dialogo} aria-label="Torre" onClick={(e) => e.target === e.currentTarget && alCerrar()} onClose={() => { setPide(false); alCerrar(); }}
       className="cajon fixed inset-x-0 top-auto bottom-0 mx-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl bg-papel text-tinta sm:bottom-4 sm:rounded-3xl">
       {abierto && (
         <div className="px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-          <div className="flex items-center gap-2">
-            {pide ? <button type="button" className="boton boton-icono -ml-2" aria-label="Volver" onClick={() => setPide(false)}><CaretLeftIcon size={18} weight="bold" aria-hidden /></button> : <Ser estado={estado} aros={false} className="-ml-2 size-20" />}
+          <div className="flex items-center gap-3.5">
+            {pide ? <button type="button" className="boton boton-icono -ml-2" aria-label="Volver" onClick={() => setPide(false)}><CaretLeftIcon size={18} weight="bold" aria-hidden /></button> : <Ser estado={estado} className="size-16" />}
             <p className="min-w-0 flex-1 text-lg leading-snug font-medium text-balance">{pide ? 'Pedir algo a otra área' : <Dicho texto={`¿En qué te ayudo, ${nombre}?`} />}</p>
             <button type="button" aria-label="Cerrar" className="boton boton-icono self-start" onClick={alCerrar}><XIcon size={18} weight="bold" aria-hidden /></button>
           </div>
           {pide ? <div className="entra mt-4"><Orden id="pedido" jefe={false} areas={areas} gente={[]} zona={zona} ahora={ahora} alLograr={alLograr} /></div> : (
             <>
               <div className="mt-4 grid gap-2">
-                <button type="button" className={opcion} onClick={() => setPide(true)}><PaperPlaneTiltIcon size={20} className="text-marca" aria-hidden /> Pedir algo a otra área</button>
-                {cuantas > 0 && <button type="button" className={opcion} onClick={alVerTodas}><ListChecksIcon size={20} className="text-marca" aria-hidden /> Ver todo lo de hoy</button>}
-                {voz.hayVoz && <button type="button" className={opcion} aria-pressed={voz.enVozAlta} onClick={voz.cambiarVoz}>{voz.enVozAlta ? <SpeakerHighIcon size={20} className="text-marca" aria-hidden /> : <SpeakerSlashIcon size={20} className="text-marca" aria-hidden />} {voz.enVozAlta ? 'Dejar de hablarme en voz alta' : 'Háblame en voz alta'}</button>}
+                <button type="button" className={opcion} onClick={() => setPide(true)}><PaperPlaneTiltIcon size={20} className="text-tinta-2" aria-hidden /> Pedir algo a otra área</button>
+                {cuantas > 0 && <button type="button" className={opcion} onClick={alVerTodas}><ListChecksIcon size={20} className="text-tinta-2" aria-hidden /> Ver todo lo de hoy</button>}
+                {voz.hayVoz && <button type="button" className={opcion} aria-pressed={voz.enVozAlta} onClick={voz.cambiarVoz}>{voz.enVozAlta ? <SpeakerHighIcon size={20} className="text-tinta-2" aria-hidden /> : <SpeakerSlashIcon size={20} className="text-tinta-2" aria-hidden />} {voz.enVozAlta ? 'Dejar de hablarme en voz alta' : 'Háblame en voz alta'}</button>}
               </div>
               <MisPedidos pedidos={pedidos} />
             </>

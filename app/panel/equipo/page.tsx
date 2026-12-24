@@ -22,7 +22,7 @@ export default async function PaginaEquipo() {
       <Encabezado titulo="Equipo" detalle={`${gente.filter((g) => g.enTurno).length} en turno de ${gente.filter((g) => g.activo).length}`} />
       {conTrabajo.length > 0 && (
         <section className="hoja mb-5 p-5">
-          <h2 className="text-base">Cumplido a tiempo, últimos 30 días</h2>
+          <h2 className="text-lg">Cumplido a tiempo, últimos 30 días</h2>
           <ul className="mt-4 grid gap-x-8 gap-y-4 sm:grid-cols-2 xl:grid-cols-4">
             {conTrabajo.map((a) => (
               <li key={a.clave} className="flex items-center gap-3">

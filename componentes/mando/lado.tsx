@@ -10,7 +10,7 @@ import {quienLleva} from '@/lib/textos.ts';
 import type {Alguien, Luz} from '@/nucleo/consultas.ts';
 import type {Mando, Origen, Vuelo} from '@/nucleo/mando.ts';
 import type {Clase} from '@/nucleo/reglas.ts';
-import {iconoDeArea, IconoArea, tono} from '../area.tsx';
+import {iconoDeArea, IconoArea} from '../area.tsx';
 import {Estado} from '../estado.tsx';
 import {ArmchairIcon, BellRingingIcon, CameraIcon, CaretRightIcon, HandCoinsIcon, MapPinIcon, PencilSimpleIcon, PhoneCallIcon, UsersIcon, WarningIcon, XIcon, type Icon} from '../iconos.ts';
 import {luzDe} from '../luces.tsx';
@@ -30,7 +30,7 @@ function Conteo({l}: {l: Luz}) {
   if (!l.requerida || l.contada === null) return null;
   return (
     <span className="mt-3 flex items-center gap-3 text-[0.8125rem]">
-      <Barra parte={l.contada / l.requerida} color={l.contada < l.requerida ? 'bg-naranja' : 'bg-marca'} className="h-3 flex-1" />
+      <Barra parte={l.contada / l.requerida} color={l.contada < l.requerida ? 'bg-naranja' : 'bg-tinta'} className="h-3 flex-1" />
       <span className="font-medium">{l.contada} de {l.requerida}</span>
     </span>
   );
@@ -94,7 +94,7 @@ export function Pendientes({lista, vuelos, ayuda, gente, ahora, abierto, abrir}:
   const total = lista.length + deuda.length;
   return (
     <div className="hoja overflow-hidden pb-2">
-      <h2 className="flex items-center gap-2 px-5 pt-5 pb-2 text-base">Por resolver{total > 0 && <span className="pastilla h-6 bg-naranja-suave px-2 text-naranja-tinta">{total}</span>}</h2>
+      <h2 className="flex items-center gap-2 px-5 pt-5 pb-2 text-lg">Por resolver{total > 0 && <span className="pastilla h-6 bg-naranja-suave px-2 text-naranja-tinta">{total}</span>}</h2>
       <div className={dicho ? 'px-5 pb-2 *:*:mt-1' : ''}><Aviso aviso={dicho ? {ok: true, texto: dicho} : null} /></div>
       {total ? (
         <ul>
@@ -147,7 +147,7 @@ export function DentroDeArea({clave, nombre, enTurno, luces, vuelos, gente, ahor
       <div className="flex items-center gap-3 py-4 pr-3 pl-5">
         <IconoArea clave={clave} />
         <div className="min-w-0 flex-1">
-          <h2 className="text-base">{nombre}</h2>
+          <h2 className="text-lg">{nombre}</h2>
           <p className="truncate text-[0.8125rem] text-tinta-2">{enTurno.length ? `En turno: ${enTurno.join(', ')}` : 'Nadie en turno'}</p>
         </div>
         <button type="button" onClick={alCerrar} aria-label={`Cerrar ${nombre}`} className="boton boton-icono"><XIcon size={16} /></button>
@@ -208,7 +208,7 @@ function Cadena({v, clase, cantidad, alElegirArea}: {v: Vuelo; clase: Clase | un
         return (
           <li key={o.clave}>
             <p className="flex min-h-8 items-center gap-2.5 font-medium">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-marca-suave text-marca-2" aria-hidden><Dibujo size={17} /></span><span className="min-w-0 flex-1 leading-snug">{texto}</span>
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-suave text-tinta-2" aria-hidden><Dibujo size={17} /></span><span className="min-w-0 flex-1 leading-snug">{texto}</span>
               {suelto && <span className="pastilla bg-amarillo-suave text-amarillo-tinta"><WarningIcon size={14} aria-hidden /> Sin encargado</span>}
             </p>
             {luces.length > 0 && (
@@ -219,7 +219,7 @@ function Cadena({v, clase, cantidad, alElegirArea}: {v: Vuelo; clase: Clase | un
                     <li key={l.id} className="rama">
                       <button type="button" onClick={() => alElegirArea(l.areaClave)} className="flex min-h-8 w-full items-center gap-2 rounded-xl px-1.5 text-left text-[0.8125rem] transition-colors duration-100 hover:bg-suave [@media(pointer:coarse)]:min-h-11">
                         <Estado luz={luzDe(l)} tamano={14} /><span className="min-w-0 flex-1 truncate">{l.titulo}</span>
-                        <span className="flex shrink-0 items-center gap-1.5 text-tinta-2"><span style={tono(l.areaClave)} className="tono text-(--tono)"><Area size={15} aria-hidden /></span>{l.area}</span>
+                        <span className="flex shrink-0 items-center gap-1.5 text-tinta-2"><Area size={15} aria-hidden />{l.area}</span>
                       </button>
                     </li>
                   );
@@ -243,7 +243,7 @@ export function DentroDeVuelo({v, clase, cantidad, ahora, zona, alElegirArea}: {
     <div className="hoja overflow-hidden">
       <ul className="grid grid-cols-1 gap-2 px-5 pt-5">{datos.map(([I, t]) => <li key={t} className="flex items-center gap-2.5"><I size={17} className="shrink-0 text-tinta-2" aria-hidden /><span className="first-letter:uppercase">{t}</span></li>)}</ul>
       <div className="p-5">
-        <h2 className="mb-2 text-base">Lo acordado</h2>
+        <h2 className="mb-2 text-lg">Lo acordado</h2>
         {!v.luces.length && <p className="mb-2 text-[0.8125rem] text-tinta-2">Las tareas se reparten solas al confirmar.</p>}
         <Cadena v={v} clase={clase} cantidad={cantidad} alElegirArea={alElegirArea} />
         {v.notas && <p className="mt-4 border-t border-linea pt-3 text-[0.8125rem] whitespace-pre-line text-tinta-2">{v.notas}</p>}

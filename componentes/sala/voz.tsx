@@ -9,7 +9,7 @@ import type {Animo} from '@/nucleo/parte.ts';
 import {IconoArea} from '../area.tsx';
 import {usarHabla} from '../habla.ts';
 import {CaretRightIcon, PaperPlaneTiltIcon, SpeakerHighIcon, SpeakerSlashIcon, XIcon} from '../iconos.ts';
-import {Orden, PILDORA, type AreaElegible} from '../orden.tsx';
+import {Orden, type AreaElegible} from '../orden.tsx';
 import {Dicho, type EstadoSer} from '../ser.tsx';
 import {NIVEL} from '../ui.tsx';
 
@@ -44,43 +44,48 @@ export function usarVoz(animo: Animo) {
 }
 export type Voz = ReturnType<typeof usarVoz>;
 
-/** Lo que dice y lo que contesta. Si se le pidió algo, el borrador queda listo para enviar. */
-export function Habla({voz, dice, areas, gente, zona, ahora, centrado = false}: {voz: Voz; dice: string[]; areas: AreaElegible[]; gente: Alguien[]; zona: string; ahora: Date; centrado?: boolean}) {
+/** Lo que dice. De entrada saluda y cuenta cómo va todo; después, lo que contesta. */
+export function Habla({voz, saluda, dice}: {voz: Voz; /** Solo en la sala: es el título de la pantalla. */ saluda?: string; dice: string[]}) {
   const {contesta: c, hecho} = voz;
-  const [primera, ...demas] = dice;
-  const principal = hecho ?? c?.dice ?? primera;
   const caja = useRef<HTMLDivElement>(null);
+  const suyo = hecho ?? c?.dice ?? null;
   // Lo que contesta queda a la vista, sin que haya que ir a buscarlo.
-  useEffect(() => { if (c || hecho) caja.current?.scrollIntoView({block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); }, [c, hecho]);
+  useEffect(() => { if (suyo) caja.current?.scrollIntoView({block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); }, [suyo]);
   return (
-    <div ref={caja} aria-live="polite" className={`scroll-my-24 ${centrado ? 'text-center' : ''}`}>
-      <p className="text-[1.1875rem] leading-snug font-medium tracking-[-0.015em] text-balance sm:text-[1.3125rem]"><Dicho texto={principal} /></p>
-      {!c && !hecho && demas.length > 0 && <p className={`mt-1.5 max-w-[68ch] text-pretty text-tinta-2 ${centrado ? 'mx-auto' : ''}`}>{demas.join(' ')}</p>}
-      {c && (
-        <div className="entra mt-3 text-left">
-          {c.lineas.length > 0 && (
-            <ul className="hoja max-h-[22rem] divide-y divide-linea overflow-y-auto">
-              {c.lineas.map((l, i) => {
-                const cuerpo = (
-                  <>
-                    {l.areaClave ? <IconoArea clave={l.areaClave} className="size-8" tamano={17} /> : l.nivel && <span className={`mx-3 size-2 shrink-0 rounded-full ${NIVEL[l.nivel].punto}`} aria-hidden />}
-                    <span className="min-w-0 flex-1"><span className="block leading-snug font-medium">{l.texto}</span>{l.detalle && <span className={`block text-[0.8125rem] ${l.nivel === 'rojo' ? 'text-rojo-tinta' : l.nivel === 'naranja' ? 'text-naranja-tinta' : 'text-tinta-2'}`}>{l.detalle}</span>}</span>
-                    {l.ruta && <CaretRightIcon size={14} className="shrink-0 text-tinta-3" aria-hidden />}
-                  </>
-                );
-                const clase = 'flex w-full items-center gap-3 px-3.5 py-2.5 text-left';
-                return <li key={i}>{l.ruta ? <Link href={l.ruta} className={`${clase} hover:bg-suave`}>{cuerpo}</Link> : l.texto.startsWith('¿') ? <button type="button" className={`${clase} hover:bg-suave`} onClick={() => voz.preguntar(l.texto)}>{cuerpo}</button> : <div className={clase}>{cuerpo}</div>}</li>;
-              })}
-            </ul>
-          )}
-          {c.borrador && !c.dudas && (
-            <div className="hoja mt-3 p-4 sm:p-5">
-              <Orden key={JSON.stringify(c.borrador)} id="hablada" resumida inicial={c.borrador} areas={areas} gente={gente} zona={zona} ahora={ahora} alLograr={voz.celebrar} alCerrar={voz.cerrar} />
-            </div>
-          )}
-          {c.dudas && <div className="mt-3 flex flex-wrap gap-2">{c.dudas.map((d) => <button key={d} type="button" className={PILDORA} onClick={() => voz.preguntar(`Encárgale a ${d} ${c.borrador?.titulo ?? ''}`)}>{d}</button>)}</div>}
+    <div ref={caja} aria-live="polite" className="min-w-0 flex-1 scroll-my-24 self-center">
+      {saluda && <h1 className={suyo ? 'sr-only' : ''}>{saluda}</h1>}
+      <p className={saluda && !suyo ? 'mx-auto mt-1.5 max-w-[60ch] text-base text-pretty text-tinta-2' : 'text-base leading-snug font-medium tracking-[-0.012em] text-pretty lg:text-lg lg:tracking-[-0.02em] lg:text-balance'}><Dicho texto={suyo ?? dice.join(' ')} /></p>
+    </div>
+  );
+}
+
+/** Los datos detrás de lo que contestó. Si se le pidió algo, el borrador queda listo para enviar. */
+export function Respuesta({voz, areas, gente, zona, ahora}: {voz: Voz; areas: AreaElegible[]; gente: Alguien[]; zona: string; ahora: Date}) {
+  const c = voz.contesta;
+  if (!c) return null;
+  return (
+    <div className="entra mt-4 text-left empty:hidden">
+      {c.lineas.length > 0 && (
+        <ul className="hoja max-h-[22rem] divide-y divide-linea overflow-y-auto">
+          {c.lineas.map((l, i) => {
+            const cuerpo = (
+              <>
+                {l.areaClave ? <span className="relative shrink-0"><IconoArea clave={l.areaClave} className="size-8" tamano={17} />{(l.nivel === 'rojo' || l.nivel === 'naranja') && <span className={`absolute -top-0.5 -right-0.5 size-2.5 rounded-full border-2 border-papel ${NIVEL[l.nivel].punto}`} aria-hidden />}</span> : l.nivel && <span className={`mx-3 size-2 shrink-0 rounded-full ${NIVEL[l.nivel].punto}`} aria-hidden />}
+                <span className="min-w-0 flex-1"><span className="block leading-snug font-medium">{l.texto}</span>{l.detalle && <span className={`block text-[0.8125rem] ${l.nivel === 'rojo' ? 'text-rojo-tinta' : 'text-tinta-2'}`}>{l.detalle}</span>}</span>
+                {l.ruta && <CaretRightIcon size={14} className="shrink-0 text-tinta-3" aria-hidden />}
+              </>
+            );
+            const clase = 'flex w-full items-center gap-3 px-3.5 py-2.5 text-left';
+            return <li key={i}>{l.ruta ? <Link href={l.ruta} className={`${clase} hover:bg-suave`}>{cuerpo}</Link> : l.texto.startsWith('¿') ? <button type="button" className={`${clase} hover:bg-suave`} onClick={() => voz.preguntar(l.texto)}>{cuerpo}</button> : <div className={clase}>{cuerpo}</div>}</li>;
+          })}
+        </ul>
+      )}
+      {c.borrador && !c.dudas && (
+        <div className="hoja p-4 sm:p-5">
+          <Orden key={JSON.stringify(c.borrador)} id="hablada" resumida inicial={c.borrador} areas={areas} gente={gente} zona={zona} ahora={ahora} alLograr={voz.celebrar} alCerrar={voz.cerrar} />
         </div>
       )}
+      {c.dudas && <div className="flex flex-wrap gap-2">{c.dudas.map((d) => <button key={d} type="button" className="pildora" onClick={() => voz.preguntar(`Encárgale a ${d} ${c.borrador?.titulo ?? ''}`)}>{d}</button>)}</div>}
     </div>
   );
 }
@@ -92,16 +97,17 @@ export function Consola({voz, sugerencias, id = 'consola', enfocar = false}: {vo
   const enviar = (t: string) => { void voz.preguntar(t); setTexto(''); };
   return (
     <div>
-      <form className="flex items-center gap-1.5 rounded-full border border-linea-2 bg-[#0a1610] p-1.5 pl-5 transition-colors duration-150 focus-within:border-marca" onSubmit={(e) => { e.preventDefault(); enviar(texto); }}>
+      <form className="pide p-1.5 pl-4" data-piensa={voz.pensando ? '' : undefined} onSubmit={(e) => { e.preventDefault(); enviar(texto); }}>
+        <span className="ser-aro" aria-hidden><i /></span>
         <label className="sr-only" htmlFor={id}>Háblale a Torre</label>
         <input ref={campo} id={id} className="min-h-10 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-tinta-3" value={texto} maxLength={300} autoComplete="off" enterKeyHint="send" autoFocus={enfocar}
           placeholder="Pregunta o pide algo" onChange={(e) => setTexto(e.target.value)} />
         {(voz.contesta || voz.hecho) && !texto && <button type="button" className="boton boton-icono" aria-label="Volver al resumen" onClick={voz.cerrar}><XIcon size={17} aria-hidden /></button>}
-        {voz.hayVoz && <button type="button" className="boton boton-icono" aria-pressed={voz.enVozAlta} aria-label="Que Torre hable en voz alta" title={voz.enVozAlta ? 'Habla en voz alta' : 'Está en silencio'} onClick={voz.cambiarVoz}>{voz.enVozAlta ? <SpeakerHighIcon size={19} className="text-marca" aria-hidden /> : <SpeakerSlashIcon size={19} aria-hidden />}</button>}
-        <button className="boton w-11 shrink-0 !px-0 [@media(pointer:coarse)]:w-12" aria-label="Enviar" disabled={voz.pensando || !texto.trim()}><PaperPlaneTiltIcon size={18} weight="fill" aria-hidden /></button>
+        {voz.hayVoz && <button type="button" className="boton boton-icono" aria-pressed={voz.enVozAlta} aria-label="Que Torre hable en voz alta" title={voz.enVozAlta ? 'Habla en voz alta' : 'Está en silencio'} onClick={voz.cambiarVoz}>{voz.enVozAlta ? <SpeakerHighIcon size={19} className="text-tinta" aria-hidden /> : <SpeakerSlashIcon size={19} aria-hidden />}</button>}
+        <button className="boton w-10 shrink-0 !px-0 [@media(pointer:coarse)]:w-11" aria-label="Enviar" disabled={voz.pensando || !texto.trim()}><PaperPlaneTiltIcon size={18} weight="fill" aria-hidden /></button>
       </form>
-      <div className="mt-2.5 flex flex-wrap justify-center gap-1.5">
-        {sugerencias.map((s) => <button key={s} type="button" disabled={voz.pensando} className={`${PILDORA} text-tinta-2`} onClick={() => (s.endsWith('…') ? (setTexto(s.slice(0, -1)), campo.current?.focus()) : enviar(s))}>{s}</button>)}
+      <div className="mt-2.5 flex flex-wrap gap-1.5 lg:justify-center">
+        {sugerencias.map((s) => <button key={s} type="button" disabled={voz.pensando} className="pildora" onClick={() => (s.endsWith('…') ? (setTexto(s.slice(0, -1)), campo.current?.focus()) : enviar(s))}>{s}</button>)}
       </div>
     </div>
   );

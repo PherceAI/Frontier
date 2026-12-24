@@ -31,7 +31,7 @@ export function Espacios({uno, cantidad, recursos}: {uno: string; cantidad: stri
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
       <div className="order-last">
         <form key={vez} className="hoja p-5" onSubmit={(e) => guardar(e, null, () => setVez(vez + 1))}>
-          <h2 className="text-[0.9375rem]">Agregar: {uno.toLowerCase()}</h2>
+          <h2 className="text-lg">Agregar: {uno.toLowerCase()}</h2>
           <div className="mt-4 flex flex-wrap gap-3">{campos('nuevo')}</div>
           <button className="boton mt-5 w-full" disabled={ocupado}><PlusIcon size={16} weight="bold" aria-hidden /> Agregar</button>
         </form>
@@ -48,7 +48,7 @@ export function Espacios({uno, cantidad, recursos}: {uno: string; cantidad: stri
                 </form>
               ) : (
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-marca-suave text-marca-2" aria-hidden><MapPinIcon size={19} /></span>
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-suave text-tinta-2" aria-hidden><MapPinIcon size={19} /></span>
                   <div className="min-w-0 flex-1 basis-40"><p className="font-medium break-words">{r.nombre}</p><p className="text-[0.8125rem] text-tinta-2">{r.capacidad ? `Hasta ${r.capacidad}` : 'Sin límite'}</p></div>
                   <div className="flex gap-2">
                     {quitando === r.id ? (

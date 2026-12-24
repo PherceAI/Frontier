@@ -18,7 +18,7 @@ export function Etapas({v}: {v: {etapa: Etapa; completo: boolean; luces: {estado
           <li key={e} className="relative" aria-current={aqui ? 'step' : undefined}>
             <span className="flex items-center" aria-hidden>
               <Estado luz={pasada ? 'hecha' : aqui ? 'activa' : 'vacio'} avance={preparando ? hecho / 100 : aqui ? 0.5 : 0} tamano={20} />
-              {i < ETAPAS.length - 1 && <span className="mx-1.5 h-[3px] flex-1 overflow-hidden rounded-full bg-linea-2"><span className="block h-full rounded-full bg-marca transition-[width] duration-500" style={{width: `${pasada ? 100 : preparando ? hecho : 0}%`}} /></span>}
+              {i < ETAPAS.length - 1 && <span className="mx-1.5 h-[3px] flex-1 overflow-hidden rounded-full bg-linea-2"><span className="block h-full rounded-full bg-tinta transition-[width] duration-500" style={{width: `${pasada ? 100 : preparando ? hecho : 0}%`}} /></span>}
             </span>
             {/* Si hay poco ancho se nombra solo la etapa actual; el porcentaje aparece cuando cabe. */}
             <span className={`mt-2 block text-[0.8125rem] whitespace-nowrap ${aqui ? 'font-medium text-tinta' : 'text-tinta-2 @max-md:sr-only'}`}>

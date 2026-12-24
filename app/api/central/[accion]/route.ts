@@ -15,7 +15,7 @@ const sinRomper = (s: string) => s.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0
 
 /** Página mínima para el marco de la app central: le dice qué pasó y ella sigue. */
 const pagina = (mensaje: 'pase' | 'fuera', status: number) => new NextResponse(
-  `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Torre de Control</title><body style="font:16px system-ui;padding:32px;color:#4c5d54">Vuelve a abrir Torre desde ${sinRomper(nombreCentral)}.<script>parent!==window&&parent.postMessage(${JSON.stringify({zeus: mensaje})},${JSON.stringify(urlCentral)})</script></body></html>`,
+  `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Torre de Control</title><body style="font:16px system-ui;padding:32px;color:#525252">Vuelve a abrir Torre desde ${sinRomper(nombreCentral)}.<script>parent!==window&&parent.postMessage(${JSON.stringify({zeus: mensaje})},${JSON.stringify(urlCentral)})</script></body></html>`,
   {status, headers: {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store'}},
 );
 const ir = (ruta: string) => new NextResponse(null, {status: 303, headers: {Location: ruta, 'Cache-Control': 'no-store'}});

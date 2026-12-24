@@ -23,8 +23,8 @@ function Activar() {
   const [fallo, setFallo] = useState(false);
   useEffect(() => { estadoPush().then(setEstado, () => setEstado('no-hay')); }, []);
   if (!estado) return null;
-  if (estado === 'activos') return <p className="flex items-center gap-2.5 rounded-2xl bg-verde-suave px-4 py-3 text-sm font-medium text-verde-tinta"><BellRingingIcon size={18} weight="regular" aria-hidden /> Este equipo recibe los avisos, aunque Torre esté cerrada.</p>;
-  if (estado !== 'apagados') return <p className="rounded-2xl bg-suave px-4 py-3 text-sm text-tinta-2">{AYUDA[estado]}</p>;
+  if (estado === 'activos') return <p className="flex items-center gap-2.5 rounded-lg bg-verde-suave px-4 py-3 text-sm font-medium text-verde-tinta"><BellRingingIcon size={18} weight="regular" aria-hidden /> Este equipo recibe los avisos, aunque Torre esté cerrada.</p>;
+  if (estado !== 'apagados') return <p className="rounded-lg bg-suave px-4 py-3 text-sm text-tinta-2">{AYUDA[estado]}</p>;
   return (
     <div className="rounded-2xl border border-linea p-4">
       <p className="font-semibold">Que te avise aunque no estés mirando</p>
@@ -46,13 +46,13 @@ export function Campana({avisos, empleado = false}: {avisos: AvisoVisto[]; emple
       <button type="button" aria-label={nuevos ? `Avisos, ${nuevos} sin leer` : 'Avisos'} onClick={() => { dialogo.current?.showModal(); setAbierta(true); }}
         className="boton boton-icono relative">
         <BellIcon size={20} weight="regular" aria-hidden />
-        {nuevos > 0 && <span className="absolute top-0 right-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-rojo px-1 text-[0.6875rem] leading-none font-medium text-white" aria-hidden>{Math.min(nuevos, 9)}{nuevos > 9 ? '+' : ''}</span>}
+        {nuevos > 0 && <span className="absolute top-0 right-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-marca-boton px-1 text-[0.6875rem] leading-none font-medium text-white" aria-hidden>{Math.min(nuevos, 9)}{nuevos > 9 ? '+' : ''}</span>}
       </button>
       {/* En el teléfono sube desde abajo; en computadora entra por la derecha. Al cerrar queda todo leído. */}
       <dialog ref={dialogo} aria-label="Avisos" onClick={(e) => e.target === e.currentTarget && cerrar()} onClose={() => { setAbierta(false); if (nuevos) void accionLeerAvisos(); }}
-        className="claro cajon fixed inset-x-0 top-auto bottom-0 m-0 max-h-[86dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-papel text-tinta sm:inset-y-2 sm:right-2 sm:left-auto sm:max-h-none sm:w-[23rem] sm:rounded-3xl">
+        className="cajon fixed inset-x-0 top-auto bottom-0 m-0 max-h-[86dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-papel text-tinta sm:inset-y-2 sm:right-2 sm:left-auto sm:max-h-none sm:w-[23rem] sm:rounded-3xl">
         <div className="sticky top-0 z-10 flex items-center justify-between bg-papel px-5 pt-5 pb-3">
-          <h2 className="text-base">Avisos</h2>
+          <h2 className="text-lg">Avisos</h2>
           <button type="button" aria-label="Cerrar" className="boton boton-icono" onClick={cerrar}><XIcon size={18} weight="bold" aria-hidden /></button>
         </div>
         <div className="px-5 pb-8">

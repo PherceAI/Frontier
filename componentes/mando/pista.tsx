@@ -11,9 +11,6 @@ const CARRILES = 5;
 
 export const dibujoDeClase = (clase: Clase | undefined): Icon => (clase?.estadia ? SuitcaseRollingIcon : CalendarBlankIcon);
 
-/** El tono de cada tipo de reserva: las estadías en verde, lo demás en índigo. */
-export const tonoDeClase = (clase: Pick<Clase, 'estadia'> | undefined) => ({'--h': clase?.estadia ? 160 : 280}) as React.CSSProperties;
-
 /** En qué va una reserva, con el mismo reloj que usan las tareas. */
 export function relojDe(v: Vuelo): EstadoLuz {
   if (v.luces.some((l) => l.estado !== 'verificada' && (l.nivel === 'naranja' || l.nivel === 'rojo'))) return v.nivel === 'rojo' ? 'rojo' : 'naranja';
@@ -28,9 +25,9 @@ function Tramo({v, clase, elegido, alElegir, afuera, className = '', style}: {v:
   const apartado = v.etapa === 'apartado';
   const terminado = v.etapa === 'cobrado';
   return (
-    <button type="button" onClick={alElegir} aria-pressed={elegido} style={{...tonoDeClase(clase), ...style}} title={v.titulo}
+    <button type="button" onClick={alElegir} aria-pressed={elegido} style={style} title={v.titulo}
       aria-label={`${clase?.nombre ?? ''} ${v.titulo}: ${apartado ? 'sin confirmar' : terminado ? 'terminó, falta cobrar' : `${hecho} % listo`}${luz === 'naranja' || luz === 'rojo' ? ', requiere atención' : ''}`}
-      className={`tono vuelo flex min-w-0 items-center gap-1.5 text-left ${afuera?.lado === 'izquierda' ? 'flex-row-reverse text-right' : ''} ${className}`}>
+      className={`vuelo flex min-w-0 items-center gap-1.5 text-left ${afuera?.lado === 'izquierda' ? 'flex-row-reverse text-right' : ''} ${className}`}>
       <span className={`tramo ${apartado ? 'tramo-apartado' : terminado ? 'tramo-terminado' : ''}`} style={afuera ? {flex: `0 0 calc(${afuera.parte * 100}% - 0.1875rem)`} : {flex: '1 1 0'}}>
         <span className="lleno" style={{width: `${hecho}%`}} aria-hidden />
         <Dibujo size={16} className="shrink-0" aria-hidden />
@@ -86,8 +83,8 @@ export function Pista({vuelos, clases, ahora, zona, desde, elegido, alElegir}: P
           {dias.map((d, i) => {
             const p = partesDia(aUtc(d, '12:00', zona)!, zona);
             return (
-              <span key={d} className={`row-[1/-1] border-linea pt-1 pl-2 text-[0.8125rem] text-tinta-2 ${i ? 'border-l' : ''} ${d === hoy ? 'rounded-xl bg-suave' : ''}`} style={{gridColumn: i + 1}} aria-hidden>
-                {d === hoy ? <span className="-ml-0.5 inline-flex h-6 items-center rounded-full bg-bosque px-2.5 font-medium text-white">Hoy {p.numero}</span> : <span className="inline-flex h-6 items-center gap-1">{p.semana} <span className="font-medium text-tinta">{p.numero}</span></span>}
+              <span key={d} className={`row-[1/-1] border-linea pt-1 pl-2 text-[0.8125rem] text-tinta-2 ${i ? 'border-l' : ''} ${d === hoy ? 'rounded-lg bg-suave' : ''}`} style={{gridColumn: i + 1}} aria-hidden>
+                {d === hoy ? <span className="-ml-0.5 inline-flex h-6 items-center rounded-md bg-tinta px-2 font-medium text-white">Hoy {p.numero}</span> : <span className="inline-flex h-6 items-center gap-1">{p.semana} <span className="font-medium text-tinta">{p.numero}</span></span>}
               </span>
             );
           })}

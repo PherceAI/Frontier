@@ -133,7 +133,7 @@ export function Formulario(p: Props) {
                 return (
                   <label key={c.clave} className="opcion group min-h-12 gap-2.5 px-3.5 font-medium hover:border-apagado">
                     <input type="radio" name="clase" className="sr-only" checked={c.clave === clase.clave} onChange={() => setF({...f, clase: c.clave, ...HORAS(c, f.fecha)})} />
-                    <Dibujo size={19} className="text-tinta-2 group-has-checked:text-marca" aria-hidden />{c.nombre}
+                    <Dibujo size={19} className="text-tinta-2 group-has-checked:text-tinta" aria-hidden />{c.nombre}
                   </label>
                 );
               })}
@@ -206,7 +206,7 @@ export function Formulario(p: Props) {
           <ul className="mb-4 flex flex-wrap gap-1.5" aria-label="Agregar con un toque">
             {sugeridos.map((s) => {
               const Dibujo = dibujoDe(s.texto);
-              return <li key={s.texto}><button type="button" aria-pressed={puesto(s) >= 0} onClick={() => (puesto(s) >= 0 ? quitar(puesto(s)) : agregar(s))} className="boton boton-2 boton-chico aria-pressed:!border-marca aria-pressed:!bg-marca-suave aria-pressed:!text-marca-2"><Dibujo size={15} className="text-tinta-2" aria-hidden />{s.texto}</button></li>;
+              return <li key={s.texto}><button type="button" aria-pressed={puesto(s) >= 0} onClick={() => (puesto(s) >= 0 ? quitar(puesto(s)) : agregar(s))} className="pildora"><Dibujo size={15} aria-hidden />{s.texto}</button></li>;
             })}
           </ul>
           <ul className="space-y-5 sm:space-y-2">
@@ -223,7 +223,7 @@ export function Formulario(p: Props) {
               </li>
             ))}
           </ul>
-          <button type="button" className="mt-2 flex min-h-9 items-center gap-1.5 text-[0.8125rem] font-medium text-marca" onClick={() => setItems([...items, ITEM])}><PlusIcon size={14} aria-hidden /> Agregar otro</button>
+          <button type="button" className="quieto mt-2 -ml-1.5" onClick={() => setItems([...items, ITEM])}><PlusIcon size={14} aria-hidden /> Agregar otro</button>
         </fieldset>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -247,11 +247,11 @@ export function Formulario(p: Props) {
 
       {p.editar ? (
         <aside className="hoja p-5 xl:sticky xl:top-[5rem]">
-          <h2 className="text-[0.9375rem]">A quién afecta</h2>
+          <h2 className="text-lg">A quién afecta</h2>
           {efecto?.error ? <p className="mt-3 rounded-2xl bg-rojo-suave px-4 py-3 text-sm font-medium text-rojo-tinta">{efecto.error}</p>
             : !efecto?.cambios.length ? <p className="mt-2 text-tinta-2">Cambia algo y aquí verás quién tiene que revisar y quién puede seguir tranquilo.</p> : (
               <>
-                <ul className="mt-4 grid gap-1.5">{efecto.cambios.map((c) => <li key={c} className="entra rounded-xl bg-marca-suave px-3 py-1.5 font-medium text-marca-2">{c}</li>)}</ul>
+                <ul className="mt-4 grid gap-1.5">{efecto.cambios.map((c) => <li key={c} className="entra rounded-lg bg-suave px-3 py-1.5 font-medium">{c}</li>)}</ul>
                 {p.editar.confirmada ? (
                   <ul className="mt-4 divide-y divide-linea">
                     {[...efecto.areas].sort((a, b) => Number(tranquila(a)) - Number(tranquila(b))).map((a) => (
@@ -261,7 +261,7 @@ export function Formulario(p: Props) {
                           <p className="font-medium">{a.nombre}</p>
                           {tranquila(a) && <p className="flex items-center gap-1.5 text-tinta-2"><CheckIcon size={13} weight="bold" aria-hidden /> Sigue igual, no se le avisa</p>}
                           {a.revisan.length > 0 && <p className="text-amarillo-tinta"><b>Revisa otra vez:</b> {a.revisan.join(', ')}</p>}
-                          {a.nuevas.length > 0 && <p className="text-marca-2"><b>Se suma:</b> {a.nuevas.join(', ')}</p>}
+                          {a.nuevas.length > 0 && <p><b>Se suma:</b> {a.nuevas.join(', ')}</p>}
                           {a.yaNo.length > 0 && <p className="text-tinta-2"><b>Ya no hace falta:</b> {a.yaNo.join(', ')}</p>}
                         </div>
                       </li>
@@ -277,7 +277,7 @@ export function Formulario(p: Props) {
         </aside>
       ) : (
       <aside className="hoja p-5 xl:sticky xl:top-[5rem]">
-        <h2 className="text-[0.9375rem]">Reparto automático</h2>
+        <h2 className="text-lg">Reparto automático</h2>
         {/* Cada área que la reserva necesita aparece con sus tareas a medida que se llena el formulario. */}
         {previa ? (
           <ul className="mt-3 grid gap-3 border-t border-linea pt-3">

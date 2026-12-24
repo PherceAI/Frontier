@@ -20,7 +20,7 @@ export function PorCentral({url, nombre, modo}: {url: string; nombre: string; mo
       {modo !== 'convivir' && (
         <div className="mt-6">
           <p className="text-tinta-2">Torre se abre desde {nombre}, junto con tus otras aplicaciones.</p>
-          <a className="boton boton-grande mt-4 w-full" href={url}>Ir a {nombre}</a>
+          <a className="boton boton-marca boton-grande mt-4 w-full" href={url}>Ir a {nombre}</a>
         </div>
       )}
       {modo === 'solo' ? (
@@ -57,7 +57,7 @@ export function ClaveCentral({nombre, tiene}: {nombre: string; tiene: boolean}) 
             <input id="otra" name="otra" className="campo" type="password" maxLength={100} autoComplete="new-password" required />
           </div>
         )}
-        <button className="boton boton-grande w-full" disabled={ocupado}>{ocupado ? 'Entrando…' : tiene ? 'Entrar' : 'Guardar y entrar'}</button>
+        <button className="boton boton-marca boton-grande w-full" disabled={ocupado}>{ocupado ? 'Entrando…' : tiene ? 'Entrar' : 'Guardar y entrar'}</button>
       </div>
       <Aviso aviso={aviso} />
       {tiene && <p className="mt-4 text-sm text-tinta-2">¿La olvidaste? Pide que te quiten Torre en el panel de accesos y te la vuelvan a dar: al entrar creas una nueva.</p>}

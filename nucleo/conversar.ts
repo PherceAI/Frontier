@@ -110,7 +110,7 @@ async function contestar(ctx: Ctx, e: Entendido, p: Parte, lasAreas: {id: string
       if (!filas.length) return di('Nadie debe nada.');
       return di(`Faltan ${dinero(filas.reduce((s, f) => s + f.saldoCentavos, 0))} por cobrar, de ${n(filas.length, 'reserva', 'reservas')}.`, filas.map((f) => ({texto: f.cliente, detalle: `${dinero(f.saldoCentavos)}, «${f.titulo}»`, ruta: `/panel/eventos/${f.id}`, nivel: f.fin < ahora ? 'amarillo' as const : 'verde' as const})));
     }
-    case 'resumen': return di(p.dice.join(' '), p.asuntos.map((a) => ({texto: a.titulo, detalle: a.porque, nivel: a.nivel, areaClave: a.areaClave ?? undefined, ruta: a.operacionId && !a.suelta ? `/panel/eventos/${a.operacionId}` : undefined})), p.animo);
+    case 'resumen': return di([...p.dice, ...p.repaso].join(' '), p.asuntos.map((a) => ({texto: a.titulo, detalle: a.porque, nivel: a.nivel, areaClave: a.areaClave ?? undefined, ruta: a.operacionId && !a.suelta ? `/panel/eventos/${a.operacionId}` : undefined})), p.animo);
     case 'saludo': return di(`${saludo(ahora, p.zona)}, ${corto(ctx.actor.nombre)}. ${p.asuntos.length ? `Tengo ${n(p.asuntos.length, 'cosa', 'cosas')} para ti` : 'Todo marcha bien'}. ¿Qué necesitas?`, [], p.animo);
     case 'gracias': return di('Con gusto. Sigo pendiente.');
     case 'puede': return di('Pregúntame por una persona, un área, los eventos o lo que falta. Y pídeme que encargue algo: yo aviso, insisto y te digo cuando esté.', [
