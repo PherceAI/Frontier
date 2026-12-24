@@ -9,7 +9,13 @@ Lee `README.md`, `PRODUCT.md` y `DESIGN.md`. El plan completo está en `docs/05-
 - Comunicación y cumplimiento (`nucleo/cumplimiento.ts`, `nucleo/vigilante.ts`): la Torre pregunta, espera respuesta, insiste y sube. Lee `docs/06-ciclo-de-cumplimiento.md` antes de tocar avisos o tareas.
 - Órdenes de compra: sin empezar. Esperan los ejemplos de la persona.
 - Las proporciones del hotel (1 camarero por 15 personas, 2 toallas por huésped), los `puntos` de cada tarea y los tiempos de espera son supuestos: la persona los confirmará.
-- Torre habla con reglas (`nucleo/vigia.ts`). No presentarla como IA hasta la Fase 3.
+- **Torre es el ente central** (rama `torre-viva`, sin publicar). `/torre` es la sala de control de Gerencia y Dirección: el personaje (`componentes/ser.tsx`), el mapa vivo, lo que espera una decisión, lo que pasa en este momento y las otras aplicaciones. Lo arma `nucleo/parte.ts`, que solo lee.
+- **Órdenes y rutinas** (`nucleo/encargos.ts`): cualquier cosa se le encarga a un área o a una persona. Es una `operacion` con `clase='encargo'`, así que hereda todo el ciclo de cumplimiento. El personal también puede pedirle algo a otra área.
+- **Piloto** (`nucleo/piloto.ts`): si está encendido, Torre reparte sola lo que nadie tomó entre quienes están en turno. Empieza apagado; lo enciende una persona y queda en la bitácora.
+- **Se le habla** (`nucleo/entender.ts`, `nucleo/conversar.ts`): entiende preguntas y órdenes escritas, con reglas. Una orden siempre se muestra antes de enviarse.
+- **Oye a las otras aplicaciones** (`nucleo/pulso.ts`, `nucleo/fuentes.ts`): la app central le pregunta a cada una cómo va y se lo entrega. Torre nunca lee los datos de otra. Si una se calla, se dice con la hora de lo último.
+- **Compañero** (`app/turno/`, frases en `lib/guia.ts`): Torre saluda, dice el siguiente paso, comenta lo que la persona va contando, celebra y recuerda lo pendiente en las otras aplicaciones.
+- Torre habla con reglas. No presentarla como IA hasta la Fase 3.
 - Fases 3 (IA con Gemini) y 4 (cierre): cada una espera el visto bueno de la persona.
 
 ## La puerta única

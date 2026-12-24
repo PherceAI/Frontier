@@ -109,7 +109,7 @@ export async function repartir(db: Db, enviar: Enviar, ahora: Date, porOtro?: En
     if (a.leidoEn || !abiertas.length || ahora.getTime() - a.creadoEn.getTime() > DIA) { await listo('ya no hacía falta'); continue; }
     const [u] = await db.select().from(usuarios).where(and(eq(usuarios.id, a.usuarioId), eq(usuarios.activo, true)));
     if (!u) { await listo('ya no está en el equipo'); continue; }
-    const carga: Carga = {id: a.id, titulo: a.titulo, texto: a.texto, nivel: a.nivel, ruta: u.perfil === 'empleado' ? '/turno' : a.operacionId ? `/panel/eventos/${a.operacionId}` : '/panel'};
+    const carga: Carga = {id: a.id, titulo: a.titulo, texto: a.texto, nivel: a.nivel, ruta: u.perfil === 'empleado' ? '/turno' : a.operacionId ? `/panel/eventos/${a.operacionId}` : '/torre'};
     if (porOtro && u.central) {
       try {
         if (await porOtro(u.id, carga)) { await listo(null); enviados++; continue; }

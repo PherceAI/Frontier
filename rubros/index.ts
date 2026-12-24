@@ -11,3 +11,8 @@ export function areasDePuesto(rubro: string, puesto: unknown): string[] {
   const p = llano(String(puesto ?? ''));
   return (p && Object.entries(RUBROS[rubro]?.puestos ?? {}).find(([nombre]) => llano(nombre) === p)?.[1]) || [];
 }
+
+/** El área a la que le toca lo que diga una de las otras aplicaciones, si esa área existe en la empresa. */
+export const areaDeFuente = (rubro: string, app: string): string | null => RUBROS[rubro]?.fuentes?.[app]?.area ?? null;
+export const oidoDe = (rubro: string): Record<string, string[]> => RUBROS[rubro]?.oido ?? {};
+export const rutinasDeEjemplo = (rubro: string): NonNullable<Rubro['rutinas']> => RUBROS[rubro]?.rutinas ?? [];

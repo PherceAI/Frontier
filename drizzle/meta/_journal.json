@@ -43,6 +43,13 @@
       "when": 1798070656480,
       "tag": "0005_central",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798076301870,
+      "tag": "0006_ordenes",
+      "breakpoints": true
     }
   ]
 }

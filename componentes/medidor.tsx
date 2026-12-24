@@ -11,7 +11,7 @@ export function Medidor({tramos, total, children, className = ''}: {tramos: Tram
   return (
     <div className={`relative ${className}`}>
       <svg viewBox="0 0 200 108" className="block w-full" aria-hidden>
-        <defs><pattern id="rayado" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#edf2ee" /><rect width="1.800" height="6" fill="#bfd0c6" /></pattern></defs>
+        <defs><pattern id="rayado" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--vacio, #edf2ee)" /><rect width="1.800" height="6" fill="var(--raya, #bfd0c6)" /></pattern></defs>
         <path d="M16 100a84 84 0 0 1 168 0" fill="none" stroke="url(#rayado)" strokeWidth="24" />
         {visibles.map((t) => {
           const largo = (t.n / total) * 100;
@@ -28,7 +28,7 @@ export function Medidor({tramos, total, children, className = ''}: {tramos: Tram
 /** Una barra ancha: lo lleno ya está y lo rayado falta. */
 export function Barra({parte, color = 'bg-marca', className = 'h-2'}: {parte: number; color?: string; className?: string}) {
   return (
-    <span className={`rayado block overflow-hidden rounded-full bg-[#edf2ee] ${className}`} aria-hidden>
+    <span className={`rayado block overflow-hidden rounded-full bg-(--vacio,#edf2ee) ${className}`} aria-hidden>
       <span className={`crece block h-full rounded-full ${color}`} style={{width: `${Math.max(0, Math.min(1, parte)) * 100}%`}} />
     </span>
   );

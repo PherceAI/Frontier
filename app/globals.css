@@ -179,6 +179,110 @@
   .rama::after { content: ''; position: absolute; top: 50%; left: 0; width: 0.625rem; border-top: 1px solid var(--color-linea-2); }
 }
 
+/* ---------- La sala de control: todo lo que ven Gerencia y Dirección ----------
+   Un cuarto oscuro con instrumentos encendidos. La luz fría es la casa funcionando; lo cálido es solo lo que necesita a alguien. */
+@layer components {
+  .noche, .noche .claro {
+    --color-pista: #06100c; --color-papel: #0d1b15; --color-suave: #14271e; --color-linea: #1c3227; --color-linea-2: #2d4c3c; --color-apagado: #5b786a;
+    --color-tinta: #eef8f2; --color-tinta-2: #a9c6b7; --color-tinta-3: #8dac9c;
+    --color-marca: #63dba0; --color-marca-2: #9cf0c6; --color-marca-suave: #123526; --color-marca-linea: #2a6a4c; --color-bosque: #1c6a4a; --color-tilde: #06100c; --color-foco: #8fe6b6;
+    --color-verde: #4cc98c; --color-verde-suave: #0f2f20; --color-verde-tinta: #8fe6b6;
+    --color-amarillo: #f2bb45; --color-amarillo-suave: #2d240b; --color-amarillo-tinta: #f8d98a;
+    --color-naranja: #ff8a50; --color-naranja-suave: #351a0d; --color-naranja-tinta: #ffb892;
+    --color-rojo: #ff6b74; --color-rojo-suave: #3a1318; --color-rojo-tinta: #ffb0b5;
+    --shadow-hoja: inset 0 0 0 1px var(--color-linea); --shadow-flota: 0 0 0 1px var(--color-linea-2), 0 24px 60px -16px rgb(0 0 0 / 0.8);
+    --raya: #2d4c3c; --vacio: #14271e;
+  }
+  .noche {
+    color-scheme: dark; min-height: 100dvh; color: var(--color-tinta);
+    background: radial-gradient(70rem 40rem at 50% -8rem, rgb(38 118 84 / 0.28), transparent 70%), var(--color-pista);
+  }
+  :root:has(.noche) { background: #06100c; color-scheme: dark; }
+  .noche input[type='checkbox']:not(.sr-only):checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2305170e' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
+  .noche ::selection { background: #1f6b4a; }
+  .noche .boton:not(.boton-2, .boton-peligro, .boton-icono) { color: #05170e; }
+  .noche .boton:disabled:not(.boton-icono) { background: #1a2f25; color: var(--color-tinta-3); }
+  .noche .boton-2, .noche .claro .boton-2 { background: var(--color-suave); color: var(--color-tinta); border-color: var(--color-linea-2); }
+  .noche .hondo .boton-2 { background: rgb(255 255 255 / 0.13); border-color: transparent; }
+  .noche .campo { background-color: #0a1610; }
+  .noche select.campo { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9c6b7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+  .noche .tono { --tono: oklch(0.78 0.12 var(--h)); --tono-medio: oklch(0.44 0.075 var(--h)); --tono-suave: oklch(0.27 0.042 var(--h)); --tono-tinta: oklch(0.89 0.07 var(--h)); }
+  .noche .tramo-terminado { --tono-suave: #14271e; --tono-medio: #20382c; --tono-tinta: var(--color-tinta-2); }
+  .noche .foco:not([class*='foco-']) { background: repeating-linear-gradient(135deg, var(--tono-medio, #3b5a4a) 0 1.5px, transparent 1.5px 3.5px); box-shadow: inset 0 0 0 1px var(--tono-medio, #35523f); }
+  @media (hover: hover) { .noche .boton-icono:hover:not(:disabled) { background: rgb(255 255 255 / 0.1); color: var(--color-tinta); } }
+
+  /* El fondo de la sala: una trama que apenas se ve, como el vidrio de un tablero. */
+  .trama { background-image: linear-gradient(rgb(143 230 182 / 0.045) 1px, transparent 1px), linear-gradient(90deg, rgb(143 230 182 / 0.045) 1px, transparent 1px); background-size: 38px 38px; background-position: center; mask-image: radial-gradient(closest-side, #000 55%, transparent); }
+
+  /* ---------- Torre: el ser ----------
+     Un visor de vidrio oscuro con dos luces por ojos. Sin boca ni gestos de dibujo animado: su humor es su luz y su mirada. */
+  .ser { --ser: #7df0b5; position: relative; display: block; aspect-ratio: 1; color: var(--ser); transition: color 500ms ease; }
+  .ser[data-estado='atento'] { --ser: #ffc65c; }
+  .ser[data-estado='alerta'] { --ser: #ff8078; }
+  .ser[data-estado='duerme'] { --ser: #6fa58c; }
+  .ser svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .ser g, .ser rect, .ser circle, .ser path { transform-box: fill-box; transform-origin: center; }
+  .ser-halo { opacity: 0.34; animation: respira 4.6s ease-in-out infinite; }
+  .ser-aro { fill: none; stroke: currentColor; stroke-linecap: round; opacity: 0.5; transform-box: view-box !important; transform-origin: 80px 80px !important; animation: gira 38s linear infinite; }
+  .ser-aro-2 { opacity: 0.28; animation-duration: 52s; animation-direction: reverse; }
+  .ser[data-estado='pensando'] .ser-aro { animation-duration: 2.4s; opacity: 0.9; }
+  .ser[data-estado='alerta'] .ser-halo { animation-duration: 1.5s; opacity: 0.55; }
+  .ser-cuerpo { animation: flota 5.4s ease-in-out infinite; }
+  .ser-antena { fill: currentColor; animation: respira 2.6s ease-in-out infinite; }
+  .ser-mirada { transform: translate(var(--mx, 0px), var(--my, 0px)); transition: transform 220ms ease-out; }
+  .ser[data-estado='pensando'] .ser-mirada { transform: translate(5px, -6px); }
+  .ser-ojo { fill: currentColor; filter: drop-shadow(0 0 5px currentColor); transition: transform 220ms ease; }
+  .ser-parpado { animation: parpadea 5.6s infinite; }
+  .ser[data-estado='atento'] .ser-ojo { transform: scale(1.06, 0.8); }
+  .ser[data-estado='alerta'] .ser-ojo { transform: scale(1.14, 1.1); }
+  .ser[data-estado='duerme'] .ser-ojo { transform: scale(1.25, 0.14); }
+  .ser[data-estado='duerme'] .ser-parpado { animation: none; }
+  .ser-feliz { fill: none; stroke: currentColor; stroke-width: 6; stroke-linecap: round; filter: drop-shadow(0 0 5px currentColor); opacity: 0; }
+  .ser[data-estado='celebra'] .ser-feliz { opacity: 1; }
+  .ser[data-estado='celebra'] .ser-ojo { opacity: 0; }
+  .ser[data-estado='celebra'] .ser-cuerpo { animation: salta 620ms ease-in-out 2; }
+  .ser-voz rect { fill: currentColor; opacity: 0; transform: scaleY(0.25); }
+  .ser[data-estado='hablando'] .ser-voz rect { opacity: 0.85; animation: habla 620ms ease-in-out infinite alternate; }
+  .ser-voz rect:nth-child(2) { animation-delay: -180ms !important; } .ser-voz rect:nth-child(3) { animation-delay: -420ms !important; } .ser-voz rect:nth-child(4) { animation-delay: -300ms !important; } .ser-voz rect:nth-child(5) { animation-delay: -90ms !important; }
+
+  /* Lo que dice aparece palabra por palabra, como quien lo va diciendo. El texto completo siempre está ahí para quien lo lee con otro medio. */
+  .dicho > span { animation: dicta 260ms ease both; }
+
+  /* El mapa de la sala: cada área es un punto conectado al centro. */
+  .hilo { fill: none; stroke: var(--color-linea-2); stroke-width: 1.25; }
+  .hilo-vivo { stroke: var(--luz, #3f9a70); stroke-width: 1.5; stroke-dasharray: 3 9; stroke-linecap: round; animation: corre 1.6s linear infinite; }
+  .nodo { --luz: var(--color-apagado); position: absolute; translate: -50% -50%; display: grid; justify-items: center; gap: 0.25rem; width: 7.25rem; text-align: center; border-radius: 16px; }
+  .nodo[data-luz='verde'], .hilo-vivo[data-luz='verde'] { --luz: #55cf95; } .nodo[data-luz='amarillo'], .hilo-vivo[data-luz='amarillo'] { --luz: var(--color-amarillo); }
+  .nodo[data-luz='naranja'], .hilo-vivo[data-luz='naranja'] { --luz: var(--color-naranja); } .nodo[data-luz='rojo'], .hilo-vivo[data-luz='rojo'] { --luz: var(--color-rojo); }
+  .nodo-disco { position: relative; display: flex; align-items: center; justify-content: center; width: 3.25rem; height: 3.25rem; border-radius: 50%; background: #0d1b15; color: var(--tono-tinta); transition: background-color 160ms ease; }
+  .nodo-disco::before { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid color-mix(in oklab, var(--luz) 70%, transparent); }
+  .nodo[data-luz='naranja'] .nodo-disco::after, .nodo[data-luz='rojo'] .nodo-disco::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid var(--luz); animation: onda 2.2s ease-out infinite; }
+  .nodo[data-vacio] .nodo-disco { color: var(--color-apagado); }
+  .nodo[data-vacio] .nodo-disco::before { border-style: dashed; }
+  /* El hilo pasa por detrás del nombre sin tacharlo. */
+  .nodo-nombre { padding: 0 0.375rem 0.125rem; border-radius: 8px; background: color-mix(in oklab, var(--color-pista) 86%, transparent); }
+  @media (hover: hover) { .nodo:hover .nodo-disco { background: #1a3226; } }
+  .llega { animation: llega 420ms var(--ease-salida) both; }
+
+  /* Encendido o apagado, para el turno y para el piloto. */
+  .interruptor { position: relative; flex-shrink: 0; width: 3.25rem; height: 1.875rem; border-radius: 99px; background: var(--color-linea-2); transition: background-color 160ms ease; }
+  .interruptor::after { content: ''; position: absolute; top: 3px; left: 3px; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #fff; transition: translate 180ms var(--ease-salida); }
+  .interruptor[aria-checked='true'] { background: var(--color-marca); }
+  .interruptor[aria-checked='true']::after { translate: 1.375rem 0; }
+  @media (pointer: coarse) { .interruptor::before { content: ''; position: absolute; inset: -0.5rem; } }
+}
+
+@keyframes respira { 50% { opacity: 0.16; transform: scale(0.94); } }
+@keyframes gira { to { transform: rotate(360deg); } }
+@keyframes flota { 50% { transform: translateY(-3px); } }
+@keyframes salta { 40% { transform: translateY(-9px); } }
+@keyframes parpadea { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.06); } }
+@keyframes habla { to { transform: scaleY(1); } }
+@keyframes dicta { from { opacity: 0; filter: blur(3px); } }
+@keyframes corre { to { stroke-dashoffset: -24; } }
+@keyframes onda { to { transform: scale(1.5); opacity: 0; } }
+@keyframes llega { from { opacity: 0; transform: translateY(-8px); } }
+
 @keyframes aparece { from { opacity: 0; } }
 /* Los medidores se llenan una vez, al abrir la pantalla. */
 @keyframes llena { from { stroke-dasharray: 0 100; } }

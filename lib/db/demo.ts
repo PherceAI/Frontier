@@ -5,10 +5,13 @@ import {pedirExcepcion, registrarPago} from '../../nucleo/confirmacion.ts';
 import type {Ctx} from '../../nucleo/ctx.ts';
 import {instalarRubro} from '../../nucleo/instalar.ts';
 import {reservar, type NuevaOperacion} from '../../nucleo/reservas.ts';
-import {asignar, cerrar, tomar} from '../../nucleo/tareas.ts';
+import {encargar, guardarRutina} from '../../nucleo/encargos.ts';
+import {guardarPulsos, type Pulsos} from '../../nucleo/fuentes.ts';
+import {asignar, cerrar, reportar, tomar} from '../../nucleo/tareas.ts';
 import {revisar} from '../../nucleo/vigilante.ts';
 import {marcarTurno} from '../../nucleo/personal.ts';
 import {hotelEventos} from '../../rubros/hotel-eventos.ts';
+import {areaDeFuente} from '../../rubros/index.ts';
 import type {Db} from './index.ts';
 import {areas, empresas, recursos, tareas, usuarioAreas, usuarios, type Perfil} from './schema.ts';
 
@@ -126,4 +129,52 @@ export async function sembrarDemo(db: Db, hoy = new Date()) {
   await revisar(gerencia(horas(2)));
   if (revision) await tomar(gente.get('hugo')!(horas(0.5)), revision.id);
   if (equipoVideo) await asignar(gerencia(horas(0.2)), equipoVideo.id, gente.get('luis')!().actor.id!);
+
+  // Lo del día a día que no nace de un evento: se pide, alguien lo toma y Torre lo sigue.
+  const pedir = (quien: Ctx, titulo: string, area: string, enHoras: number, extra: object = {}) =>
+    encargar(quien, {titulo, areaId: deArea.get(area)!, venceEn: new Date(hoy.getTime() + enHoras * 3_600_000), ...extra});
+  const foco = await pedir(gerencia(horas(1.2)), 'Cambiar el foco de la 204', 'mantenimiento', 1.5);
+  await tomar(gente.get('hugo')!(horas(1)), foco.tareaId);
+  const cortina = await pedir(gente.get('nelly')!(horas(0.8)), 'Arreglar la cortina de la 310', 'mantenimiento', 2);
+  await tomar(gente.get('hugo')!(horas(0.6)), cortina.tareaId);
+  await reportar(gente.get('hugo')!(horas(0.3)), cortina.tareaId, 'Falta el riel, hay que comprarlo');
+  const cuna = await pedir(gente.get('carla')!(horas(2)), 'Llevar una cuna a la 112', 'habitaciones', -1);
+  await cerrar(gente.get('nelly')!(horas(1.4)), cuna.tareaId, {puntos: []});
+  await pedir(gente.get('carla')!(horas(0.1)), 'Toallas extra para la 301', 'lavanderia', 0.75, {critica: true});
+  const [todos, lunesYJueves] = [[0, 1, 2, 3, 4, 5, 6], [1, 4]];
+  await guardarRutina(gerencia(8), {titulo: 'Recorrer las áreas comunes', areaId: deArea.get('limpieza')!, evidencia: 'confirmacion', puntos: ['Recepción y entrada', 'Baños', 'Pasillos'], dias: todos, desde: '08:00', hasta: '10:00'});
+  await guardarRutina(gerencia(8), {titulo: 'Contar la bodega de alimentos', areaId: deArea.get('bodega')!, evidencia: 'confirmacion', dias: lunesYJueves, desde: '09:00', hasta: '12:00'});
+  await oirDemo(db, hoy);
+}
+
+/** Lo que contarían las otras aplicaciones del hotel ficticio. En local no hay app central que las escuche. */
+export async function oirDemo(db: Db, ahora = new Date()) {
+  const [e] = await db.select().from(empresas).where(eq(empresas.codigo, DEMO.empresa));
+  if (!e) return;
+  const id = new Map((await db.select().from(usuarios).where(eq(usuarios.empresaId, e.id))).map((u) => [u.usuario, u.id]));
+  const hace = (min: number) => new Date(ahora.getTime() - min * 60_000).toISOString();
+  const dicho: Pulsos = {aplicaciones: [
+    {id: 'lavanderia', nombre: 'Lavandería', color: '#3b82f6', url: null, estado: 'ok', pulso: {
+      frase: 'Quedan 84 piezas por lavar y la tanda de las 14:00 no se ha registrado.', nivel: 'atencion',
+      cifras: [{nombre: 'Por lavar', valor: '84', nivel: 'atencion'}, {nombre: 'Lavadas hoy', valor: '212'}, {nombre: 'Tandas', valor: '5 de 7'}],
+      pendientes: [{clave: 'tanda-tarde', texto: 'La tanda de la tarde no se ha registrado', nivel: 'atencion', desde: hace(50)}],
+      personas: [{id: id.get('marta')!, texto: 'Registrar 2 tandas', faltan: 2, hechas: 5}],
+      hechos: [{clave: 'tanda-5', en: hace(18), quien: 'Marta Guamán', texto: 'registró la tanda 5, 42 piezas'}],
+    }},
+    {id: 'limpieza', nombre: 'Limpieza', color: '#14b8a6', url: null, estado: 'ok', pulso: {
+      frase: '9 de 14 áreas limpias. El gimnasio lleva dos días sin limpiarse.', nivel: 'urgente',
+      cifras: [{nombre: 'Áreas listas', valor: '9 de 14'}, {nombre: 'Sin hacer', valor: '5', nivel: 'atencion'}, {nombre: 'Personas', valor: '3'}],
+      pendientes: [{clave: 'gimnasio', texto: 'El gimnasio lleva dos días sin limpiarse', nivel: 'urgente', desde: hace(2880)}],
+      personas: [{id: id.get('julio')!, texto: 'Terminar 3 áreas', faltan: 3, hechas: 4}],
+      hechos: [{clave: 'area-lobby', en: hace(7), quien: 'Julio Bravo', texto: 'terminó la recepción'}, {clave: 'area-ascensor', en: hace(31), quien: 'Julio Bravo', texto: 'terminó el ascensor'}],
+    }},
+    {id: 'inventario', nombre: 'Inventario', color: '#f59e0b', url: null, estado: 'ok', pulso: {
+      frase: 'Quedan 4 productos bajo el mínimo. El conteo de la semana está al día.', nivel: 'atencion',
+      cifras: [{nombre: 'Bajo el mínimo', valor: '4', nivel: 'atencion'}, {nombre: 'Movimientos', valor: '26'}, {nombre: 'Conteo', valor: 'Al día'}],
+      pendientes: [{clave: 'aceite', texto: 'Queda aceite para un día', nivel: 'atencion'}],
+      personas: [], hechos: [{clave: 'mov-26', en: hace(12), quien: 'Pepe Ruiz', texto: 'sacó 6 litros de leche para Cocina'}],
+    }},
+    {id: 'evaluaciones', nombre: 'Evaluaciones', color: '#8b5cf6', url: null, estado: 'nueva'},
+  ]};
+  await guardarPulsos({db, empresaId: e.id, actor: {id: null, nombre: 'Torre', perfil: 'gerencia'}, ahora}, dicho, (app) => areaDeFuente(e.rubro, app));
 }

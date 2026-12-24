@@ -30,6 +30,14 @@ export const llavePublica = () => (conectada ? llave().publica : null);
 export const llamadaValida = async (firma: string | null, metodo: string, ruta: string, cuerpo: string) => conectada && (await firmaValida(LLAVE, APP, firma, metodo, ruta, cuerpo));
 export const leerElPase = async (pase: string | null) => (conectada ? leerPase(LLAVE, APP, pase) : null);
 
+/** Pregunta a la app central cómo van las demás aplicaciones. Ella habla con cada una; la Torre no toca sus datos. */
+export async function pedirPulsos(): Promise<unknown> {
+  const ruta = `/api/aplicaciones/${APP}/pulsos`;
+  const r = await fetch(INTERNA + ruta, {headers: {'x-zeus-firma': firmar(llave().privada, 'central', 'GET', ruta, '')}, signal: AbortSignal.timeout(20_000)});
+  if (!r.ok) throw new Error(r.status === 404 ? 'la app central todavía no sabe preguntar' : `la app central respondió ${r.status}`);
+  return r.json();
+}
+
 /** Manda el aviso por la app central. Falso: esa persona no tiene ahí un teléfono con avisos. Si la central no contesta, lanza un error y se reintenta. */
 export async function avisarPorCentral(usuarioId: string, c: Carga): Promise<boolean> {
   const ruta = `/api/aplicaciones/${APP}/avisos`;

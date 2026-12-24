@@ -14,6 +14,10 @@ import {aCentavos, dinero} from '@/lib/dinero.ts';
 import {aUtc, sumarDias} from '@/lib/fechas.ts';
 import {borrarFoto, guardarFoto} from '@/lib/fotos.ts';
 import {vuelta} from '@/lib/vigilante.ts';
+import {conversar, type Contesta} from '@/nucleo/conversar.ts';
+import {encargar, guardarRutina, pausarRutina, retirar} from '@/nucleo/encargos.ts';
+import {cambiarPiloto} from '@/nucleo/piloto.ts';
+import {oidoDe} from '@/rubros/index.ts';
 import {desuscribir, leerAvisos, suscribir} from '@/nucleo/avisos.ts';
 import {pedirExcepcion, registrarPago, resolverExcepcion} from '@/nucleo/confirmacion.ts';
 import {confirmarClave} from '@/nucleo/central.ts';
@@ -271,6 +275,61 @@ export async function accionTurno(entra: boolean, nota = ''): Promise<Respuesta>
     await marcarTurno(ctx, entra === true, Texto.parse(nota));
     return {};
   });
+}
+
+// ---------- la Torre: hablarle y pedirle ----------
+
+/** Contesta o devuelve un borrador. No cambia nada. */
+export async function accionPreguntar(texto: string): Promise<Respuesta<Contesta>> {
+  const ctx = await requerir(...JEFES);
+  try {
+    return {ok: true, datos: await conversar(ctx, Texto.max(300).parse(texto), oidoDe((await empresaDe(ctx)).rubro))};
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+const FormularioEncargo = z.object({
+  titulo: Texto, detalle: Texto, areaId: Id, usuarioId: Id.nullable(), fecha: Texto, hora: Texto, evidencia: z.enum(['confirmacion', 'numero', 'foto']),
+  cantidad: z.number().nullable(), unidad: Texto, puntos: z.array(Texto).max(30), critica: z.boolean(), origen: Texto.nullable(),
+});
+export type FormularioEncargo = z.infer<typeof FormularioEncargo>;
+
+export async function accionEncargar(entrada: FormularioEncargo): Promise<Respuesta<{id: string}>> {
+  return con(TODOS, async (ctx) => {
+    const {fecha, hora, ...f} = FormularioEncargo.parse(entrada);
+    const venceEn = aUtc(fecha, hora, (await empresaDe(ctx)).zonaHoraria);
+    if (!venceEn) throw new ErrorNucleo('Revisa el día y la hora.');
+    const jefe = ctx.actor.perfil !== 'empleado';
+    const r = await encargar(ctx, {...f, venceEn, unidad: f.unidad || null, origen: jefe ? f.origen : null});
+    return {mensaje: r.a ? `Enviado a ${r.a}. Te diré si no confirma.` : 'Enviado. Busco quién lo haga y te digo cuando esté.', datos: {id: r.id}};
+  });
+}
+
+export async function accionRetirar(id: string): Promise<Respuesta> {
+  return con(TODOS, async (ctx) => { await retirar(ctx, Id.parse(id)); return {mensaje: 'Retirada.'}; });
+}
+
+const FormularioRutina = z.object({
+  id: Id.nullable(), titulo: Texto, detalle: Texto, areaId: Id, usuarioId: Id.nullable(), evidencia: z.enum(['confirmacion', 'foto']), puntos: z.array(Texto).max(30),
+  critica: z.boolean(), dias: z.array(z.number().int().min(0).max(6)).max(7), desde: Texto, hasta: Texto,
+});
+export type FormularioRutina = z.infer<typeof FormularioRutina>;
+
+export async function accionGuardarRutina(entrada: FormularioRutina): Promise<Respuesta> {
+  return con(JEFES, async (ctx) => {
+    const {id, ...f} = FormularioRutina.parse(entrada);
+    await guardarRutina(ctx, {...f, id: id ?? undefined});
+    return {mensaje: 'Rutina guardada. Torre la pide sola cada día que toca.'};
+  });
+}
+
+export async function accionPausarRutina(id: string, activa: boolean): Promise<Respuesta> {
+  return con(JEFES, async (ctx) => { await pausarRutina(ctx, Id.parse(id), activa === true); return {}; });
+}
+
+export async function accionPiloto(encendido: boolean): Promise<Respuesta> {
+  return con(JEFES, async (ctx) => { await cambiarPiloto(ctx, encendido === true); return {}; });
 }
 
 // ---------- avisos ----------

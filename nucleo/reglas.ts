@@ -20,6 +20,13 @@ export type Clase = z.infer<typeof Clase>;
 /** La clase de toda operación mientras el rubro no defina otra. */
 export const PRINCIPAL = 'principal';
 
+/**
+ * Una orden suelta, sin evento detrás: «cambiar el foco de la 204». Es una operación de una sola tarea, para que pase por el
+ * mismo ciclo que todo lo demás: se pregunta, se insiste y sube. Su `inicio` es la hora para la que se necesita y su `cliente`, quien la pide.
+ */
+export const ENCARGO = 'encargo';
+export const esEncargo = (o: {clase?: string | null}) => o.clase === ENCARGO;
+
 export const Vocabulario = z.object({
   operacion: z.string(),
   operaciones: z.string(),

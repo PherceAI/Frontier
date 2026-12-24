@@ -24,6 +24,8 @@ Una línea de una cotización («micrófono», «150 personas») se convierte so
 
 Un solo lugar coordina a todas las áreas a la vez y responde quién hace qué, qué se acordó con el cliente y cuánto falta por cobrar.
 
+Es el **ente central** de una empresa que trabaja con aplicaciones pequeñas, una por área. Cada aplicación hace bien lo suyo y le cuenta a Torre cómo va; Torre junta todo, lo muestra al momento y lo convierte en órdenes con responsable. Quien manda siente que está en la sala de control; quien trabaja, que tiene a alguien al lado.
+
 ## Operating Context
 - Hoy la operación vive en chats de WhatsApp, llamadas y acuerdos verbales.
 - El personal rota: las tareas son del área, y en cada momento una persona responde por ellas. Al terminar el turno pasan a quien sigue.

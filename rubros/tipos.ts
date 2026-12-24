@@ -11,4 +11,10 @@ export interface Rubro {
   /** Las áreas que suele cubrir cada puesto, para no empezar de cero cuando la gente llega de la app central. */
   puestos?: Record<string, string[]>;
   reglas: Regla[];
+  /** Las otras aplicaciones de la empresa: a qué área le toca lo que cada una tenga pendiente. */
+  fuentes?: Record<string, {area: string}>;
+  /** Otras formas de nombrar un área al hablarle a la Torre: «los cuartos» es Habitaciones. */
+  oido?: Record<string, string[]>;
+  /** Rutinas para empezar con un toque. Ninguna se crea sola. `dias`: 0 es domingo. */
+  rutinas?: {titulo: string; area: string; evidencia: 'confirmacion' | 'foto'; puntos: string[]; dias: number[]; desde: string; hasta: string}[];
 }

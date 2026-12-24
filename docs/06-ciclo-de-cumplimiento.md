@@ -16,6 +16,15 @@ Una sola regla: **la Torre pregunta y espera respuesta. Si no llega, insiste; si
 
 Gerencia también tiene que contestar. Si alguien pide ayuda y no hay respuesta, la Torre le insiste y luego avisa al Dueño. «Lo estoy viendo» da tiempo y se lo dice a quien espera, pero no apaga el aviso para siempre.
 
+## Órdenes, rutinas y piloto
+
+El mismo ciclo vale para cualquier cosa que se pida, no solo para los eventos.
+
+- **Orden:** la crea Gerencia o Dirección para un área o una persona, o alguien del equipo para otra área. Lleva plazo y, si hace falta, foto, cantidad o pasos.
+- **Rutina:** una orden que se repite los días elegidos. Torre la pone sola a su hora. Se puede pausar.
+- **Lo que cuentan las otras aplicaciones** («falta el reporte de habitaciones») se convierte en una orden con un toque. Mientras esté abierta, no se vuelve a proponer.
+- **Piloto:** apagado, Torre propone a quién encargarle lo que nadie tomó. Encendido, lo encarga ella a quien esté en turno en esa área y tenga menos entre manos. Nunca decide dinero, excepciones ni fotos.
+
 ## Tiempos
 
 | Qué | Valor | Dónde |

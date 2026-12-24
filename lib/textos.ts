@@ -44,6 +44,17 @@ export function hecho(accion: string, d: Record<string, any>): string {
     case 'tarea_verificada': return `terminó «${d.titulo}»${d.contado !== undefined ? `, contó ${d.contado}` : ''}${d.foto ? ', con foto' : ''}`;
     case 'tarea_bloqueada': return d.faltante ? `contó ${d.contado} de ${d.requerido} en «${d.titulo}»: faltan ${d.faltante}` : `pidió ayuda en «${d.titulo}»${entre(d.motivo)}`;
     case 'tarea_destrabada': return `respondió en «${d.titulo}»${entre(d.solucion)}`;
+    case 'encargo_creado': return d.rutina ? `puso la rutina «${d.titulo}» en ${d.area}` : `pidió «${d.titulo}» a ${d.area}${d.urgente ? ', urgente' : ''}`;
+    case 'encargo_retirado': return `retiró «${d.titulo}»`;
+    case 'rutina_creada': return `creó la rutina «${d.titulo}» para ${d.area}`;
+    case 'rutina_cambiada': return `cambió la rutina «${d.titulo}»`;
+    case 'rutina_pausada': return `pausó la rutina «${d.titulo}»`;
+    case 'rutina_reanudada': return `reanudó la rutina «${d.titulo}»`;
+    case 'piloto_encendido': return 'encendió el piloto automático';
+    case 'piloto_apagado': return 'apagó el piloto automático';
+    case 'turno_iniciado': return 'empezó su turno';
+    case 'turno_terminado': return 'terminó su turno';
+    case 'turno_olvidado': return 'cerró un turno que quedó abierto';
     case 'version_publicada': return `publicó la versión ${d.version}. ${(d.cambios ?? []).join('. ')}${d.motivo ? `. Motivo: ${d.motivo}` : ''}${d.revisan?.length ? `. Vuelve a revisar: ${d.revisan.join(', ')}` : ''}`;
     case 'aviso_enviado': return `avisó a ${enumerar(d.a ?? [], 4)}${entre(d.titulo)}`;
     case 'operacion_empezo': return 'marcó que empezó';

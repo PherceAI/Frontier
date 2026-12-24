@@ -24,6 +24,8 @@ const porHuesped = (clave: string, area: string, unidad: string, factor: number)
 const EVENTO = ['principal'];
 const GRUPO = ['grupo'];
 
+const TODOS = [0, 1, 2, 3, 4, 5, 6];
+
 export const hotelEventos: Rubro = {
   clave: 'hotel-eventos',
   vocabulario: {
@@ -62,6 +64,20 @@ export const hotelEventos: Rubro = {
     Recepcionista: ['recepcion'], Botones: ['recepcion'], Cocina: ['cocina'], 'Despacho de alimentos': ['cocina'], Mesero: ['restaurante'], Bar: ['restaurante'],
     'Camarera de pisos': ['habitaciones'], 'Limpieza de áreas': ['limpieza'], Lavandería: ['lavanderia'], Bodeguero: ['bodega'], 'Pagos y proveedores': ['cobranza'], Mantenimiento: ['mantenimiento'],
   },
+  fuentes: {lavanderia: {area: 'lavanderia'}, limpieza: {area: 'limpieza'}, inventario: {area: 'bodega'}, evaluaciones: {area: 'recepcion'}},
+  oido: {
+    recepcion: ['recepcion', 'recepcionista', 'botones', 'front', 'lobby'], habitaciones: ['habitaciones', 'habitacion', 'cuartos', 'pisos', 'camareras', 'camarera'], limpieza: ['limpieza', 'aseo'],
+    montaje: ['salones', 'salon', 'montaje'], audio: ['audio', 'video', 'sonido', 'proyector'], cocina: ['cocina', 'cocinero', 'cocineros', 'chef'], restaurante: ['restaurante', 'meseros', 'mesero', 'bar', 'comedor'],
+    bodega: ['bodega', 'bodeguero', 'inventario'], lavanderia: ['lavanderia', 'ropa', 'sabanas', 'toallas'], mantenimiento: ['mantenimiento', 'tecnico', 'reparaciones', 'electricista', 'plomero'], cobranza: ['cobranza', 'pagos', 'proveedores', 'contabilidad'],
+  },
+  rutinas: [
+    {titulo: 'Abrir el restaurante', area: 'restaurante', evidencia: 'confirmacion', puntos: ['Mesas montadas', 'Buffet caliente', 'Café listo'], dias: TODOS, desde: '05:45', hasta: '06:45'},
+    {titulo: 'Recorrer las áreas comunes', area: 'limpieza', evidencia: 'confirmacion', puntos: ['Recepción y entrada', 'Baños', 'Pasillos', 'Ascensor'], dias: TODOS, desde: '08:00', hasta: '10:00'},
+    {titulo: 'Revisar equipos y fugas', area: 'mantenimiento', evidencia: 'confirmacion', puntos: ['Bombas y tanque', 'Agua caliente', 'Luces de salida'], dias: TODOS, desde: '08:30', hasta: '11:00'},
+    {titulo: 'Contar la bodega de alimentos', area: 'bodega', evidencia: 'confirmacion', puntos: [], dias: [1, 4], desde: '09:00', hasta: '12:00'},
+    {titulo: 'Entregar la caja del turno', area: 'recepcion', evidencia: 'foto', puntos: [], dias: TODOS, desde: '21:00', hasta: '22:30'},
+    {titulo: 'Dejar la cocina limpia y cerrada', area: 'cocina', evidencia: 'foto', puntos: [], dias: TODOS, desde: '21:30', hasta: '23:00'},
+  ],
   recursos: [
     {tipo: 'salon', nombre: 'Salón Cóndor', capacidad: 200},
     {tipo: 'salon', nombre: 'Salón Quinde', capacidad: 80},

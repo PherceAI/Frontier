@@ -1,6 +1,6 @@
 import type {EstadoTarea} from '../lib/db/schema.ts';
 import {aUtc, fechaLocal, horaLocal, sumarDias} from '../lib/fechas.ts';
-import type {Politicas} from './reglas.ts';
+import {esEncargo, type Politicas} from './reglas.ts';
 
 // La regla de toda la comunicación: la Torre pregunta y espera respuesta. Si no llega, insiste; si sigue el silencio, sube.
 // Puro, sin base de datos: también lo usa el navegador.
@@ -32,8 +32,12 @@ export function plazoDespierto(vence: Date, activa: Date, inicio: Date, zona: st
   return tarde > activa ? tarde : vence;
 }
 
+/** Una orden suelta se espera según su plazo: si es para dentro de una hora, no se puede insistir dentro de una hora. */
+const ORDEN = {min: 5, max: 60, partes: 5};
+
 /** Cuántos minutos se espera una respuesta. Cerca del inicio, menos. */
-export function esperaMin(p: Pick<Politicas, 'respuestaMin' | 'zonaCriticaHoras'>, op: {inicio: Date; fin: Date}, ahora: Date): number {
+export function esperaMin(p: Pick<Politicas, 'respuestaMin' | 'zonaCriticaHoras'>, op: {inicio: Date; fin: Date; clase?: string | null; creadoEn?: Date}, ahora: Date): number {
+  if (esEncargo(op) && op.creadoEn) return Math.round(Math.min(p.respuestaMin?.normal ?? ORDEN.max, Math.max(ORDEN.min, (op.inicio.getTime() - op.creadoEn.getTime()) / MIN / ORDEN.partes)));
   const cerca = op.fin > ahora && op.inicio.getTime() - ahora.getTime() <= p.zonaCriticaHoras * 60 * MIN;
   return (p.respuestaMin ?? ESPERA)[cerca ? 'cerca' : 'normal'];
 }

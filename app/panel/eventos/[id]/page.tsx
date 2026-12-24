@@ -1,5 +1,5 @@
 import type {Metadata} from 'next';
-import {notFound} from 'next/navigation';
+import {notFound, redirect} from 'next/navigation';
 import Link from 'next/link';
 import {IconoArea, tono} from '@/componentes/area.tsx';
 import {Cuenta} from '@/componentes/cuenta.tsx';
@@ -20,6 +20,7 @@ import {anticipoDe} from '@/nucleo/confirmacion.ts';
 import {expediente, gente} from '@/nucleo/consultas.ts';
 import {ErrorNucleo} from '@/nucleo/ctx.ts';
 import {etapaDe} from '@/nucleo/etapas.ts';
+import {esEncargo} from '@/nucleo/reglas.ts';
 import {nivelOperacion} from '@/nucleo/semaforo.ts';
 import {AccionesExpediente, ResolverAqui} from './acciones-expediente.tsx';
 
@@ -32,6 +33,8 @@ export default async function Expediente({params}: {params: Promise<{id: string}
   const [e, personas, x] = await Promise.all([empresaActual(), gente(ctx), expediente(ctx, id).catch((err) => { if (err instanceof ErrorNucleo) return null; throw err; })]);
   if (!x) notFound();
   const {op, datos} = x;
+  // Un aviso puede llevar a una orden suelta: esas viven en su propia lista.
+  if (esEncargo(op)) redirect(`/panel/ordenes?ver=${id}`);
   const zona = e.zonaHoraria;
   const hora = (d: Date) => cuando(d, ctx.ahora, zona);
   const abierta = op.estado === 'tentativa' || op.estado === 'expirada';

@@ -5,12 +5,13 @@ import {getDb} from '../db/index.ts';
 import type {Perfil} from '../db/schema.ts';
 import {DURACION_MS, usuarioDeSesion, type Usuario} from '../../nucleo/personal.ts';
 import {empresaDe, type Ctx} from '../../nucleo/ctx.ts';
+import {parte} from '../../nucleo/parte.ts';
 import {ESPERA_MS, firmarEspera, firmarToken, leerEspera, leerToken} from './sesion.ts';
 
 const COOKIE = 'torre_sesion';
 const ESPERA = 'torre_espera';
 const opciones = {httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/'} as const;
-export const INICIO_DE: Record<Perfil, string> = {dueno: '/torre', gerencia: '/panel', empleado: '/turno'};
+export const INICIO_DE: Record<Perfil, string> = {dueno: '/torre', gerencia: '/torre', empleado: '/turno'};
 
 export async function iniciarSesion(u: Usuario) {
   const c = await cookies();
@@ -49,3 +50,6 @@ export const empresaActual = cache(async () => {
   if (!u) redirect('/entrar');
   return empresaDe({db: await getDb(), empresaId: u.empresaId, actor: u, ahora: new Date()});
 });
+
+/** Lo que Torre sabe en este momento. Una sola vez por petición: lo usan la sala y quien acompaña en las demás pantallas. */
+export const parteActual = cache(async () => parte(await requerir('gerencia', 'dueno')));

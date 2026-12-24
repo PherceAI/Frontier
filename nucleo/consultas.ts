@@ -8,7 +8,8 @@ import {
 import {directorio} from './avisos.ts';
 import {empresaDe, idActor, operacionDe, type Ctx} from './ctx.ts';
 import {esperaMin, silencio} from './cumplimiento.ts';
-import {nivelOperacion, nivelTarea, NIVELES, type Nivel} from './semaforo.ts';
+import {ENCARGO} from './reglas.ts';
+import {nivelOperacion, nivelTarea, NIVELES, zonaDe, type Nivel} from './semaforo.ts';
 
 // Lecturas para las pantallas. Nada de aquí escribe.
 
@@ -75,11 +76,14 @@ export interface Franja {
 const hace = alias(usuarios, 'hace');
 const pagadoDe = sql<number>`(select coalesce(sum(p.monto_centavos), 0)::int from pagos p where p.operacion_id = operaciones.id)`;
 
+/** Las órdenes sueltas que siguen abiertas, cada una con su única tarea. */
+export const encargosAbiertos = (ctx: Ctx) => franjas(ctx, true);
+
 /** Una franja por operación viva: las que vienen y las pasadas que aún tienen tareas abiertas o algo por cobrar. */
-export async function franjas(ctx: Ctx): Promise<Franja[]> {
+export async function franjas(ctx: Ctx, encargos = false): Promise<Franja[]> {
   const {politicas, zonaHoraria} = await empresaDe(ctx);
   const filas = await ctx.db.select({o: operaciones, pagado: pagadoDe}).from(operaciones).where(and(
-    eq(operaciones.empresaId, ctx.empresaId), inArray(operaciones.estado, VIVAS), tentativaVigente(ctx),
+    eq(operaciones.empresaId, ctx.empresaId), encargos ? eq(operaciones.clase, ENCARGO) : ne(operaciones.clase, ENCARGO), inArray(operaciones.estado, VIVAS), tentativaVigente(ctx),
     or(gt(operaciones.fin, ctx.ahora), gt(operaciones.totalCentavos, pagadoDe), inArray(operaciones.id, ctx.db.select({id: tareas.operacionId}).from(tareas)
       .where(and(eq(tareas.empresaId, ctx.empresaId), notInArray(tareas.estado, [...TERMINADAS]))))),
   )).orderBy(asc(operaciones.inicio));
@@ -99,7 +103,7 @@ export async function franjas(ctx: Ctx): Promise<Franja[]> {
     const espera = esperaMin(politicas, o, ctx.ahora);
     const deEsta = suyas.filter((x) => x.t.operacionId === o.id)
       .map((x) => ({
-        ...x, nivel: nivelTarea(x.t, o.inicio, ctx.ahora, politicas.zonaCriticaHoras),
+        ...x, nivel: nivelTarea(x.t, o.inicio, ctx.ahora, zonaDe(o, x.t.critica, politicas.zonaCriticaHoras)),
         callada: ctx.ahora <= x.t.venceEn && silencio(x.t, ctx.ahora, espera, Boolean(x.t.tomadaPor) || quien.cubierta(x.t.areaId), zonaHoraria) === 2,
       }));
     const porArea = new Map<string, Franja['areas'][number]>();
@@ -134,7 +138,7 @@ export function necesitanAyuda(ctx: Ctx) {
   return ctx.db.select({
     tareaId: tareas.id, titulo: tareas.titulo, motivo: bloqueos.motivo, reportadoEn: bloqueos.reportadoEn, por: reporta.nombre,
     contada: tareas.cantidadContada, requerida: tareas.cantidadRequerida, area: areas.nombre, areaClave: areas.clave,
-    operacionId: operaciones.id, operacion: operaciones.titulo, inicio: operaciones.inicio,
+    operacionId: operaciones.id, operacion: operaciones.titulo, clase: operaciones.clase, inicio: operaciones.inicio,
   }).from(bloqueos)
     .innerJoin(tareas, eq(tareas.id, bloqueos.tareaId)).innerJoin(areas, eq(areas.id, tareas.areaId))
     .innerJoin(operaciones, eq(operaciones.id, tareas.operacionId)).innerJoin(reporta, eq(reporta.id, bloqueos.reportadoPor))
@@ -197,7 +201,7 @@ const revisa = alias(usuarios, 'revisa');
 export async function estadias(ctx: Ctx, desde: Date, hasta: Date) {
   return ctx.db.select({id: operaciones.id, clase: operaciones.clase, titulo: operaciones.titulo, estado: operaciones.estado, inicio: operaciones.inicio, fin: operaciones.fin, cantidad: operaciones.cantidad})
     .from(operaciones).leftJoin(reservas, eq(reservas.operacionId, operaciones.id))
-    .where(and(eq(operaciones.empresaId, ctx.empresaId), isNull(reservas.id), notInArray(operaciones.estado, ['cancelada', 'expirada']), tentativaVigente(ctx), lt(operaciones.inicio, hasta), gt(operaciones.fin, desde)))
+    .where(and(eq(operaciones.empresaId, ctx.empresaId), ne(operaciones.clase, ENCARGO), isNull(reservas.id), notInArray(operaciones.estado, ['cancelada', 'expirada']), tentativaVigente(ctx), lt(operaciones.inicio, hasta), gt(operaciones.fin, desde)))
     .orderBy(asc(operaciones.inicio));
 }
 
@@ -205,8 +209,8 @@ export async function estadias(ctx: Ctx, desde: Date, hasta: Date) {
 export function actividad(ctx: Ctx, cuantos = 6) {
   return ctx.db.select({
     id: bitacora.id, quien: bitacora.actorNombre, solo: sql<boolean>`${bitacora.actorId} is null`, accion: bitacora.accion, detalle: bitacora.detalle, en: bitacora.en,
-    operacionId: bitacora.operacionId, operacion: operaciones.titulo,
-  }).from(bitacora).leftJoin(operaciones, eq(operaciones.id, bitacora.operacionId))
+    operacionId: bitacora.operacionId, operacion: operaciones.titulo, clase: operaciones.clase, areaClave: areas.clave,
+  }).from(bitacora).leftJoin(operaciones, eq(operaciones.id, bitacora.operacionId)).leftJoin(tareas, eq(tareas.id, bitacora.tareaId)).leftJoin(areas, eq(areas.id, tareas.areaId))
     .where(eq(bitacora.empresaId, ctx.empresaId)).orderBy(desc(bitacora.id)).limit(cuantos);
 }
 
@@ -230,7 +234,7 @@ export async function expediente(ctx: Ctx, id: string) {
     tareas: suyas.map((x) => ({
       ...x.t, area: x.area, areaClave: x.areaClave, cerro: x.cerro, quien: x.quien, reviso: x.reviso, confirmada: x.t.tomadaEn !== null, atendida: x.atendidoEn !== null, bloqueo: x.bloqueo,
       callada: ctx.ahora <= x.t.venceEn && silencio(x.t, ctx.ahora, esperaMin(politicas, op, ctx.ahora), Boolean(x.t.tomadaPor) || personas.cubierta(x.t.areaId), zonaHoraria) === 2, fotos: fotos.filter((f) => f.tareaId === x.t.id).map((f) => f.id),
-      nivel: nivelTarea(x.t, op.inicio, ctx.ahora, politicas.zonaCriticaHoras),
+      nivel: nivelTarea(x.t, op.inicio, ctx.ahora, zonaDe(op, x.t.critica, politicas.zonaCriticaHoras)),
     })),
   };
 }
@@ -246,7 +250,7 @@ export async function miTurno(ctx: Ctx) {
     .where(eq(usuarioAreas.usuarioId, yo)).orderBy(asc(areas.orden));
   const [abierto] = await ctx.db.select().from(turnos).where(and(eq(turnos.usuarioId, yo), isNull(turnos.fin)));
   const filas = await ctx.db.select({
-    t: tareas, area: areas.nombre, areaClave: areas.clave, operacion: operaciones.titulo, inicio: operaciones.inicio, tomo: toma.nombre, encargo: encarga.nombre,
+    t: tareas, area: areas.nombre, areaClave: areas.clave, operacion: operaciones.titulo, clase: operaciones.clase, origen: operaciones.origen, pide: operaciones.cliente, inicio: operaciones.inicio, tomo: toma.nombre, encargo: encarga.nombre,
     bloqueo: bloqueos.motivo, avisadoEn: bloqueos.reportadoEn, atiende: atiende.nombre,
     /** La tiene otra persona que está trabajando ahora: no hace falta que nadie más la haga. */
     deOtro: sql<boolean>`(${tareas.tomadaPor} is distinct from ${yo}::uuid and exists (select 1 from ${turnos} tu where tu.usuario_id = ${tareas.tomadaPor} and tu.fin is null))`,

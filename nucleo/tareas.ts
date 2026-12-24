@@ -4,8 +4,9 @@ import {enumerar} from '../lib/cambios.ts';
 import {cuando} from '../lib/fechas.ts';
 import {avisar, directorio, saleEn, type Persona} from './avisos.ts';
 import {registrar} from './bitacora.ts';
-import {empresaDe, enTransaccion, ErrorNucleo, exigirPerfil, idActor, operacionDe, type Ctx} from './ctx.ts';
+import {empresaDe, enTransaccion, ErrorNucleo, exigirPerfil, idActor, operacionDe, type Ctx, type Operacion} from './ctx.ts';
 import {pasaAlRelevo, RELEVO_H} from './cumplimiento.ts';
+import {esEncargo} from './reglas.ts';
 
 // Lo que cada quien puede hacer con una tarea. Tomarla, decir cómo va, pedir ayuda o cerrarla son respuestas: apagan la insistencia.
 
@@ -15,6 +16,8 @@ const CORRECCION_H = 2;
 
 type Tarea = typeof tareas.$inferSelect;
 const corto = (nombre: string) => nombre.split(' ')[0];
+/** Para qué es: el evento. Una orden suelta ya lo dice en su título. */
+const paraQue = (ops: Pick<Operacion, 'clase' | 'titulo'>[]) => { const e = ops.filter((o) => !esEncargo(o)); return e.length ? `Para ${enumerar(e.map((o) => `«${o.titulo}»`))}. ` : ''; };
 
 export interface Prueba {
   cantidad?: number;
@@ -97,29 +100,45 @@ export async function asignar(ctx: Ctx, ids: string | string[], usuarioId: strin
   return enTransaccion(ctx, async (tx) => {
     const [p] = (await directorio(tx)).una(usuarioId);
     if (!p || p.perfil !== 'empleado') throw new ErrorNucleo('Esa persona no está en el equipo.');
-    const {zonaHoraria} = await empresaDe(tx);
     const dadas: Tarea[] = [];
     for (const id of [ids].flat()) {
       const t = await abierta(tx, id, {adelantada: true});
       if (t.tomadaPor === p.id && t.tomadaEn) continue;
       if (t.estado === 'bloqueada') await contestar(tx, t, `Se encarga ${p.nombre}`, [p.id]);
-      await tx.db.update(tareas).set({
-        estado: t.estado === 'reconfirmar' ? 'reconfirmar' : 'pendiente', tomadaPor: p.id, tomadaEn: null, asignadaPor: idActor(tx),
-        preguntaEn: tx.ahora >= t.activaEn ? saleEn(tx.ahora, zonaHoraria, 1, p.enTurno) : null, respuestaEn: null,
-      }).where(eq(tareas.id, id));
-      await registrar(tx, {accion: 'tarea_asignada', operacionId: t.operacionId, tareaId: id, detalle: {titulo: t.titulo, a: p.nombre}});
       dadas.push(t);
     }
     if (!dadas.length) throw new ErrorNucleo(`${p.nombre} ya se encarga.`);
-    const ops = [...new Set(dadas.map((t) => t.operacionId))];
-    const para = await Promise.all(ops.map(async (o) => `«${(await operacionDe(tx, o)).titulo}»`));
-    await avisar(tx, {
-      clave: `asigna:${dadas[0].id}:${tx.ahora.toISOString()}`, nivel: 1, operacionId: ops.length === 1 ? ops[0] : undefined, tareaIds: dadas.map((t) => t.id), a: [p],
-      titulo: `${corto(tx.actor.nombre)} te encargó ${dadas.length === 1 ? `«${dadas[0].titulo}»` : `${dadas.length} tareas`}`,
-      texto: `${dadas.length === 1 ? '' : `${enumerar(dadas.map((t) => t.titulo))}. `}Para ${enumerar(para)}. Toca «Yo me encargo» para que sepa que cuenta contigo.`,
-    });
+    await dar(tx, dadas, p);
     return p.nombre;
   });
+}
+
+/** Pone varias tareas en manos de una persona y se lo dice. Lo usan Gerencia al encargar y la Torre cuando el piloto está encendido. */
+export async function dar(tx: Ctx, dadas: Tarea[], p: Persona): Promise<void> {
+  const {zonaHoraria} = await empresaDe(tx);
+  for (const t of dadas) {
+    await tx.db.update(tareas).set({
+      estado: t.estado === 'reconfirmar' ? 'reconfirmar' : 'pendiente', tomadaPor: p.id, tomadaEn: null, asignadaPor: tx.actor.id,
+      preguntaEn: tx.ahora >= t.activaEn ? saleEn(tx.ahora, zonaHoraria, 1, p.enTurno) : null, respuestaEn: null,
+    }).where(eq(tareas.id, t.id));
+    await registrar(tx, {accion: 'tarea_asignada', operacionId: t.operacionId, tareaId: t.id, detalle: {titulo: t.titulo, a: p.nombre}});
+  }
+  const ids = [...new Set(dadas.map((t) => t.operacionId))];
+  const ops = await Promise.all(ids.map((id) => operacionDe(tx, id)));
+  await avisar(tx, {
+    clave: `asigna:${dadas[0].id}:${tx.ahora.toISOString()}`, nivel: 1, operacionId: ids.length === 1 ? ids[0] : undefined, tareaIds: dadas.map((t) => t.id), a: [p],
+    titulo: `${corto(tx.actor.nombre)} te encargó ${dadas.length === 1 ? `«${dadas[0].titulo}»` : `${dadas.length} tareas`}`,
+    texto: `${dadas.length === 1 ? '' : `${enumerar(dadas.map((t) => t.titulo))}. `}${paraQue(ops)}Es para ${cuando(new Date(Math.min(...dadas.map((t) => t.venceEn.getTime()))), tx.ahora, zonaHoraria)}. Toca «Yo me encargo» para confirmar.`,
+  });
+}
+
+/** Una orden suelta termina con su única tarea. Si lleva foto, cuando alguien la aprueba. */
+async function cerrarOrden(tx: Ctx, t: Tarea, hizo: string | null): Promise<void> {
+  const op = await operacionDe(tx, t.operacionId);
+  if (!esEncargo(op)) return;
+  await tx.db.update(operaciones).set({estado: 'cerrada'}).where(eq(operaciones.id, op.id));
+  if (!hizo || op.origen?.startsWith('rutina:')) return;
+  await avisar(tx, {clave: `cumplida:${op.id}:${tx.ahora.toISOString()}`, nivel: 1, operacionId: op.id, a: (await directorio(tx)).una(op.creadoPor), titulo: `Listo: «${op.titulo}»`, texto: `${hizo} ya lo terminó.`});
 }
 
 /** Cierra con la prueba que pide la tarea. Si el conteo no alcanza, no cierra: avisa cuánto falta. */
@@ -150,6 +169,7 @@ export async function cerrar(ctx: Ctx, id: string, p: Prueba): Promise<{estado: 
       estado: 'verificada', cerradaPor: idActor(tx), cerradaEn: tx.ahora, cantidadContada: cantidad ?? null, nota: p.nota?.trim() || t.nota, cambio: null, relevo: null, ...contesta(tx, t),
       porRevisar, revisadaPor: null, revisadaEn: null,
     }).where(eq(tareas.id, id));
+    if (!porRevisar) await cerrarOrden(tx, t, tx.actor.nombre);
     await registrar(tx, {accion: 'tarea_verificada', ...rastro, detalle: {titulo: t.titulo, contado: cantidad, foto: p.foto?.archivo, puntos: t.puntos.length || undefined}});
     if (porRevisar) {
       await avisar(tx, {
@@ -223,6 +243,7 @@ export async function aprobar(ctx: Ctx, id: string): Promise<void> {
     const t = await tareaDe(tx, id);
     if (!t.porRevisar) throw new ErrorNucleo('Esta foto ya se revisó.');
     await tx.db.update(tareas).set({porRevisar: false, revisadaPor: idActor(tx), revisadaEn: tx.ahora}).where(eq(tareas.id, id));
+    await cerrarOrden(tx, t, null);
     await registrar(tx, {accion: 'tarea_revisada', operacionId: t.operacionId, tareaId: id, detalle: {titulo: t.titulo}});
   });
 }
@@ -235,7 +256,8 @@ export async function devolver(ctx: Ctx, id: string, motivo: string): Promise<vo
     if (t.estado !== 'verificada') throw new ErrorNucleo('Esta tarea sigue abierta.');
     if (!motivo.trim()) throw new ErrorNucleo('Escribe qué falta.');
     const op = await operacionDe(tx, t.operacionId);
-    if (op.estado === 'cancelada' || op.estado === 'cerrada') throw new ErrorNucleo('Este expediente ya está cerrado.');
+    if (op.estado === 'cancelada' || (op.estado === 'cerrada' && !esEncargo(op))) throw new ErrorNucleo('Este expediente ya está cerrado.');
+    if (op.estado === 'cerrada') await tx.db.update(operaciones).set({estado: 'confirmada'}).where(eq(operaciones.id, op.id));
     const {zonaHoraria} = await empresaDe(tx);
     const quien = await directorio(tx);
     // Si quien la hizo ya salió, la corrige quien esté ahora en el área. Si no hay nadie, le queda a la misma persona.
@@ -256,7 +278,7 @@ export async function devolver(ctx: Ctx, id: string, motivo: string): Promise<vo
 
 /** Quien sale de turno deja al área lo que vence antes de que vuelva. Lo demás lo sigue mañana. */
 export async function dejarAlRelevo(tx: Ctx, persona: {id: string; nombre: string}, nota: string | null, horas = RELEVO_H): Promise<void> {
-  const suyas = (await tx.db.select({t: tareas, op: operaciones.titulo}).from(tareas).innerJoin(operaciones, eq(operaciones.id, tareas.operacionId))
+  const suyas = (await tx.db.select({t: tareas, op: operaciones}).from(tareas).innerJoin(operaciones, eq(operaciones.id, tareas.operacionId))
     .where(and(eq(tareas.empresaId, tx.empresaId), eq(tareas.tomadaPor, persona.id), inArray(tareas.estado, ['pendiente', 'en_proceso', 'reconfirmar']))))
     .filter((x) => pasaAlRelevo(x.t, tx.ahora, horas));
   if (!suyas.length) return;
@@ -278,7 +300,7 @@ export async function dejarAlRelevo(tx: Ctx, persona: {id: string; nombre: strin
     await avisar(tx, {
       clave: `relevo:${persona.id}:${llave}:${tx.ahora.toISOString()}`, nivel: siguen.length ? 1 : 2, operacionId: g[0].t.operacionId, tareaIds: g.map((x) => x.t.id), a: siguen.length ? siguen : quien.jefes('gerencia'),
       titulo: siguen.length ? `${corto(persona.nombre)} te deja ${que}` : `${corto(persona.nombre)} salió y nadie sigue ${que}`,
-      texto: `${nota ? `${nota}. ` : ''}${enumerar(g.map((x) => x.t.titulo))}, para «${g[0].op}», hasta ${cuando(vence, tx.ahora, zonaHoraria)}.`,
+      texto: `${nota ? `${nota}. ` : ''}${enumerar(g.map((x) => x.t.titulo))}${esEncargo(g[0].op) ? '' : `, para «${g[0].op.titulo}»`}, hasta ${cuando(vence, tx.ahora, zonaHoraria)}.`,
     });
   }
 }

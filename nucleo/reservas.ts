@@ -116,7 +116,7 @@ export async function reservar(ctx: Ctx, n: NuevaOperacion): Promise<{id: string
     const {elegidos, desde, hasta} = await validar(tx, n, empresa);
     await exigirLibre(tx, elegidos.map((r) => r.id), desde, hasta);
 
-    const [{siguiente}] = await tx.db.select({siguiente: sql<number>`coalesce(max(${operaciones.numero}), 0)::int + 1`})
+    const [{siguiente}] = await tx.db.select({siguiente: sql<number>`greatest(coalesce(max(${operaciones.numero}), 0), 0)::int + 1`})
       .from(operaciones).where(eq(operaciones.empresaId, tx.empresaId));
     const creadoPor = idActor(tx);
     const {titulo, cliente, contacto, inicio, fin, cantidad, totalCentavos} = n;

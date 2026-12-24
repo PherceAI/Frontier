@@ -5,6 +5,7 @@ import {accionCerrar, accionReportar, accionResponder, accionTomar, type Respues
 import {BackspaceIcon, CameraIcon, CheckIcon, HandPalmIcon, LifebuoyIcon} from '@/componentes/iconos.ts';
 import {Aviso} from '@/componentes/ui.tsx';
 import {usarAccion} from '@/componentes/usar-accion.ts';
+import {guiaConteo, guiaPuntos} from '@/lib/guia.ts';
 
 export interface DatosTarea {
   id: string;
@@ -63,21 +64,24 @@ async function achicar(f: File): Promise<Blob> {
 }
 
 /** Lo que la persona toca. Primero dice que se encarga; después cuenta, toma la foto, confirma cada punto o pide ayuda. */
-export function Manos({t, juntas, alGuardar}: {t: DatosTarea; juntas: string[]; alGuardar: (texto: string, bien: boolean) => void}) {
+export function Manos({t, juntas, alGuardar, alAvanzar}: {t: DatosTarea; juntas: string[]; alGuardar: (texto: string, bien: boolean) => void; /** Torre comenta lo que la persona va haciendo. Nulo: vuelve a lo suyo. */ alAvanzar: (texto: string | null) => void}) {
   const [cantidad, setCantidad] = useState('');
   const [ayuda, setAyuda] = useState(false);
   const [motivo, setMotivo] = useState('');
   const [listos, setListos] = useState<string[]>([]);
   /** Con la tarea en mano se muestra con qué cerrarla. Si no es suya, antes se decide quién la lleva. */
   const [hacer, setHacer] = useState(t.esMia || t.bloqueo !== null);
-  const {ocupado, aviso, correr} = usarAccion();
+  // Lo que sale bien lo dice Torre arriba; aquí abajo solo aparece lo que falló.
+  const {ocupado, aviso, correr} = usarAccion(() => {});
 
   const numero = t.evidencia === 'numero';
   const n = Number(cantidad);
   const falta = numero && cantidad ? Math.max(0, t.requerida! - n) : 0;
   /** Ya se avisó este mismo conteo: no hace falta repetirlo. */
   const repetido = t.bloqueo !== null && falta > 0 && n === t.contada;
-  const teclear = (k: string) => setCantidad((c) => (k === 'borrar' ? c.slice(0, -1) : String(Number(c + k)).slice(0, 6)));
+  const contar = (c: string) => { setCantidad(c); alAvanzar(c ? guiaConteo(Number(c), t.requerida!) : null); };
+  const teclear = (k: string) => contar(k === 'borrar' ? cantidad.slice(0, -1) : String(Number(cantidad + k)).slice(0, 6));
+  const marcar = (p: string, si: boolean) => { const l = si ? [...listos, p] : listos.filter((x) => x !== p); setListos(l); alAvanzar(l.length ? guiaPuntos(l.length, t.puntos.length) : null); };
 
   function enviar(foto?: File) {
     correr(async (): Promise<Respuesta<{faltante: number}>> => {
@@ -151,9 +155,9 @@ export function Manos({t, juntas, alGuardar}: {t: DatosTarea; juntas: string[]; 
     <div className="flex flex-1 flex-col">
       <div className="grid gap-3 empty:hidden">
         {t.pregunta && !t.bloqueo && (
-          <div className="flex items-center gap-3 rounded-2xl bg-marca-suave py-2 pr-2 pl-3.5 text-marca-2">
-            <p className="flex-1 font-medium">¿Cómo vas?</p>
-            <button className="boton min-h-11" disabled={ocupado} onClick={() => correr(() => accionResponder(t.id))}>Voy bien</button>
+          <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="¿Cómo vas?">
+            <button className="boton min-h-12" disabled={ocupado} onClick={() => correr(() => accionResponder(t.id), () => alAvanzar('Gracias. Sigamos, aquí estoy.'))}>Voy bien</button>
+            <button className="boton boton-2 min-h-12" onClick={() => setAyuda(true)}>Necesito ayuda</button>
           </div>
         )}
         {mensajes}
@@ -163,7 +167,7 @@ export function Manos({t, juntas, alGuardar}: {t: DatosTarea; juntas: string[]; 
             <legend className="sr-only">Confirma cada punto</legend>
             {t.puntos.map((p) => (
               <label key={p} className="flex min-h-12 cursor-pointer items-center gap-3 border-b border-linea text-base last:border-0">
-                <input type="checkbox" className="size-6 shrink-0 accent-marca" checked={listos.includes(p)} onChange={(e) => setListos(e.target.checked ? [...listos, p] : listos.filter((x) => x !== p))} />{p}
+                <input type="checkbox" className="size-6 shrink-0 accent-marca" checked={listos.includes(p)} onChange={(e) => marcar(p, e.target.checked)} />{p}
               </label>
             ))}
           </fieldset>
@@ -178,7 +182,7 @@ export function Manos({t, juntas, alGuardar}: {t: DatosTarea; juntas: string[]; 
           </div>
           <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Teclado">
             {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'todo', '0', 'borrar'].map((k) => (
-              <button key={k} type="button" aria-label={k === 'borrar' ? 'Borrar' : k === 'todo' ? `Hay los ${t.requerida}` : k} onClick={() => (k === 'todo' ? setCantidad(String(t.requerida)) : teclear(k))}
+              <button key={k} type="button" aria-label={k === 'borrar' ? 'Borrar' : k === 'todo' ? `Hay los ${t.requerida}` : k} onClick={() => (k === 'todo' ? contar(String(t.requerida)) : teclear(k))}
                 className={`flex h-[clamp(2.75rem,6.3dvh,3.5rem)] items-center justify-center rounded-2xl bg-papel text-xl font-medium shadow-hoja select-none active:bg-[#e2eae4] ${k === 'todo' ? '!text-sm text-marca-2' : ''}`}>
                 {k === 'borrar' ? <BackspaceIcon size={22} aria-hidden /> : k === 'todo' ? `Hay ${t.requerida}` : k}
               </button>
@@ -201,7 +205,7 @@ export function Manos({t, juntas, alGuardar}: {t: DatosTarea; juntas: string[]; 
             {ocupado ? 'Guardando…' : repetido ? 'Ya avisaste' : falta ? `Avisar que faltan ${falta}` : faltanPuntos > 0 ? `Confirma ${faltanPuntos === 1 ? '1 punto más' : `${faltanPuntos} puntos`}` : 'Marcar como lista'}
           </button>
         )}
-        {!t.bloqueo && (
+        {!t.bloqueo && !(t.pregunta && t.esMia) && (
           <div className="flex gap-2.5">
             <button className="boton boton-2 flex-1 px-2" onClick={() => setAyuda(true)}>Necesito ayuda</button>
             {!t.esMia && <button className="boton boton-2 flex-1 px-2" onClick={() => setHacer(false)}>Volver</button>}

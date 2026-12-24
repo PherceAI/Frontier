@@ -1,7 +1,11 @@
 import type {EstadoTarea} from '../lib/db/schema.ts';
+import {esEncargo} from './reglas.ts';
 
 export const NIVELES = ['verde', 'amarillo', 'naranja', 'rojo'] as const;
 export type Nivel = (typeof NIVELES)[number];
+
+/** Una orden suelta no tiene un evento que se acerque: solo está en zona crítica si se pidió como urgente. */
+export const zonaDe = (op: {clase?: string | null}, critica: boolean, horas: number) => (!esEncargo(op) ? horas : critica ? Infinity : -Infinity);
 
 /** El riesgo se calcula al leer, con la hora actual. Nunca se guarda, así que nunca queda viejo. */
 export function nivelTarea(

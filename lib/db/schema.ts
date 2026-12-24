@@ -3,6 +3,7 @@ import {
   bigserial, boolean, check, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid,
 } from 'drizzle-orm/pg-core';
 import type {Condicion, PlantillaTarea, Politicas, Vocabulario} from '../../nucleo/reglas.ts';
+import type {Pulso} from '../../nucleo/pulso.ts';
 
 // Esquema de las Fases 1 y 2. La explicación completa está en docs/01-base-de-datos.md.
 // La restricción contra choques y la bitácora inmutable van en drizzle/0001_garantias.sql.
@@ -53,6 +54,8 @@ export const empresas = pgTable('empresas', {
   politicas: jsonb().$type<Politicas>().notNull(),
   /** Última vuelta del vigilante. Si queda vieja, la Torre lo dice en pantalla. */
   revisadaEn: hora(),
+  /** Quién encendió el piloto automático; vacío, apagado. Con él la Torre encarga sola lo que nadie contesta (ver nucleo/piloto.ts). */
+  pilotoPor: uuid(),
   creadoEn: hora().notNull().defaultNow(),
 });
 
@@ -165,12 +168,15 @@ export const operaciones = pgTable('operaciones', {
   expiraEn: hora(),
   confirmadaEn: hora(),
   confirmadaVia: text().$type<'anticipo' | 'excepcion'>(),
+  /** De dónde salió una orden: «rutina:…» o «lavanderia:por-lavar». Así lo mismo no se encarga dos veces. */
+  origen: text(),
   creadoPor: uuid().notNull(),
   creadoEn: hora().notNull().defaultNow(),
 }, (t) => [
   unique().on(t.empresaId, t.numero),
   unique().on(t.empresaId, t.id),
   index('operaciones_por_fecha').on(t.empresaId, t.inicio),
+  index('operaciones_por_origen').on(t.empresaId, t.origen),
   foreignKey({columns: [t.empresaId, t.creadoPor], foreignColumns: [usuarios.empresaId, usuarios.id]}),
   check('operaciones_estado', sql`${t.estado} in ${enLista(ESTADOS_OPERACION)}`),
   check('operaciones_horario', sql`${t.fin} > ${t.inicio}`),
@@ -361,3 +367,48 @@ export const pushSuscripciones = pgTable('push_suscripciones', {
   claves: jsonb().$type<{p256dh: string; auth: string}>().notNull(),
   creadaEn: hora().notNull(),
 }, (t) => [foreignKey({columns: [t.empresaId, t.usuarioId], foreignColumns: [usuarios.empresaId, usuarios.id]})]);
+
+/** Lo que hay que hacer siempre, sin que nadie se acuerde de pedirlo. Cada día que toca, la Torre crea la orden. */
+export const rutinas = pgTable('rutinas', {
+  id: id(),
+  empresaId: uuid().notNull(),
+  areaId: uuid().notNull(),
+  /** Siempre la misma persona. Vacío: quien esté en turno en el área. */
+  usuarioId: uuid(),
+  titulo: text().notNull(),
+  detalle: text(),
+  evidencia: text().$type<Evidencia>().notNull().default('confirmacion'),
+  puntos: text().array().notNull().default(sql`'{}'::text[]`),
+  critica: boolean().notNull().default(false),
+  /** 0 es domingo. */
+  dias: integer().array().notNull(),
+  desde: text().notNull(),
+  hasta: text().notNull(),
+  activa: boolean().notNull().default(true),
+  /** El último día que se creó. Repetir una vuelta no la crea dos veces. */
+  ultimoDia: text(),
+  creadoPor: uuid().notNull(),
+  creadoEn: hora().notNull().defaultNow(),
+}, (t) => [
+  foreignKey({columns: [t.empresaId, t.areaId], foreignColumns: [areas.empresaId, areas.id]}),
+  foreignKey({columns: [t.empresaId, t.usuarioId], foreignColumns: [usuarios.empresaId, usuarios.id]}),
+  foreignKey({columns: [t.empresaId, t.creadoPor], foreignColumns: [usuarios.empresaId, usuarios.id]}),
+  check('rutinas_evidencia', sql`${t.evidencia} in ('confirmacion','foto')`),
+]);
+
+/** Las otras aplicaciones de la empresa. Cada una cuenta cómo va; la Torre nunca entra en sus datos. */
+export const fuentes = pgTable('fuentes', {
+  empresaId: uuid().notNull().references(() => empresas.id),
+  clave: text().notNull(),
+  nombre: text().notNull(),
+  color: text().notNull(),
+  url: text(),
+  /** El área a la que le toca lo que cuente. */
+  areaClave: text(),
+  orden: integer().notNull().default(0),
+  /** Lo último que contó. Si deja de contestar se conserva, con su hora. */
+  pulso: jsonb().$type<Pulso>(),
+  vistaEn: hora(),
+  revisadaEn: hora().notNull(),
+  error: text(),
+}, (t) => [primaryKey({columns: [t.empresaId, t.clave]})]);

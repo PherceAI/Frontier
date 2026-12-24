@@ -6,7 +6,7 @@ import type {Mando as Datos} from '@/nucleo/mando.ts';
 import {clasesDe, type Vocabulario} from '@/nucleo/reglas.ts';
 import {Actividad} from '../actividad.tsx';
 import {Revision} from '../cuenta.tsx';
-import {CaretLeftIcon, CaretRightIcon, UsersThreeIcon} from '../iconos.ts';
+import {CaretLeftIcon, CaretRightIcon, PlusIcon, UsersThreeIcon} from '../iconos.ts';
 import {luzDe} from '../luces.tsx';
 import {Avatar} from '../ui.tsx';
 import {DentroDeArea, DentroDeVuelo, Pendientes, pendientesDe} from './lado.tsx';
@@ -15,8 +15,6 @@ import {Pista} from './pista.tsx';
 import {Avance, Cobro, Foco} from './resumen.tsx';
 
 interface Props extends Datos {
-  /** «Buenos días, Gabriel». */
-  saludo: string;
   vocabulario: Vocabulario;
   zona: string;
   ahora: Date;
@@ -24,7 +22,7 @@ interface Props extends Datos {
 }
 
 /** El puesto de mando: lo próximo al frente, los días que vienen, cada área trabajando y a un lado lo que hay que decidir. */
-export function Mando({vuelos, areas, ayuda, actividad, gente, saludo, vocabulario, zona, ahora, revisadaEn}: Props) {
+export function Mando({vuelos, areas, ayuda, actividad, gente, vocabulario, zona, ahora, revisadaEn}: Props) {
   const [vueloId, setVuelo] = useState<string | null>(null);
   const [area, setArea] = useState<string | null>(null);
   const [abierto, setAbierto] = useState<string | null | undefined>(undefined);
@@ -66,10 +64,11 @@ export function Mando({vuelos, areas, ayuda, actividad, gente, saludo, vocabular
     <div data-ancho>
       <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div>
-          <h1 className="text-[1.75rem] font-medium tracking-[-0.03em]">{saludo}</h1>
+          <h1 className="text-[1.75rem] font-medium tracking-[-0.03em]">{vocabulario.operaciones}</h1>
           <p className="mt-0.5 text-tinta-2">{mal ? <><span className="font-medium text-naranja-tinta">{mal} {mal === 1 ? 'área' : 'áreas'}</span> {mal === 1 ? 'necesita' : 'necesitan'} tu atención</> : activas ? 'Todo va a tiempo' : 'Sin novedades'}</p>
         </div>
         <Revision en={revisadaEn} ahora={ahora} />
+        <Link href="/panel/nuevo" className="boton w-full lg:hidden"><PlusIcon size={16} weight="bold" aria-hidden /> Crear reserva</Link>
       </header>
 
       {/* En una columna, lo que hay que decidir va justo después de lo próximo. */}
