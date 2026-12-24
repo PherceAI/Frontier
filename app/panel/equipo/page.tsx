@@ -2,6 +2,7 @@ import type {Metadata} from 'next';
 import {Refrescar} from '@/componentes/refrescar.tsx';
 import {Encabezado} from '@/componentes/ui.tsx';
 import {empresaActual, requerir} from '@/lib/auth/cookies.ts';
+import {nombreCentral, urlCentral} from '@/lib/central.ts';
 import {IconoArea} from '@/componentes/area.tsx';
 import {Barra} from '@/componentes/medidor.tsx';
 import {catalogo, cumplimiento, equipo} from '@/nucleo/consultas.ts';
@@ -12,6 +13,8 @@ export const metadata: Metadata = {title: 'Equipo'};
 export default async function PaginaEquipo() {
   const ctx = await requerir('gerencia', 'dueno');
   const [e, gente, {areas}, c] = await Promise.all([empresaActual(), equipo(ctx), catalogo(ctx), cumplimiento(ctx)]);
+  const cubiertas = new Set(gente.filter((g) => g.activo).flatMap((g) => g.areas));
+  const solas = areas.filter((a) => !cubiertas.has(a.nombre));
   const conTrabajo = c.areas.filter((a) => a.hechas || a.atrasadas);
   return (
     <>
@@ -34,7 +37,7 @@ export default async function PaginaEquipo() {
           </ul>
         </section>
       )}
-      <Equipo codigo={e.codigo} gente={gente.map((g) => ({...g, ...(c.personas.get(g.id) ?? {hechas: 0, aTiempo: 0})}))} areas={areas.map(({id, clave, nombre}) => ({id, clave, nombre}))} />
+      <Equipo central={urlCentral ? {url: urlCentral, nombre: nombreCentral} : null} solas={solas.map((a) => a.nombre)} codigo={e.codigo} gente={gente.map((g) => ({...g, ...(c.personas.get(g.id) ?? {hechas: 0, aTiempo: 0})}))} areas={areas.map(({id, clave, nombre}) => ({id, clave, nombre}))} />
     </>
   );
 }

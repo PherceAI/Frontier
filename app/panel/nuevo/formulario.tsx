@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useEffect, useMemo, useState} from 'react';
 import {accionOcupados, accionPrever, accionPublicar, accionReservar} from '@/app/acciones.ts';
@@ -184,6 +185,7 @@ export function Formulario(p: Props) {
 
         {!clase.sinRecurso && <fieldset>
           <legend className="etiqueta">{v.recursos}</legend>
+          {!p.recursos.length && <p className="text-tinta-2">Todavía no hay ninguno para elegir. <Link className="enlace" href="/panel/espacios">Agrégalos aquí</Link> y vuelve.</p>}
           <div className="grid gap-2 sm:grid-cols-3">
             {p.recursos.map((r) => {
               const por = ocupados.find((o) => o.recursoId === r.id);

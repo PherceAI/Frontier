@@ -4,6 +4,7 @@ import Link from 'next/link';
 import {useEffect, useRef, useState} from 'react';
 import {accionLeerAvisos} from '@/app/acciones.ts';
 import {activarPush, estadoPush, type EstadoPush} from '@/lib/push-cliente.ts';
+import {usarDentro} from './dentro.tsx';
 import {BellIcon, BellRingingIcon, XIcon} from './iconos.ts';
 import {IconoNivel} from './ui.tsx';
 
@@ -37,6 +38,7 @@ function Activar() {
 export function Campana({avisos, empleado = false}: {avisos: AvisoVisto[]; empleado?: boolean}) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const [abierta, setAbierta] = useState(false);
+  const dentro = usarDentro();
   const nuevos = avisos.filter((a) => a.nuevo).length;
   const cerrar = () => dialogo.current?.close();
   return (
@@ -54,7 +56,7 @@ export function Campana({avisos, empleado = false}: {avisos: AvisoVisto[]; emple
           <button type="button" aria-label="Cerrar" className="boton boton-icono" onClick={cerrar}><XIcon size={18} weight="bold" aria-hidden /></button>
         </div>
         <div className="px-5 pb-8">
-          {abierta && <Activar />}
+          {abierta && !dentro && <Activar />}
           {avisos.length ? (
             <ul className="mt-3 divide-y divide-linea">
               {avisos.map((a) => {

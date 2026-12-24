@@ -8,6 +8,8 @@ export async function register() {
       const {sembrarDemo} = await import('./lib/db/demo.ts');
       await sembrarDemo(db);
     }
+    const {instalarEmpresa} = await import('./lib/db/empresa.ts');
+    await instalarEmpresa(db);
     const {arrancarVigilante} = await import('./lib/vigilante.ts');
     arrancarVigilante();
   }

@@ -29,14 +29,14 @@ export default async function Turno() {
             <Avatar nombre={ctx.actor.nombre} className="mr-2 size-10 text-sm" />
             <div className="min-w-0 flex-1 leading-tight">
               <p className="truncate font-medium">Hola, {ctx.actor.nombre.split(' ')[0]}</p>
-              <p className="mt-0.5 truncate text-[0.8125rem] text-tinta-2">{t.enTurno ? 'En turno' : 'Fuera de turno'}, {t.areas.map((a) => a.nombre).join(', ')}</p>
+              <p className="mt-0.5 truncate text-[0.8125rem] text-tinta-2">{[t.enTurno ? 'En turno' : 'Fuera de turno', ...t.areas.map((a) => a.nombre)].join(', ')}</p>
             </div>
             <Marcar enTurno={t.enTurno} deja={deja} />
             <Campana avisos={avisos} empleado />
             <Salir />
           </div>
         )}
-        hechas={t.hechas} ahora={ctx.ahora}
+        sinArea={!t.areas.length} hechas={t.hechas} ahora={ctx.ahora}
         tareas={t.activas.map((x) => ({
           id: x.t.id, titulo: x.t.titulo, detalle: x.t.detalle, evento: x.operacion, empieza: hora(x.inicio), plazo: hora(x.t.venceEn), venceEn: x.t.venceEn, areaClave: x.areaClave,
           vencida: ctx.ahora > x.t.venceEn, margenCorto: x.t.margenCorto, evidencia: x.t.evidencia, requerida: x.t.cantidadRequerida, unidad: x.t.unidad,

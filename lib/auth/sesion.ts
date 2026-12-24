@@ -26,6 +26,23 @@ export function firmarToken(u: {id: string; sesionVersion: number}, ahora: Date)
   return `${cuerpo}.${firmar(cuerpo)}`;
 }
 
+/** Quien llegó de la app central con un pase válido y todavía debe escribir su clave. Dura diez minutos y no da acceso a nada. */
+export interface Espera {quien: string; ir: string; vence: number}
+const selloEspera = (cuerpo: string) => firmar(`espera\n${cuerpo}`);
+export const ESPERA_MS = 10 * 60_000;
+
+export function firmarEspera(quien: string, ir: string, ahora: Date): string {
+  const cuerpo = Buffer.from(JSON.stringify({quien, ir, vence: ahora.getTime() + ESPERA_MS} satisfies Espera)).toString('base64url');
+  return `${cuerpo}.${selloEspera(cuerpo)}`;
+}
+
+export function leerEspera(texto: string | undefined, ahora: Date): Espera | null {
+  const [cuerpo, firma] = (texto ?? '').split('.');
+  if (!cuerpo || !firma || !iguales(firma, selloEspera(cuerpo))) return null;
+  const e = JSON.parse(Buffer.from(cuerpo, 'base64url').toString('utf8')) as Espera;
+  return e.vence > ahora.getTime() ? e : null;
+}
+
 export function leerToken(token: string | undefined): Token | null {
   const [cuerpo, firma] = (token ?? '').split('.');
   if (!cuerpo || !firma || !iguales(firma, firmar(cuerpo))) return null;

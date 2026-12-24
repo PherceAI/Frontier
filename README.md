@@ -39,5 +39,15 @@ El sistema visual está en `DESIGN.md`.
 
 ## Producción
 
+La empresa se crea sola la primera vez, con lo que digan las variables: así ningún dato real entra al repositorio.
+
+| Variable | Para qué |
+|---|---|
+| `EMPRESA_NOMBRE` | El nombre. Sin ella no se crea nada |
+| `EMPRESA_RECURSOS` | Los espacios y su capacidad: `Salón Uno: 80; Patio`. Después se cambian en Calendario → Salones |
+| `EMPRESA_AREAS` | Qué áreas existen: `recepcion, cocina, bodega`. Si falta una, quién hace lo suyo: `audio>mantenimiento` |
+| `CENTRAL_URL` | La app central desde la que se entra. Sin ella, la Torre funciona sola |
+| `CENTRAL_NOMBRE`, `CENTRAL_MODO` | Cómo la conoce la gente, y si las dos entradas conviven (`convivir`, `avisar` o `solo`) |
+
 `Dockerfile` listo para Coolify. Necesita `DATABASE_URL` (Postgres), `SESSION_SECRET` y un volumen en `/data` para las fotos y las llaves de notificaciones. `APP_URL` es la dirección pública: Apple la exige para entregar avisos.
 Con HTTPS se instala en el teléfono como aplicación. `DEMO=1` carga el hotel ficticio y sus claves públicas: solo en servidores de prueba.

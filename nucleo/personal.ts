@@ -21,7 +21,7 @@ const normal = (s: string) => s.trim().toLowerCase().replace(/[\s-]+/g, '');
 // ---------- entrada ----------
 
 /** Cuenta el intento antes de verificar: mil intentos a la vez tampoco pasan de cinco. */
-async function intentar(db: Db, u: Usuario | undefined, secreto: string, hash: string | null | undefined, error: string, ahora: Date): Promise<Usuario> {
+export async function intentar(db: Db, u: Usuario | undefined, secreto: string, hash: string | null | undefined, error: string, ahora: Date): Promise<Usuario> {
   if (!u?.activo) {
     await verificarClave(secreto, null);
     throw new ErrorNucleo(error);
@@ -120,17 +120,35 @@ export async function crearEnlace(ctx: Ctx, id: string): Promise<string> {
   return token;
 }
 
+/** Quien deja de estar en el equipo suelta su turno, sus tareas, sus enlaces y sus teléfonos. */
+export async function soltar(tx: Ctx, u: {id: string; nombre: string}): Promise<void> {
+  await tx.db.update(turnos).set({fin: tx.ahora}).where(and(eq(turnos.usuarioId, u.id), isNull(turnos.fin)));
+  await dejarAlRelevo(tx, u, null, Infinity);
+  await tx.db.delete(enlacesMagicos).where(eq(enlacesMagicos.usuarioId, u.id));
+  await tx.db.delete(pushSuscripciones).where(eq(pushSuscripciones.usuarioId, u.id));
+}
+
+/** Qué áreas cubre cada quien. Lo que ya tiene a su cargo sigue siendo suyo hasta que lo termine o lo deje. */
+export async function cambiarAreas(ctx: Ctx, id: string, areaIds: string[]): Promise<void> {
+  exigirPerfil(ctx, 'gerencia', 'dueno');
+  const ids = [...new Set(areaIds)];
+  if (!ids.length) throw new ErrorNucleo('Elige al menos un área.');
+  await enTransaccion(ctx, async (tx) => {
+    const u = await empleadoDe(tx, id);
+    const propias = await tx.db.select().from(areas).where(and(eq(areas.empresaId, tx.empresaId), eq(areas.activa, true), inArray(areas.id, ids)));
+    if (propias.length !== ids.length) throw new ErrorNucleo('Una de las áreas no existe.');
+    await tx.db.delete(usuarioAreas).where(eq(usuarioAreas.usuarioId, id));
+    await tx.db.insert(usuarioAreas).values(ids.map((areaId) => ({empresaId: tx.empresaId, usuarioId: id, areaId})));
+    await registrar(tx, {accion: 'areas_cambiadas', detalle: {nombre: u.nombre, areas: propias.map((a) => a.nombre)}});
+  });
+}
+
 export async function cambiarActivo(ctx: Ctx, id: string, activo: boolean): Promise<void> {
   exigirPerfil(ctx, 'gerencia', 'dueno');
   await enTransaccion(ctx, async (tx) => {
     const u = await empleadoDe(tx, id);
     await tx.db.update(usuarios).set({activo, sesionVersion: u.sesionVersion + 1}).where(eq(usuarios.id, id));
-    if (!activo) {
-      await tx.db.update(turnos).set({fin: tx.ahora}).where(and(eq(turnos.usuarioId, id), isNull(turnos.fin)));
-      await dejarAlRelevo(tx, u, null, Infinity);
-      await tx.db.delete(enlacesMagicos).where(eq(enlacesMagicos.usuarioId, id));
-      await tx.db.delete(pushSuscripciones).where(eq(pushSuscripciones.usuarioId, id));
-    }
+    if (!activo) await soltar(tx, u);
     await registrar(tx, {accion: activo ? 'empleado_reactivado' : 'empleado_de_baja', detalle: {nombre: u.nombre}});
   });
 }

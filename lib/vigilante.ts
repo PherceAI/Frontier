@@ -1,3 +1,4 @@
+import {avisarPorCentral, conectada} from './central.ts';
 import {getDb} from './db/index.ts';
 import {empresas} from './db/schema.ts';
 import {enviarPush} from './push.ts';
@@ -15,7 +16,7 @@ async function dar() {
     // Si una empresa falla, las demás siguen vigiladas.
     await revisar({db, empresaId: id, actor: {id: null, nombre: 'Torre', perfil: 'gerencia'}, ahora: new Date()}).catch((e) => console.error('[vigilante]', id, e));
   }
-  await repartir(db, enviarPush, new Date());
+  await repartir(db, enviarPush, new Date(), conectada ? avisarPorCentral : undefined);
 }
 
 /** Nunca hay dos vueltas a la vez. Si piden otra mientras tanto, se da una más al terminar. */

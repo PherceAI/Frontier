@@ -78,9 +78,12 @@ export const usuarios = pgTable('usuarios', {
   sesionVersion: integer().notNull().default(1),
   fallos: integer().notNull().default(0),
   bloqueadoHasta: hora(),
+  /** Quién es en la app central, si su acceso se maneja desde allá. */
+  central: text(),
   creadoEn: hora().notNull().defaultNow(),
 }, (t) => [
   unique().on(t.empresaId, t.usuario),
+  unique().on(t.empresaId, t.central),
   unique().on(t.empresaId, t.id),
   check('usuarios_perfil', sql`${t.perfil} in ${enLista(PERFILES)}`),
 ]);

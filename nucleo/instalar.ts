@@ -20,7 +20,7 @@ export async function instalarRubro(db: Db, r: Rubro, empresa: {codigo: string; 
     const con = <T extends object>(filas: T[]) => filas.map((f, orden) => ({...f, empresaId, orden}));
     await tx.insert(areas).values(con(r.areas));
     await tx.insert(categoriasItem).values(con(r.categorias));
-    await tx.insert(recursos).values(con(r.recursos));
+    if (r.recursos.length) await tx.insert(recursos).values(con(r.recursos));
     await tx.insert(reglas).values(con(listas));
     return empresaId;
   });

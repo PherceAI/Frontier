@@ -9,7 +9,7 @@ import {Manos, type DatosTarea} from './manos.tsx';
 interface Luego {id: string; titulo: string; evento: string; hora: string; areaClave: string}
 
 /** Una cosa a la vez. La persona está de pie y con una mano ocupada: arriba qué hacer, abajo con qué responder. */
-export function Enfoque({cabecera, tareas, luego, hechas, ahora}: {cabecera: React.ReactNode; tareas: DatosTarea[]; luego: Luego[]; hechas: number; ahora: Date}) {
+export function Enfoque({cabecera, sinArea, tareas, luego, hechas, ahora}: {cabecera: React.ReactNode; sinArea: boolean; tareas: DatosTarea[]; luego: Luego[]; hechas: number; ahora: Date}) {
   const [elegida, setElegida] = useState<string | null>(null);
   const [todas, setTodas] = useState(false);
   const [logro, setLogro] = useState<{texto: string; bien: boolean} | null>(null);
@@ -83,8 +83,8 @@ export function Enfoque({cabecera, tareas, luego, hechas, ahora}: {cabecera: Rea
             </section>
           ) : (
             <div className="pt-10 pb-6 text-center">
-              <h1 className="text-[1.625rem] font-medium tracking-[-0.03em]">{avisadas.length ? 'Ya hiciste tu parte' : 'Todo al día'}</h1>
-              <p className="mx-auto mt-1.5 max-w-[34ch] text-tinta-2">{avisadas.length ? 'Gerencia está resolviendo lo que avisaste.' : luego.length ? 'Torre te avisa cuando toque lo siguiente.' : 'Cuando haya algo para tu área, aparecerá aquí.'}</p>
+              <h1 className="text-[1.625rem] font-medium tracking-[-0.03em]">{avisadas.length ? 'Ya hiciste tu parte' : sinArea ? 'Aún no tienes un área' : 'Todo al día'}</h1>
+              <p className="mx-auto mt-1.5 max-w-[34ch] text-tinta-2">{avisadas.length ? 'Gerencia está resolviendo lo que avisaste.' : sinArea ? 'Pídele a Gerencia que elija cuál cubres. Desde ahí te llegarán sus tareas.' : luego.length ? 'Torre te avisa cuando toque lo siguiente.' : 'Cuando haya algo para tu área, aparecerá aquí.'}</p>
             </div>
           ))}
         </div>

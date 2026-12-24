@@ -6,7 +6,8 @@ import {redirect} from 'next/navigation';
 import {after} from 'next/server';
 import {z} from 'zod';
 import {falloDeIp, ipFrenada} from '@/lib/auth/clave.ts';
-import {cerrarSesion, iniciarSesion, INICIO_DE, requerir} from '@/lib/auth/cookies.ts';
+import {cerrarSesion, iniciarSesion, INICIO_DE, quienEspera, requerir} from '@/lib/auth/cookies.ts';
+import {conectada, modoCentral, nombreCentral} from '@/lib/central.ts';
 import {getDb} from '@/lib/db/index.ts';
 import type {Perfil} from '@/lib/db/schema.ts';
 import {aCentavos, dinero} from '@/lib/dinero.ts';
@@ -15,8 +16,10 @@ import {borrarFoto, guardarFoto} from '@/lib/fotos.ts';
 import {vuelta} from '@/lib/vigilante.ts';
 import {desuscribir, leerAvisos, suscribir} from '@/nucleo/avisos.ts';
 import {pedirExcepcion, registrarPago, resolverExcepcion} from '@/nucleo/confirmacion.ts';
+import {confirmarClave} from '@/nucleo/central.ts';
 import {empresaDe, ErrorNucleo, type Ctx} from '@/nucleo/ctx.ts';
-import {cambiarActivo, crearEmpleado, crearEnlace, entrarConClave, entrarConPin, marcarTurno, nuevoPin, usarEnlace, type Usuario} from '@/nucleo/personal.ts';
+import {cambiarActivo, cambiarAreas, crearEmpleado, crearEnlace, entrarConClave, entrarConPin, marcarTurno, nuevoPin, usarEnlace, type Usuario} from '@/nucleo/personal.ts';
+import {guardarRecurso, quitarRecurso} from '@/nucleo/recursos.ts';
 import {clasesDe} from '@/nucleo/reglas.ts';
 import {cancelar, ocupacion, reservar, type NuevaOperacion} from '@/nucleo/reservas.ts';
 import {aprobar, asignar, atender, cerrar, destrabar, devolver, reportar, responder, tomar} from '@/nucleo/tareas.ts';
@@ -52,7 +55,7 @@ function fallo(e: unknown): {ok: false; mensaje: string} {
 
 // ---------- entrada ----------
 
-async function entrar(fn: () => Promise<Usuario>): Promise<Respuesta> {
+async function entrar(fn: () => Promise<Usuario>, a?: string): Promise<Respuesta> {
   const h = await headers();
   const ip = h.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local';
   if (ipFrenada(ip)) return {ok: false, mensaje: 'Demasiados intentos. Espera 15 minutos.'};
@@ -64,11 +67,11 @@ async function entrar(fn: () => Promise<Usuario>): Promise<Respuesta> {
     return fallo(e);
   }
   await iniciarSesion(u);
-  redirect(INICIO_DE[u.perfil]);
+  redirect(a ?? INICIO_DE[u.perfil]);
 }
 
 export async function accionPin(codigo: string, usuario: string, pin: string): Promise<Respuesta> {
-  return entrar(async () => entrarConPin(await getDb(), {codigo: Texto.parse(codigo), usuario: Texto.parse(usuario), pin: Texto.parse(pin)}, new Date()));
+  return entrar(async () => { porLaPuerta(); return entrarConPin(await getDb(), {codigo: Texto.parse(codigo), usuario: Texto.parse(usuario), pin: Texto.parse(pin)}, new Date()); });
 }
 
 export async function accionClave(correo: string, clave: string): Promise<Respuesta> {
@@ -76,7 +79,19 @@ export async function accionClave(correo: string, clave: string): Promise<Respue
 }
 
 export async function accionEnlace(token: string): Promise<Respuesta> {
-  return entrar(async () => usarEnlace(await getDb(), Texto.parse(token), new Date()));
+  return entrar(async () => { porLaPuerta(); return usarEnlace(await getDb(), Texto.parse(token), new Date()); });
+}
+
+/** Con el modo «solo», el equipo entra únicamente desde la app central. */
+function porLaPuerta() {
+  if (modoCentral === 'solo') throw new ErrorNucleo(`Ahora se entra desde ${nombreCentral}.`);
+}
+
+/** Quien manda ya llegó con su pase: aquí confirma con su clave, o la crea la primera vez. */
+export async function accionClaveCentral(clave: string): Promise<Respuesta> {
+  const espera = conectada ? await quienEspera() : null;
+  if (!espera) return {ok: false, mensaje: `Pasó mucho tiempo. Vuelve a abrir Torre desde ${nombreCentral}.`};
+  return entrar(async () => confirmarClave(await getDb(), espera.quien, Texto.parse(clave), new Date()), espera.ir);
 }
 
 /** Al salir, este teléfono deja de recibir los avisos de esa persona. */
@@ -282,25 +297,55 @@ export async function accionSuscribir(entrada: unknown): Promise<Respuesta> {
   }
 }
 
+// ---------- espacios ----------
+
+export async function accionGuardarRecurso(id: string | null, nombre: string, capacidad: number | null): Promise<Respuesta> {
+  return con(JEFES, async (ctx) => {
+    await guardarRecurso(ctx, {id: id ? Id.parse(id) : undefined, nombre: Texto.parse(nombre), capacidad: z.number().nullable().parse(capacidad)});
+    return {mensaje: 'Guardado.'};
+  });
+}
+
+export async function accionQuitarRecurso(id: string): Promise<Respuesta> {
+  return con(JEFES, async (ctx) => {
+    await quitarRecurso(ctx, Id.parse(id));
+    return {mensaje: 'Quitado.'};
+  });
+}
+
 // ---------- equipo ----------
+
+/** Conectada a la app central, quién entra se decide allá. Aquí solo se organiza. */
+function aquiSeManeja() {
+  if (conectada) throw new ErrorNucleo(`Quién entra a Torre se decide en ${nombreCentral}.`);
+}
+
+export async function accionAreas(id: string, areaIds: string[]): Promise<Respuesta> {
+  return con(JEFES, async (ctx) => {
+    await cambiarAreas(ctx, Id.parse(id), z.array(Id).max(50).parse(areaIds));
+    return {};
+  });
+}
 
 export async function accionCrearEmpleado(nombre: string, usuario: string, areaIds: string[]): Promise<Respuesta<{id: string; nombre: string; pin: string}>> {
   return con(JEFES, async (ctx) => {
+    aquiSeManeja();
     const r = await crearEmpleado(ctx, {nombre: Texto.parse(nombre), usuario: Texto.parse(usuario), areaIds: z.array(Id).parse(areaIds)});
     return {datos: {...r, nombre: nombre.trim()}};
   });
 }
 
 export async function accionNuevoPin(id: string): Promise<Respuesta<{pin: string}>> {
-  return con(JEFES, async (ctx) => ({datos: {pin: await nuevoPin(ctx, Id.parse(id))}}));
+  return con(JEFES, async (ctx) => { aquiSeManeja(); return {datos: {pin: await nuevoPin(ctx, Id.parse(id))}}; });
 }
 
 export async function accionCrearEnlace(id: string): Promise<Respuesta<{ruta: string}>> {
-  return con(JEFES, async (ctx) => ({datos: {ruta: `/e/${await crearEnlace(ctx, Id.parse(id))}`}}));
+  return con(JEFES, async (ctx) => { aquiSeManeja(); return {datos: {ruta: `/e/${await crearEnlace(ctx, Id.parse(id))}`}}; });
 }
 
 export async function accionActivo(id: string, activo: boolean): Promise<Respuesta> {
   return con(JEFES, async (ctx) => {
+    aquiSeManeja();
     await cambiarActivo(ctx, Id.parse(id), activo === true);
     return {};
   });

@@ -82,12 +82,14 @@ export interface Carga {
 }
 /** `muerta`: el teléfono ya no existe y se olvida. Si lanza un error, se reintenta. */
 export type Enviar = (s: typeof pushSuscripciones.$inferSelect, carga: Carga) => Promise<'ok' | 'muerta'>;
+/** Otro camino hasta la persona, para quien no recibe los avisos en la Torre sino en la app de la empresa. Falso: ahí tampoco tiene teléfono. */
+export type EnviarPorOtro = (usuarioId: string, carga: Carga) => Promise<boolean>;
 
 /**
  * Cada vuelta toma un aviso y, en el mismo paso, deja programado su reintento. Si el servidor se apaga a la mitad,
  * el aviso sale después. Si alcanzó a salir, el teléfono reconoce el mismo id y lo reemplaza en vez de repetirlo.
  */
-export async function repartir(db: Db, enviar: Enviar, ahora: Date): Promise<number> {
+export async function repartir(db: Db, enviar: Enviar, ahora: Date, porOtro?: EnviarPorOtro): Promise<number> {
   let enviados = 0;
   for (;;) {
     const [a] = await db.update(avisos).set({
@@ -105,16 +107,25 @@ export async function repartir(db: Db, enviar: Enviar, ahora: Date): Promise<num
       inArray(tareas.id, a.tareaIds), notInArray(tareas.estado, ['verificada', 'cancelada']), esPregunta ? or(isNull(tareas.respuestaEn), lte(tareas.respuestaEn, a.creadoEn)) : undefined,
     )).limit(1) : [true];
     if (a.leidoEn || !abiertas.length || ahora.getTime() - a.creadoEn.getTime() > DIA) { await listo('ya no hacía falta'); continue; }
-    const suyos = await db.select({s: pushSuscripciones, perfil: usuarios.perfil}).from(pushSuscripciones).innerJoin(usuarios, eq(usuarios.id, pushSuscripciones.usuarioId))
-      .where(and(eq(pushSuscripciones.usuarioId, a.usuarioId), eq(usuarios.activo, true)));
+    const [u] = await db.select().from(usuarios).where(and(eq(usuarios.id, a.usuarioId), eq(usuarios.activo, true)));
+    if (!u) { await listo('ya no está en el equipo'); continue; }
+    const carga: Carga = {id: a.id, titulo: a.titulo, texto: a.texto, nivel: a.nivel, ruta: u.perfil === 'empleado' ? '/turno' : a.operacionId ? `/panel/eventos/${a.operacionId}` : '/panel'};
+    if (porOtro && u.central) {
+      try {
+        if (await porOtro(u.id, carga)) { await listo(null); enviados++; continue; }
+      } catch (e) {
+        await db.update(avisos).set({error: String((e as Error).message).slice(0, 200)}).where(eq(avisos.id, a.id));
+        continue;
+      }
+    }
+    const suyos = await db.select().from(pushSuscripciones).where(eq(pushSuscripciones.usuarioId, u.id));
     if (!suyos.length) { await listo('sin teléfono activado'); continue; }
 
     let llego = false;
     let error = 'el teléfono ya no existe';
-    for (const {s, perfil} of suyos) {
-      const ruta = perfil === 'empleado' ? '/turno' : a.operacionId ? `/panel/eventos/${a.operacionId}` : '/panel';
+    for (const s of suyos) {
       try {
-        if (await enviar(s, {id: a.id, titulo: a.titulo, texto: a.texto, nivel: a.nivel, ruta}) === 'ok') llego = true;
+        if (await enviar(s, carga) === 'ok') llego = true;
         else await db.delete(pushSuscripciones).where(eq(pushSuscripciones.endpoint, s.endpoint));
       } catch (e) {
         error = String((e as Error).message).slice(0, 200);

@@ -7,8 +7,8 @@ import {usarAccion} from '@/componentes/usar-accion.ts';
 
 const RECUERDA = 'torre.entrada';
 
-export function Entrada() {
-  const [modo, setModo] = useState<'pin' | 'clave'>('pin');
+export function Entrada({soloClave = false}: {soloClave?: boolean}) {
+  const [modo, setModo] = useState<'pin' | 'clave'>(soloClave ? 'clave' : 'pin');
   const [codigo, setCodigo] = useState('');
   const [usuario, setUsuario] = useState('');
   const {ocupado, aviso, correr, setAviso} = usarAccion();
@@ -31,10 +31,10 @@ export function Entrada() {
 
   return (
     <>
-      <div className="flex gap-1 rounded-full bg-[#e2eae4] p-1">
+      {!soloClave && <div className="flex gap-1 rounded-full bg-[#e2eae4] p-1">
         {pestana('pin', 'Soy del equipo')}
         {pestana('clave', 'Dueño o Gerencia')}
-      </div>
+      </div>}
       {modo === 'pin' ? (
         <form key="pin" className="mt-6 space-y-4" onSubmit={(e) => {
           e.preventDefault();

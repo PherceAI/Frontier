@@ -48,6 +48,15 @@ export function hecho(accion: string, d: Record<string, any>): string {
     case 'aviso_enviado': return `avisó a ${enumerar(d.a ?? [], 4)}${entre(d.titulo)}`;
     case 'operacion_empezo': return 'marcó que empezó';
     case 'operacion_termino': return 'marcó que terminó. Queda por liquidar';
+    case 'empleado_creado': return `sumó a ${d.nombre} al equipo`;
+    case 'empleado_de_baja': return `quitó a ${d.nombre} del equipo`;
+    case 'empleado_reactivado': return `devolvió a ${d.nombre} al equipo`;
+    case 'perfil_cambiado': return `cambió lo que hace ${d.nombre}`;
+    case 'areas_cambiadas': return `puso a ${d.nombre} en ${enumerar(d.areas ?? [], 4)}`;
+    case 'clave_creada': return 'creó su clave';
+    case 'recurso_agregado': return `agregó «${d.nombre}»`;
+    case 'recurso_cambiado': return d.antes === d.nombre ? `cambió «${d.nombre}»` : `cambió «${d.antes}» por «${d.nombre}»`;
+    case 'recurso_quitado': return `quitó «${d.nombre}»`;
     default: return accion.replaceAll('_', ' ');
   }
 }

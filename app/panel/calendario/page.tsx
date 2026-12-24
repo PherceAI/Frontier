@@ -59,10 +59,11 @@ export default async function Calendario({searchParams}: {searchParams: Promise<
   return (
     <>
       <Encabezado titulo="Calendario" detalle={`Del ${diaCorto(lunes)} al ${diaCorto(dias[6])}`}>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Link className="boton boton-2 w-[2.375rem] px-0" href={`?semana=${sumarDias(lunes, -7)}`} aria-label="Semana anterior"><CaretLeftIcon size={17} /></Link>
           <Link className="boton boton-2" href="/panel/calendario">Hoy</Link>
           <Link className="boton boton-2 w-[2.375rem] px-0" href={`?semana=${sumarDias(lunes, 7)}`} aria-label="Semana siguiente"><CaretRightIcon size={17} /></Link>
+          <Link href="/panel/espacios" className="boton boton-2">{e.vocabulario.recursos}</Link>
         </div>
       </Encabezado>
 

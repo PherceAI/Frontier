@@ -58,6 +58,10 @@ export const hotelEventos: Rubro = {
     {clave: 'mobiliario', nombre: 'Mobiliario', sinonimos: ['mesas', 'sillas', 'tarima']},
     {clave: 'otro', nombre: 'Otro', sinonimos: []},
   ],
+  puestos: {
+    Recepcionista: ['recepcion'], Botones: ['recepcion'], Cocina: ['cocina'], 'Despacho de alimentos': ['cocina'], Mesero: ['restaurante'], Bar: ['restaurante'],
+    'Camarera de pisos': ['habitaciones'], 'Limpieza de áreas': ['limpieza'], Lavandería: ['lavanderia'], Bodeguero: ['bodega'], 'Pagos y proveedores': ['cobranza'], Mantenimiento: ['mantenimiento'],
+  },
   recursos: [
     {tipo: 'salon', nombre: 'Salón Cóndor', capacidad: 200},
     {tipo: 'salon', nombre: 'Salón Quinde', capacidad: 80},
