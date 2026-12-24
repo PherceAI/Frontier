@@ -16,7 +16,7 @@ import {en, HOY, listo, masHoras, montar} from './ayuda.mts';
 const ZONA = 'America/Guayaquil';
 const oido: Oido = {
   // Lunes, 10:00.
-  ahora: HOY, zona: ZONA, alias: hotelEventos.oido!, fuentes: [{clave: 'lavanderia', nombre: 'Lavandería'}, {clave: 'evaluaciones', nombre: 'Evaluaciones'}],
+  ahora: HOY, zona: ZONA, alias: hotelEventos.oido!, fuentes: [{clave: 'lavanderia', nombre: 'Lavandería'}, {clave: 'examenes', nombre: 'Evaluaciones'}],
   personas: [{id: 'rosa', nombre: 'Rosa Paz', areas: ['limpieza']}, {id: 'jose1', nombre: 'José Mora', areas: ['bodega']}, {id: 'jose2', nombre: 'José Luna', areas: ['cocina']}],
   areas: hotelEventos.areas.map((a) => ({...a, id: a.clave})),
 };
@@ -49,7 +49,7 @@ test('distingue una pregunta de una orden', () => {
   const es = (t: string) => { const e = entender(t, oido); return [e.tipo, 'areaId' in e ? e.areaId : 'usuarioId' in e ? e.usuarioId : 'clave' in e ? e.clave : 'dias' in e ? `${e.desde}+${e.dias}` : null].filter(Boolean).join(' '); };
   for (const [t, sale] of [
     ['¿Quién está en turno?', 'turno'], ['quién está en cocina', 'turno cocina'], ['¿Qué falta?', 'falta'], ['que falta en limpieza', 'falta limpieza'], ['¿Cómo va Rosa?', 'persona rosa'],
-    ['¿Cómo va la lavandería?', 'area lavanderia'], ['evaluaciones', 'fuente evaluaciones'], ['¿Qué hay mañana?', 'eventos 1+1'], ['eventos de esta semana', 'eventos 0+7'], ['¿Quién debe?', 'cobro'],
+    ['¿Cómo va la lavandería?', 'area lavanderia'], ['evaluaciones', 'fuente examenes'], ['¿Qué hay mañana?', 'eventos 1+1'], ['eventos de esta semana', 'eventos 0+7'], ['¿Quién debe?', 'cobro'],
     ['¿Cómo va todo?', 'resumen'], ['Hola', 'saludo'], ['gracias', 'gracias'], ['¿Qué puedes hacer?', 'puede'], ['xyz', 'nada'], ['', 'nada'],
   ]) assert.equal(es(t), sale, t);
 });

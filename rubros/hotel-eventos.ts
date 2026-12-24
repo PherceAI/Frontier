@@ -64,7 +64,8 @@ export const hotelEventos: Rubro = {
     Recepcionista: ['recepcion'], Botones: ['recepcion'], Cocina: ['cocina'], 'Despacho de alimentos': ['cocina'], Mesero: ['restaurante'], Bar: ['restaurante'],
     'Camarera de pisos': ['habitaciones'], 'Limpieza de áreas': ['limpieza'], Lavandería: ['lavanderia'], Bodeguero: ['bodega'], 'Pagos y proveedores': ['cobranza'], Mantenimiento: ['mantenimiento'],
   },
-  fuentes: {lavanderia: {area: 'lavanderia'}, limpieza: {area: 'limpieza'}, inventario: {area: 'bodega'}, evaluaciones: {area: 'recepcion'}},
+  // Con el `id` que cada aplicación tiene en la app central (allá, Evaluaciones es `examenes`).
+  fuentes: {lavanderia: {area: 'lavanderia'}, limpieza: {area: 'limpieza'}, inventario: {area: 'bodega'}, examenes: {area: 'recepcion'}},
   oido: {
     recepcion: ['recepcion', 'recepcionista', 'botones', 'front', 'lobby'], habitaciones: ['habitaciones', 'habitacion', 'cuartos', 'pisos', 'camareras', 'camarera'], limpieza: ['limpieza', 'aseo'],
     montaje: ['salones', 'salon', 'montaje'], audio: ['audio', 'video', 'sonido', 'proyector'], cocina: ['cocina', 'cocinero', 'cocineros', 'chef'], restaurante: ['restaurante', 'meseros', 'mesero', 'bar', 'comedor'],

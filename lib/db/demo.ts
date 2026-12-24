@@ -174,7 +174,7 @@ export async function oirDemo(db: Db, ahora = new Date()) {
       pendientes: [{clave: 'aceite', texto: 'Queda aceite para un día', nivel: 'atencion'}],
       personas: [], hechos: [{clave: 'mov-26', en: hace(12), quien: 'Pepe Ruiz', texto: 'sacó 6 litros de leche para Cocina'}],
     }},
-    {id: 'evaluaciones', nombre: 'Evaluaciones', color: '#8b5cf6', url: null, estado: 'nueva'},
+    {id: 'examenes', nombre: 'Evaluaciones', color: '#8b5cf6', url: null, estado: 'nueva'},
   ]};
   await guardarPulsos({db, empresaId: e.id, actor: {id: null, nombre: 'Torre', perfil: 'gerencia'}, ahora}, dicho, (app) => areaDeFuente(e.rubro, app));
 }
