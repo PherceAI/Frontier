@@ -14,6 +14,8 @@
   --color-linea: #e5e5e5;
   --color-linea-2: #d4d4d4;
   --color-apagado: #a3a3a3;
+  /* En un gráfico, lo que sirve de comparación. */
+  --color-antes: #8a8a8a;
   --color-tinta: #171717;
   --color-tinta-2: #525252;
   --color-tinta-3: #6b6b6b;

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import {Revision} from '@/componentes/cuenta.tsx';
 import {Pases} from '@/componentes/pase.tsx';
 import {EnVivo} from '@/componentes/sala/envivo.tsx';
+import {Juntas} from '@/componentes/sala/juntas.tsx';
 import {Piloto} from '@/componentes/sala/piloto.tsx';
 import {Sala} from '@/componentes/sala/sala.tsx';
 import {Sentidos} from '@/componentes/sala/sentidos.tsx';
@@ -12,7 +13,9 @@ import {empresaActual, parteActual, requerir} from '@/lib/auth/cookies.ts';
 import {dinero} from '@/lib/dinero.ts';
 import {dia, fechaLarga} from '@/lib/fechas.ts';
 import {porCobrar} from '@/nucleo/consultas.ts';
+import {cruzar, enFrase} from '@/nucleo/cruces.ts';
 import {clasesDe} from '@/nucleo/reglas.ts';
+import {crucesDe} from '@/rubros/index.ts';
 
 export const metadata: Metadata = {title: 'Torre'};
 
@@ -21,6 +24,9 @@ const VIENEN = 5;
 export default async function Torre() {
   const ctx = await requerir('gerencia', 'dueno');
   const [e, p, saldos] = await Promise.all([empresaActual(), parteActual(), porCobrar(ctx)]);
+  const hallazgos = await cruzar(ctx, crucesDe(e.rubro));
+  /** Con todo en orden, cuenta lo que conviene mirar con calma. */
+  const conCalma = p.asuntos.length ? undefined : hallazgos.find((x) => x.estado === 'distinto' && x.bueno === false);
   const c = p.cuenta;
   const zona = p.zona;
   const vienen = p.eventos.filter((f) => f.fin > ctx.ahora);
@@ -44,9 +50,9 @@ export default async function Torre() {
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.8125rem] text-tinta-2"><span className="first-letter:uppercase">{fechaLarga(ctx.ahora, zona)}</span><Revision en={e.revisadaEn} ahora={ctx.ahora} /></p>
         <div className="max-lg:hidden">{deCifras}</div>
       </div>
-      <Sala zona={zona} cifras={deCifras} p={{saluda: p.saluda, dice: p.dice, fijado, animo: p.animo, areas: p.areas, personas: p.personas, asuntos: p.asuntos, ahora: p.ahora, movimientos: p.reciente.slice(0, 14).map((r) => ({id: r.id, areaClave: r.areaClave, solo: r.solo}))}}
+      <Sala zona={zona} cifras={deCifras} p={{saluda: p.saluda, dice: conCalma ? [...p.dice, enFrase(conCalma)] : p.dice, fijado, animo: p.animo, areas: p.areas, personas: p.personas, asuntos: p.asuntos, ahora: p.ahora, movimientos: p.reciente.slice(0, 14).map((r) => ({id: r.id, areaClave: r.areaClave, solo: r.solo}))}}
         partes={{
-          aplicaciones: <Sentidos fuentes={p.fuentes} ahora={ctx.ahora} />,
+          aplicaciones: <><Sentidos fuentes={p.fuentes} ahora={ctx.ahora} /><Juntas hallazgos={hallazgos} /></>,
           vivo: <div className="grid grid-cols-1 gap-4"><Piloto piloto={p.piloto} sola={p.sola} /><EnVivo reciente={p.reciente} fuentes={p.fuentes} ahora={ctx.ahora} /></div>,
           agenda: (
             <div className="grid min-w-0 grid-cols-1 content-start gap-8">

@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import {useEffect, useState, type ReactNode} from 'react';
-import {accionAsignar, accionRecordar, accionRetirar} from '@/app/acciones.ts';
+import {accionAsignar, accionMandar, accionRecordar, accionRetirar} from '@/app/acciones.ts';
 import {Responder} from '@/app/panel/responder.tsx';
 import {Resolver} from '@/app/torre/resolver.tsx';
 import type {Alguien} from '@/nucleo/consultas.ts';
+import {loQueCambia} from '@/lib/textos.ts';
 import type {Asunto} from '@/nucleo/parte.ts';
 import {CaretDownIcon, XIcon} from '../iconos.ts';
 import {Encargar, Revisar} from '../mando/encargar.tsx';
@@ -24,7 +25,7 @@ const REGLA: Record<Asunto['tipo'], string> = {
   foto: 'Esta tarea se da por buena cuando alguien mira la foto.',
   excepcion: 'Confirmar sin anticipo siempre lo decide una persona.',
   lugar: 'Lo que se aparta sin anticipo se libera al vencer el plazo.',
-  fuente: 'Lo contó otra aplicación y todavía no es tarea de nadie.',
+  fuente: 'Lo contó otra aplicación. Lo que toques aquí se hace allá, y queda anotado quién lo pidió.',
 };
 
 interface Comun {gente: Alguien[]; areas: AreaElegible[]; zona: string; ahora: Date; alLograr: (texto: string) => void}
@@ -37,12 +38,20 @@ function Ficha({a, primera, dejar, gente, areas, zona, ahora, alLograr}: {a: Asu
   const sinRespuesta = a.tipo === 'vencida' || a.tipo === 'callada';
   const abrir = (que: typeof abierto) => () => setAbierto(abierto === que ? null : que);
   /** Lo que casi nunca se usa va detrás de «Más», para que cada decisión sea una sola línea. Si hay una sola cosa, se ve de una vez. */
+  const [deAlla, ...otrasDeAlla] = a.acciones;
+  const mandar = (accion: string) => correr(() => accionMandar(a.origen!, accion));
   const otras: ReactNode[] = [
+    ...otrasDeAlla.map((x) => <button key={x.clave} type="button" className="quieto" disabled={ocupado} onClick={() => mandar(x.clave)}>{x.texto}</button>),
+    a.tipo === 'fuente' && deAlla && <button key="orden" type="button" className="quieto" aria-expanded={abierto === 'orden'} onClick={abrir('orden')}>Convertir en orden</button>,
+    a.app?.url && <a key="abrir" href={a.app.url} target="_top" className="quieto">Abrir {a.app.nombre}</a>,
     a.operacionId && !a.suelta && a.tipo !== 'lugar' && <Link key="ver" href={`/panel/eventos/${a.operacionId}`} className="quieto">Ver expediente</Link>,
     ((sinRespuesta && a.propuesta) || a.tipo === 'ayuda') && <button key="otra" type="button" className="quieto" aria-expanded={abierto === 'gente'} onClick={abrir('gente')}>{a.propuesta ? 'Encargar a otra persona' : 'Encargar a alguien'}</button>,
     sinRespuesta && <button key="preguntar" type="button" className="quieto" disabled={ocupado} onClick={() => correr(() => accionRecordar(a.operacionId!, 'area', a.areaClave!))}>Preguntar cómo va</button>,
     a.suelta && <button key="retirar" type="button" className="quieto" disabled={ocupado} onClick={() => correr(() => accionRetirar(a.operacionId!))}>Ya no hace falta</button>,
   ].filter(Boolean);
+  const enFila = otras.length === 1 && !deAlla;
+  /** Lo que cambia algo más que esto se dice antes de tocarlo. */
+  const explica = loQueCambia([...(deAlla ? [deAlla] : []), ...(mas ? otrasDeAlla : [])]);
   const principal = `boton boton-chico ${primera ? 'boton-marca' : ''}`;
   return (
     <li className="px-4 py-4 sm:px-5">
@@ -58,17 +67,19 @@ function Ficha({a, primera, dejar, gente, areas, zona, ahora, alLograr}: {a: Asu
       {a.tipo === 'excepcion' && <Resolver id={a.excepcionId!} />}
       {a.tipo === 'foto' && <Revisar id={a.tareaIds[0]} titulo={a.titulo} fotos={a.fotos} alLograr={alLograr} />}
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 [&>.boton+.quieto]:ml-1 [&>.quieto:first-child]:-ml-1.5">
+      <div className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 max-[23.75rem]:gap-x-0.5 [&>.boton+.quieto]:ml-1 [&>.quieto:first-child]:-ml-1.5">
         {a.tipo === 'ayuda' && <button type="button" className={principal} aria-expanded={abierto === 'responder'} onClick={abrir('responder')}>Responder</button>}
         {sinRespuesta && a.propuesta && <button type="button" className={`${principal} !pl-2`} disabled={ocupado} onClick={() => correr(() => accionAsignar(a.tareaIds, a.propuesta!.id))}><Avatar nombre={a.propuesta.nombre} className="size-5 !bg-white text-[0.5625rem]" />{ocupado ? 'Enviando…' : `Encargar a ${a.propuesta.nombre.split(' ')[0]}`}</button>}
         {sinRespuesta && !a.propuesta && <button type="button" className={principal} aria-expanded={abierto === 'gente'} onClick={abrir('gente')}>Encargar a alguien</button>}
-        {a.tipo === 'fuente' && <button type="button" className={principal} aria-expanded={abierto === 'orden'} onClick={abrir('orden')}>Convertir en orden</button>}
+        {deAlla && <button type="button" className={principal} disabled={ocupado} onClick={() => mandar(deAlla.clave)}>{ocupado ? 'Enviando…' : deAlla.texto}</button>}
+        {a.tipo === 'fuente' && !deAlla && <button type="button" className={principal} aria-expanded={abierto === 'orden'} onClick={abrir('orden')}>Convertir en orden</button>}
         {a.tipo === 'lugar' && a.operacionId && <Link href={`/panel/eventos/${a.operacionId}`} className={principal}>Ver expediente</Link>}
         <button type="button" className="quieto" aria-expanded={porque} onClick={() => setPorque(!porque)}>¿Por qué?</button>
-        {otras.length === 1 ? otras : otras.length > 1 && <button type="button" className="quieto" aria-expanded={mas} onClick={() => setMas(!mas)}>Más<CaretDownIcon size={12} className={`transition-transform duration-150 ${mas ? 'rotate-180' : ''}`} aria-hidden /></button>}
+        {enFila ? otras : otras.length > 0 && <button type="button" className="quieto" aria-expanded={mas} onClick={() => setMas(!mas)}>Más<CaretDownIcon size={12} className={`transition-transform duration-150 ${mas ? 'rotate-180' : ''}`} aria-hidden /></button>}
       </div>
       {porque && <p className="entra mt-1.5 text-[0.8125rem] text-pretty text-tinta-2">{REGLA[a.tipo]}{a.propuesta && ` Propongo a ${a.propuesta.nombre.split(' ')[0]}: está ${a.propuesta.porque.charAt(0).toLowerCase()}${a.propuesta.porque.slice(1)}.`}</p>}
-      {mas && otras.length > 1 && <div className="entra mt-1 -ml-1.5 flex flex-wrap gap-x-2.5">{otras}</div>}
+      {mas && !enFila && <div className="entra mt-1 -ml-1.5 flex flex-wrap gap-x-2.5">{otras}</div>}
+      {explica.map((x) => <p key={x} className="mt-2 text-[0.8125rem] text-pretty text-tinta-2">{x}</p>)}
       {abierto === 'gente' && <div className="entra"><Encargar ids={a.tareaIds} area={a.areaClave!} gente={gente} alLograr={alLograr} /></div>}
       {abierto === 'responder' && <div className="entra"><Responder id={a.tareaIds[0]} faltante={a.faltante} atendida={a.atendida} alLograr={alLograr} /></div>}
       {abierto === 'orden' && (

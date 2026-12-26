@@ -1,11 +1,13 @@
-import {avisarPorCentral, conectada, pedirPulsos} from './central.ts';
+import {avisarPorCentral, conectada, pedirDias, pedirPulsos} from './central.ts';
 import {asc} from 'drizzle-orm';
 import {getDb} from './db/index.ts';
 import {empresas} from './db/schema.ts';
+import {fechaLocal, sumarDias} from './fechas.ts';
 import {enviarPush} from './push.ts';
 import {repartir} from '../nucleo/avisos.ts';
 import {empresaDe, type Ctx} from '../nucleo/ctx.ts';
 import {guardarPulsos, Pulsos, sinPulsos} from '../nucleo/fuentes.ts';
+import {Dias, guardarDias, HISTORIA_DIAS} from '../nucleo/numeros.ts';
 import {revisar} from '../nucleo/vigilante.ts';
 import {areaDeFuente} from '../rubros/index.ts';
 
@@ -14,7 +16,10 @@ import {areaDeFuente} from '../rubros/index.ts';
 const CADA_MS = 60_000;
 /** Cada cuánto se escucha a las otras aplicaciones. */
 const OIR_MS = 45_000;
-const global = globalThis as unknown as {__torreOido?: NodeJS.Timeout; __torreOyendo?: boolean; __torreReloj?: NodeJS.Timeout; __torreVuelta?: Promise<void>; __torreOtra?: boolean};
+/** Cada cuánto se repasan los números de cada día. Se pide toda la historia: si allá corrigieron un día pasado, aquí también cambia. */
+const DIAS_MS = 60 * 60_000;
+const REINTENTO_MS = 5 * 60_000;
+const global = globalThis as unknown as {__torreDias?: number; __torreOido?: NodeJS.Timeout; __torreOyendo?: boolean; __torreReloj?: NodeJS.Timeout; __torreVuelta?: Promise<void>; __torreOtra?: boolean};
 
 async function dar() {
   const db = await getDb();
@@ -48,6 +53,7 @@ export async function oir(): Promise<void> {
       const dicho = Pulsos.parse(await pedirPulsos());
       const {rubro} = await empresaDe(ctx());
       await guardarPulsos(ctx(), dicho, (app) => areaDeFuente(rubro, app));
+      await repasarDias(ctx());
     } catch (err) {
       console.warn('[oido]', (err as Error).message);
       await sinPulsos(ctx(), (err as Error).message);
@@ -57,6 +63,16 @@ export async function oir(): Promise<void> {
   } finally {
     global.__torreOyendo = false;
   }
+}
+
+/** Los números de cada día, una vez por hora. Si nadie contestó se intenta de nuevo a los cinco minutos; lo guardado no se pierde. */
+async function repasarDias(ctx: Ctx) {
+  if (global.__torreDias && Date.now() - global.__torreDias < DIAS_MS) return;
+  const {zonaHoraria} = await empresaDe(ctx);
+  const dicho = await pedirDias(sumarDias(fechaLocal(ctx.ahora, zonaHoraria), 1 - HISTORIA_DIAS)).then((d) => Dias.parse(d)).catch((e) => void console.warn('[dias]', (e as Error).message));
+  const hay = dicho && Object.keys(dicho.aplicaciones).length > 0;
+  if (hay) await guardarDias(ctx, dicho);
+  global.__torreDias = Date.now() - (hay ? 0 : DIAS_MS - REINTENTO_MS);
 }
 
 export function arrancarVigilante() {

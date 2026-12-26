@@ -1,12 +1,13 @@
 import {eq} from 'drizzle-orm';
 import {hashClave} from '../auth/clave.ts';
-import {aUtc, fechaLocal, sumarDias} from '../fechas.ts';
+import {aUtc, diaSemana, fechaLocal, sumarDias} from '../fechas.ts';
 import {pedirExcepcion, registrarPago} from '../../nucleo/confirmacion.ts';
 import type {Ctx} from '../../nucleo/ctx.ts';
 import {instalarRubro} from '../../nucleo/instalar.ts';
 import {reservar, type NuevaOperacion} from '../../nucleo/reservas.ts';
 import {encargar, guardarRutina} from '../../nucleo/encargos.ts';
 import {guardarPulsos, type Pulsos} from '../../nucleo/fuentes.ts';
+import {guardarDias} from '../../nucleo/numeros.ts';
 import {asignar, cerrar, reportar, tomar} from '../../nucleo/tareas.ts';
 import {revisar} from '../../nucleo/vigilante.ts';
 import {marcarTurno} from '../../nucleo/personal.ts';
@@ -157,14 +158,14 @@ export async function oirDemo(db: Db, ahora = new Date()) {
     {id: 'lavanderia', nombre: 'Lavandería', color: '#3b82f6', url: null, estado: 'ok', pulso: {
       frase: 'Quedan 84 piezas por lavar y la tanda de las 14:00 no se ha registrado.', nivel: 'atencion',
       cifras: [{nombre: 'Por lavar', valor: '84', nivel: 'atencion'}, {nombre: 'Lavadas hoy', valor: '212'}, {nombre: 'Tandas', valor: '5 de 7'}],
-      pendientes: [{clave: 'tanda-tarde', texto: 'La tanda de la tarde no se ha registrado', nivel: 'atencion', desde: hace(50)}],
+      pendientes: [{clave: 'tanda-tarde', texto: 'La tanda de la tarde no se ha registrado', nivel: 'atencion', desde: hace(50), avisado: hace(25), acciones: [{clave: 'recordar', texto: 'Recordárselo a Marta', datos: {que: 'tanda'}}, {clave: 'descansa', texto: 'Marta descansa hoy', explica: 'No se le reclama nada en lo que queda del día.', datos: {persona: 'marta'}}]}],
       personas: [{id: id.get('marta')!, texto: 'Registrar 2 tandas', faltan: 2, hechas: 5}],
       hechos: [{clave: 'tanda-5', en: hace(18), quien: 'Marta Guamán', texto: 'registró la tanda 5, 42 piezas'}],
     }},
     {id: 'limpieza', nombre: 'Limpieza', color: '#14b8a6', url: null, estado: 'ok', pulso: {
       frase: '9 de 14 áreas limpias. El gimnasio lleva dos días sin limpiarse.', nivel: 'urgente',
       cifras: [{nombre: 'Áreas listas', valor: '9 de 14'}, {nombre: 'Sin hacer', valor: '5', nivel: 'atencion'}, {nombre: 'Personas', valor: '3'}],
-      pendientes: [{clave: 'gimnasio', texto: 'El gimnasio lleva dos días sin limpiarse', nivel: 'urgente', desde: hace(2880)}],
+      pendientes: [{clave: 'gimnasio', texto: 'El gimnasio lleva dos días sin limpiarse', nivel: 'urgente', desde: hace(2880), acciones: [{clave: 'asignar', texto: 'Asignárselo a Julio', explica: 'Queda a su nombre desde hoy, y también las próximas semanas.', datos: {area: 'gimnasio'}}]}],
       personas: [{id: id.get('julio')!, texto: 'Terminar 3 áreas', faltan: 3, hechas: 4}],
       hechos: [{clave: 'area-lobby', en: hace(7), quien: 'Julio Bravo', texto: 'terminó la recepción'}, {clave: 'area-ascensor', en: hace(31), quien: 'Julio Bravo', texto: 'terminó el ascensor'}],
     }},
@@ -176,5 +177,28 @@ export async function oirDemo(db: Db, ahora = new Date()) {
     }},
     {id: 'examenes', nombre: 'Evaluaciones', color: '#8b5cf6', url: null, estado: 'nueva'},
   ]};
-  await guardarPulsos({db, empresaId: e.id, actor: {id: null, nombre: 'Torre', perfil: 'gerencia'}, ahora}, dicho, (app) => areaDeFuente(e.rubro, app));
+  const ctx: Ctx = {db, empresaId: e.id, actor: {id: null, nombre: 'Torre', perfil: 'gerencia'}, ahora};
+  await guardarPulsos(ctx, dicho, (app) => areaDeFuente(e.rubro, app));
+  await guardarDias(ctx, {aplicaciones: diasDemo(fechaLocal(ahora, e.zonaHoraria))});
+}
+
+/** Dos meses inventados, siempre los mismos: el hotel se llena los fines de semana y hace poco las lavadoras empezaron a salir a medias. */
+export function diasDemo(hoy: string) {
+  const lavanderia: Record<string, Record<string, number>> = {};
+  const limpieza: Record<string, Record<string, number>> = {};
+  for (let i = 60; i >= 0; i--) {
+    const dia = sumarDias(hoy, -i);
+    const vaiven = ((i * 37) % 11) - 5;
+    const lleno = [5, 6].includes(diaSemana(dia));
+    const habitaciones = (lleno ? 34 : 19) + (vaiven >> 1);
+    const bajo = Math.round(habitaciones * 5.1 + vaiven * 2);
+    const quedo = Math.max(0, (lleno ? 38 : 9) + vaiven);
+    const lavado = bajo - (vaiven > 2 ? 6 : 0);
+    lavanderia[dia] = {habitaciones, huespedes: Math.round(habitaciones * 1.8), bajo, lavado, quedo, ciclos: Math.round(lavado / (i < 8 ? 17 : 25)), faltas: vaiven > 3 ? 1 : 0};
+    limpieza[dia] = {turnos: 14, completos: 14 - (lleno ? 4 : 1) - (vaiven > 3 ? 1 : 0)};
+  }
+  return {
+    lavanderia: {numeros: {habitaciones: {nombre: 'Habitaciones ocupadas'}, bajo: {nombre: 'Ropa que bajó', unidad: 'prendas'}, lavado: {nombre: 'Ropa lavada', unidad: 'prendas'}, quedo: {nombre: 'Ropa que quedó sin lavar', unidad: 'prendas', mejor: 'menos'}, ciclos: {nombre: 'Ciclos de lavado', unidad: 'ciclos'}}, dias: lavanderia},
+    limpieza: {numeros: {turnos: {nombre: 'Turnos que tocaban', unidad: 'turnos'}, completos: {nombre: 'Turnos completos y a tiempo', unidad: 'turnos', mejor: 'mas'}}, dias: limpieza},
+  };
 }

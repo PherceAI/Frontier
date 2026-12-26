@@ -1,5 +1,6 @@
 import {ferreteria} from './ferreteria.ts';
 import {hotelEventos} from './hotel-eventos.ts';
+import type {Cruce} from '../nucleo/cruces.ts';
 import type {Rubro} from './tipos.ts';
 
 export const RUBROS: Record<string, Rubro> = {[hotelEventos.clave]: hotelEventos, [ferreteria.clave]: ferreteria};
@@ -15,4 +16,5 @@ export function areasDePuesto(rubro: string, puesto: unknown): string[] {
 /** El área a la que le toca lo que diga una de las otras aplicaciones, si esa área existe en la empresa. */
 export const areaDeFuente = (rubro: string, app: string): string | null => RUBROS[rubro]?.fuentes?.[app]?.area ?? null;
 export const oidoDe = (rubro: string): Record<string, string[]> => RUBROS[rubro]?.oido ?? {};
+export const crucesDe = (rubro: string): Cruce[] => RUBROS[rubro]?.cruces ?? [];
 export const rutinasDeEjemplo = (rubro: string): NonNullable<Rubro['rutinas']> => RUBROS[rubro]?.rutinas ?? [];

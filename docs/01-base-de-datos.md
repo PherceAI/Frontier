@@ -18,6 +18,7 @@ Postgres 14 o superior. Todas las horas son `timestamptz`; todo el dinero va en 
 | `tareas`, `bloqueos`, `evidencias` | Fijo | 1 | Ejecución y prueba de vida |
 | `bitacora` | Fijo, inmutable | 1 | Rastro verificable |
 | `push_suscripciones`, `avisos` | Fijo | 2 | Cola de notificaciones |
+| `fuentes`, `numeros_dia` | Fijo | 2 | Cómo va cada aplicación conectada, y sus números de cada día para compararlos |
 | `documentos` | Fijo | 3 | Cotizaciones subidas y su borrador extraído |
 
 ## Diagrama
@@ -326,6 +327,16 @@ ALTER TABLE tareas ADD COLUMN puntos text[] NOT NULL DEFAULT '{}',   -- lo que s
   ADD CONSTRAINT tareas_con_responsable CHECK (estado <> 'en_proceso' OR (tomada_por IS NOT NULL AND tomada_en IS NOT NULL)),
   ADD CONSTRAINT tareas_por_revisar CHECK (NOT por_revisar OR estado = 'verificada');
 ALTER TABLE bloqueos ADD COLUMN atendido_por uuid, ADD COLUMN atendido_en timestamptz;  -- «Lo estoy viendo»
+
+-- Migración 0007: los números de cada día. Lo que un día no se supo no está en «valores»; no va como cero.
+CREATE TABLE numeros_dia (
+  empresa_id uuid NOT NULL REFERENCES empresas(id),
+  fuente text NOT NULL,                                              -- la aplicación que lo contó. Lo de la Torre se calcula al leer
+  dia text NOT NULL,                                                 -- AAAA-MM-DD, en la zona de la empresa
+  valores jsonb NOT NULL,                                            -- {"bajo": 155, "ciclos": 6}
+  PRIMARY KEY (empresa_id, fuente, dia)
+);
+ALTER TABLE fuentes ADD COLUMN numeros jsonb;                        -- cómo se llama cada número y qué conviene
 ```
 
 ## Configuración en JSON

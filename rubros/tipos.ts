@@ -1,3 +1,4 @@
+import type {Cruce} from '../nucleo/cruces.ts';
 import type {Politicas, Regla, Vocabulario} from '../nucleo/reglas.ts';
 
 /** Todo lo que cambia entre una industria y otra. El núcleo solo conoce esta forma. */
@@ -13,6 +14,8 @@ export interface Rubro {
   reglas: Regla[];
   /** Las otras aplicaciones de la empresa: a qué área le toca lo que cada una tenga pendiente. */
   fuentes?: Record<string, {area: string}>;
+  /** Qué números vale la pena comparar y cruzar entre las aplicaciones, y qué puede haber detrás. */
+  cruces?: Cruce[];
   /** Otras formas de nombrar un área al hablarle a la Torre: «los cuartos» es Habitaciones. */
   oido?: Record<string, string[]>;
   /** Rutinas para empezar con un toque. Ninguna se crea sola. `dias`: 0 es domingo. */

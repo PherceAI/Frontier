@@ -2,6 +2,8 @@ import path from 'node:path';
 import {carpetaDatos} from './db/index.ts';
 import {firmar, firmaValida, leerPase, llaveEn} from './protocolo.mjs';
 import type {Carga} from '../nucleo/avisos.ts';
+import {ErrorNucleo} from '../nucleo/ctx.ts';
+import type {Contestado, Pedido} from '../nucleo/mandar.ts';
 
 // Conector con la app central de la empresa: una sola puerta desde la que se decide quién entra a cada aplicación (solo servidor).
 // Sin CENTRAL_URL no hace nada: la Torre funciona sola, con sus PIN y sus claves.
@@ -30,22 +32,38 @@ export const llavePublica = () => (conectada ? llave().publica : null);
 export const llamadaValida = async (firma: string | null, metodo: string, ruta: string, cuerpo: string) => conectada && (await firmaValida(LLAVE, APP, firma, metodo, ruta, cuerpo));
 export const leerElPase = async (pase: string | null) => (conectada ? leerPase(LLAVE, APP, pase) : null);
 
-/** Pregunta a la app central cómo van las demás aplicaciones. Ella habla con cada una; la Torre no toca sus datos. */
-export async function pedirPulsos(): Promise<unknown> {
-  const ruta = `/api/aplicaciones/${APP}/pulsos`;
-  const r = await fetch(INTERNA + ruta, {headers: {'x-zeus-firma': firmar(llave().privada, 'central', 'GET', ruta, '')}, signal: AbortSignal.timeout(20_000)});
+/** Llama a la app central con la firma de la Torre. */
+function llamar(que: string, espera: number, cuerpo?: string): Promise<Response> {
+  const ruta = `/api/aplicaciones/${APP}/${que}`;
+  const metodo = cuerpo === undefined ? 'GET' : 'POST';
+  return fetch(INTERNA + ruta, {
+    method: metodo, headers: {...(cuerpo !== undefined && {'content-type': 'application/json'}), 'x-zeus-firma': firmar(llave().privada, 'central', metodo, ruta, cuerpo ?? '')}, body: cuerpo, signal: AbortSignal.timeout(espera),
+  });
+}
+async function preguntar(que: string): Promise<unknown> {
+  const r = await llamar(que, 20_000);
   if (!r.ok) throw new Error(r.status === 404 ? 'la app central todavía no sabe preguntar' : `la app central respondió ${r.status}`);
   return r.json();
 }
 
+/** Cómo van las demás aplicaciones. La central habla con cada una; la Torre no toca sus datos. */
+export const pedirPulsos = () => preguntar('pulsos');
+/** Los números de cada día de las demás, desde ese día. */
+export const pedirDias = (desde: string) => preguntar(`dias?desde=${desde}`);
+
+/** Le pide a otra aplicación que haga algo. Si ella dice que no, su motivo se le muestra a la persona. */
+export async function pedirAccion(p: Pedido): Promise<Contestado> {
+  if (!conectada) throw new ErrorNucleo('Esta Torre no está conectada a las otras aplicaciones.');
+  const r = await llamar('acciones', 12_000, JSON.stringify(p)).catch(() => null);
+  const d = await r?.json().catch(() => null);
+  if (r?.ok && typeof d?.dice === 'string') return {hecho: d.hecho === true, dice: d.dice.slice(0, 300)};
+  throw new ErrorNucleo(typeof d?.error === 'string' ? `${d.error.slice(0, 200).replace(/\.$/, '')}.` : 'No hubo respuesta. Intenta en un momento.');
+}
+
 /** Manda el aviso por la app central. Falso: esa persona no tiene ahí un teléfono con avisos. Si la central no contesta, lanza un error y se reintenta. */
 export async function avisarPorCentral(usuarioId: string, c: Carga): Promise<boolean> {
-  const ruta = `/api/aplicaciones/${APP}/avisos`;
   // La etiqueta es el aviso: si se reintenta, reemplaza al anterior en vez de repetirse.
-  const cuerpo = JSON.stringify({para: [usuarioId], titulo: c.titulo, cuerpo: c.texto, ruta: c.ruta, etiqueta: c.id});
-  const r = await fetch(INTERNA + ruta, {
-    method: 'POST', headers: {'content-type': 'application/json', 'x-zeus-firma': firmar(llave().privada, 'central', 'POST', ruta, cuerpo)}, body: cuerpo, signal: AbortSignal.timeout(15_000),
-  });
+  const r = await llamar('avisos', 15_000, JSON.stringify({para: [usuarioId], titulo: c.titulo, cuerpo: c.texto, ruta: c.ruta, etiqueta: c.id}));
   if (!r.ok) throw new Error(`la app central respondió ${r.status}`);
   return ((await r.json()).entregados ?? []).includes(usuarioId);
 }

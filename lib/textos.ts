@@ -55,6 +55,7 @@ export function hecho(accion: string, d: Record<string, any>): string {
     case 'turno_iniciado': return 'empezó su turno';
     case 'turno_terminado': return 'terminó su turno';
     case 'turno_olvidado': return 'cerró un turno que quedó abierto';
+    case 'app_mandada': return `usó «${d.que}» en ${d.app}: ${String(d.dice ?? '').replace(/^Listo\. /, '')}`;
     case 'version_publicada': return `publicó la versión ${d.version}. ${(d.cambios ?? []).join('. ')}${d.motivo ? `. Motivo: ${d.motivo}` : ''}${d.revisan?.length ? `. Vuelve a revisar: ${d.revisan.join(', ')}` : ''}`;
     case 'aviso_enviado': return `avisó a ${enumerar(d.a ?? [], 4)}${entre(d.titulo)}`;
     case 'operacion_empezo': return 'marcó que empezó';
@@ -70,4 +71,10 @@ export function hecho(accion: string, d: Record<string, any>): string {
     case 'recurso_quitado': return `quitó «${d.nombre}»`;
     default: return accion.replaceAll('_', ' ');
   }
+}
+
+/** Qué cambia allá cada botón. Con uno solo basta la frase; con varios se dice de cuál se habla. Se respeta tal como la escribió esa aplicación: puede empezar con un nombre. */
+export function loQueCambia(acciones: {texto: string; explica: string | null}[]): string[] {
+  const con = acciones.filter((x) => x.explica);
+  return con.map((x) => (acciones.length > 1 ? `«${x.texto}»: ${x.explica}` : x.explica!));
 }

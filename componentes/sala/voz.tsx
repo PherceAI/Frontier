@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import {useCallback, useEffect, useRef, useState} from 'react';
-import {accionPreguntar} from '@/app/acciones.ts';
+import {accionMandar, accionPreguntar} from '@/app/acciones.ts';
+import {loQueCambia} from '@/lib/textos.ts';
 import type {Alguien} from '@/nucleo/consultas.ts';
 import type {Contesta} from '@/nucleo/conversar.ts';
 import type {Animo} from '@/nucleo/parte.ts';
@@ -11,7 +12,8 @@ import {usarHabla} from '../habla.ts';
 import {CaretRightIcon, PaperPlaneTiltIcon, SpeakerHighIcon, SpeakerSlashIcon, XIcon} from '../iconos.ts';
 import {Orden, type AreaElegible} from '../orden.tsx';
 import {Dicho, type EstadoSer} from '../ser.tsx';
-import {NIVEL} from '../ui.tsx';
+import {Aviso, NIVEL} from '../ui.tsx';
+import {usarAccion} from '../usar-accion.ts';
 
 /** Todo lo que hace falta para hablar con Torre: qué está diciendo, cómo está y cómo se le pregunta. Lo usan la sala y el acompañante de las demás pantallas. */
 export function usarVoz(animo: Animo) {
@@ -59,10 +61,27 @@ export function Habla({voz, saluda, dice}: {voz: Voz; /** Solo en la sala: es el
   );
 }
 
+/** Otra aplicación ya lo tiene pendiente y sabe hacerlo: se pide desde aquí. */
+function DesdeAlla({hacer, alLograr, prefiereOrden}: {hacer: NonNullable<Contesta['hacer']>; alLograr: (texto: string) => void; prefiereOrden: (() => void) | null}) {
+  const {ocupado, aviso, correr} = usarAccion(alLograr);
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-2 lg:justify-center">
+        {hacer.acciones.map((x, i) => <button key={x.clave} type="button" className={`boton boton-chico ${i ? 'boton-2' : ''}`} disabled={ocupado} onClick={() => correr(() => accionMandar(hacer.origen, x.clave))}>{x.texto}</button>)}
+        {prefiereOrden && <button type="button" className="quieto" disabled={ocupado} onClick={prefiereOrden}>Prefiero crear una orden</button>}
+      </div>
+      {loQueCambia(hacer.acciones).map((x) => <p key={x} className="mt-2 text-[0.8125rem] text-pretty text-tinta-2 lg:text-center">{x}</p>)}
+      <Aviso aviso={aviso} />
+    </div>
+  );
+}
+
 /** Los datos detrás de lo que contestó. Si se le pidió algo, el borrador queda listo para enviar. */
 export function Respuesta({voz, areas, gente, zona, ahora}: {voz: Voz; areas: AreaElegible[]; gente: Alguien[]; zona: string; ahora: Date}) {
   const c = voz.contesta;
+  const [conOrden, setConOrden] = useState<Contesta | null>(null);
   if (!c) return null;
+  const deAlla = c.hacer && conOrden !== c ? c.hacer : null;
   return (
     <div className="entra mt-4 text-left empty:hidden">
       {c.lineas.length > 0 && (
@@ -80,7 +99,8 @@ export function Respuesta({voz, areas, gente, zona, ahora}: {voz: Voz; areas: Ar
           })}
         </ul>
       )}
-      {c.borrador && !c.dudas && (
+      {deAlla && <DesdeAlla key={deAlla.origen} hacer={deAlla} alLograr={voz.celebrar} prefiereOrden={c.borrador ? () => setConOrden(c) : null} />}
+      {c.borrador && !c.dudas && !deAlla && (
         <div className="hoja p-4 sm:p-5">
           <Orden key={JSON.stringify(c.borrador)} id="hablada" resumida inicial={c.borrador} areas={areas} gente={gente} zona={zona} ahora={ahora} alLograr={voz.celebrar} alCerrar={voz.cerrar} />
         </div>

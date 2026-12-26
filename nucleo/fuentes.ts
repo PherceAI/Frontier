@@ -60,6 +60,9 @@ export async function fuentesDe(ctx: Ctx): Promise<Fuente[]> {
   }));
 }
 
+/** Lo que se puede hacer con un pendiente, sin los datos de adentro: esos no salen del servidor. */
+export const accionesDe = (p: Pulso['pendientes'][number]) => p.acciones.map(({clave, texto, explica}) => ({clave, texto, explica: explica ?? null}));
+
 export const origenDe = (fuente: string, pendiente: string) => `${fuente}:${pendiente}`;
 
 /** De lo que está pendiente en las otras aplicaciones, qué ya se convirtió en una orden y quién la tiene. */

@@ -110,7 +110,7 @@ test('el parte junta eventos, órdenes y aplicaciones, y propone a quién', asyn
 test('contesta con datos y devuelve un borrador en vez de hacer', async () => {
   const {gerencia, pepe, a} = await listo();
   await marcarTurno(a(pepe, -72), true);
-  const di = (t: string) => conversar(a(gerencia, -72), t, hotelEventos.oido);
+  const di = (t: string) => conversar(a(gerencia, -72), t, {alias: hotelEventos.oido});
   const turno = await di('¿Quién está en turno?');
   assert.equal(turno.dice, '1 persona en turno.');
   assert.deepEqual(turno.lineas.map((l) => l.texto), ['Pepe']);

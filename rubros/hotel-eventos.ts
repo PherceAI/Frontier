@@ -26,6 +26,11 @@ const GRUPO = ['grupo'];
 
 const TODOS = [0, 1, 2, 3, 4, 5, 6];
 
+const LLENO = {de: 'lavanderia.habitaciones' as const, corte: 'mitad' as const, alto: 'Los días con más habitaciones ocupadas', bajo: 'los demás días'};
+const CON_EVENTO = {de: 'torre.eventos' as const, corte: 'hay' as const, alto: 'Los días con evento', bajo: 'los días sin evento'};
+const SIN_LAVAR = {de: 'lavanderia.quedo' as const, unidad: 'prendas', mejor: 'menos' as const, dice: 'quedan {n} sin lavar'};
+const LIMPIEZA = {de: 'limpieza.completos' as const, entre: 'limpieza.turnos' as const, unidad: '%', mejor: 'mas' as const, dice: 'Limpieza completa a tiempo el {n} de sus turnos'};
+
 export const hotelEventos: Rubro = {
   clave: 'hotel-eventos',
   vocabulario: {
@@ -66,6 +71,43 @@ export const hotelEventos: Rubro = {
   },
   // Con el `id` que cada aplicación tiene en la app central (allá, Evaluaciones es `examenes`).
   fuentes: {lavanderia: {area: 'lavanderia'}, limpieza: {area: 'limpieza'}, inventario: {area: 'bodega'}, examenes: {area: 'recepcion'}},
+  cruces: [
+    {
+      clave: 'ropa-por-habitacion', titulo: 'Ropa por habitación ocupada', tipo: 'cambio', area: 'lavanderia', orden: 'Revisar por qué cambió la ropa por habitación',
+      mira: {de: 'lavanderia.bajo', entre: 'lavanderia.habitaciones', unidad: 'prendas'},
+      si: {sube: 'Puede que se cambie ropa que no hace falta, o que una bajada esté anotada dos veces.', baja: 'Puede que falte anotar alguna bajada.'},
+    },
+    {
+      clave: 'prendas-por-ciclo', titulo: 'Prendas por ciclo de lavado', tipo: 'cambio', area: 'lavanderia', orden: 'Revisar con cuánta ropa salen las lavadoras',
+      mira: {de: 'lavanderia.lavado', entre: 'lavanderia.ciclos', unidad: 'prendas', mejor: 'mas'},
+      si: {sube: 'Cada ciclo rinde más. Cuida que no vayan sobrecargadas.', baja: 'Las lavadoras salen con menos ropa: más agua, jabón y horas para lavar lo mismo.'},
+    },
+    {
+      clave: 'sin-lavar', titulo: 'Ropa que queda sin lavar', tipo: 'cambio', area: 'lavanderia', orden: 'Ver por qué se junta ropa sin lavar', mira: SIN_LAVAR,
+      si: {sube: 'Se está juntando de un día para otro. Si sigue así, un día lleno puede quedarse sin ropa limpia.', baja: 'Lavandería está cerrando el día con menos ropa pendiente.'},
+    },
+    {
+      clave: 'turnos-limpieza', titulo: 'Turnos de Limpieza completos y a tiempo', tipo: 'cambio', area: 'limpieza', orden: 'Ver por qué quedan turnos de Limpieza sin completar', mira: LIMPIEZA,
+      si: {sube: 'Se están cumpliendo mejor los turnos.', baja: 'Quedan más turnos sin entregar o incompletos. Mira si le falta gente a algún turno.'},
+    },
+    {
+      clave: 'lleno-lavanderia', titulo: 'Hotel lleno y ropa sin lavar', tipo: 'juntos', area: 'lavanderia', orden: 'Preparar un ciclo más para los días llenos', cuando: LLENO, mira: SIN_LAVAR,
+      si: {sube: 'Cuando el hotel se llena, Lavandería no alcanza. Un ciclo más o una persona más esos días evita que se junte.'},
+    },
+    {
+      clave: 'lleno-limpieza', titulo: 'Hotel lleno y turnos de Limpieza', tipo: 'juntos', area: 'limpieza', orden: 'Reforzar Limpieza los días llenos', cuando: LLENO, mira: LIMPIEZA,
+      si: {baja: 'Cuando el hotel se llena, Limpieza no alcanza a cumplir. Conviene reforzar esos días.'},
+    },
+    {
+      clave: 'evento-ropa', titulo: 'Eventos y ropa que baja', tipo: 'juntos', area: 'lavanderia', orden: 'Preparar Lavandería para los días con evento', cuando: CON_EVENTO,
+      mira: {de: 'lavanderia.bajo', unidad: 'prendas', dice: 'bajan {n}'},
+      si: {sube: 'Los eventos traen más ropa. Lavandería puede prepararse desde que se confirma la reserva.'},
+    },
+    {
+      clave: 'evento-limpieza', titulo: 'Eventos y turnos de Limpieza', tipo: 'juntos', area: 'limpieza', orden: 'Reforzar Limpieza los días con evento', cuando: CON_EVENTO, mira: LIMPIEZA,
+      si: {baja: 'Los días con evento quedan turnos de Limpieza sin cumplir. Conviene reforzarlos.'},
+    },
+  ],
   oido: {
     recepcion: ['recepcion', 'recepcionista', 'botones', 'front', 'lobby'], habitaciones: ['habitaciones', 'habitacion', 'cuartos', 'pisos', 'camareras', 'camarera'], limpieza: ['limpieza', 'aseo'],
     montaje: ['salones', 'salon', 'montaje'], audio: ['audio', 'video', 'sonido', 'proyector'], cocina: ['cocina', 'cocinero', 'cocineros', 'chef'], restaurante: ['restaurante', 'meseros', 'mesero', 'bar', 'comedor'],

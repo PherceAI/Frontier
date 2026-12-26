@@ -4,13 +4,15 @@ import {dinero} from '../lib/dinero.ts';
 import {aUtc, cuando, faltan, fechaLocal, lapso, saludo, sumarDias} from '../lib/fechas.ts';
 import {porCobrar} from './consultas.ts';
 import {exigirPerfil, type Ctx} from './ctx.ts';
-import {entender, type Borrador, type Entendido} from './entender.ts';
-import type {Fuente} from './fuentes.ts';
+import {cruzarHistoria, enFrase, enNumero, media, type Cruce} from './cruces.ts';
+import {entender, llano, palabra, type Borrador, type Entendido} from './entender.ts';
+import {accionesDe, origenDe, type Fuente} from './fuentes.ts';
+import {historia} from './numeros.ts';
 import {animoDe, parte, type Animo, type Parte} from './parte.ts';
 import {nivelOperacion, type Nivel} from './semaforo.ts';
 
 // La Torre contesta. Entiende con reglas (entender.ts) y responde con datos: lo que no sabe, lo dice.
-// Pedirle algo no lo hace: devuelve un borrador y la persona lo confirma.
+// Pedirle algo no lo hace: devuelve un borrador, o el botón de la aplicación que ya sabe hacerlo, y la persona lo confirma.
 
 export interface Linea {
   texto: string;
@@ -26,6 +28,8 @@ export interface Contesta {
   borrador?: Borrador;
   /** Hay más de una persona con ese nombre: que elija. */
   dudas?: string[];
+  /** Otra aplicación puede hacerlo ahora mismo (ver mandar.ts). */
+  hacer?: {origen: string; acciones: {clave: string; texto: string; explica: string | null}[]};
 }
 
 const MAXIMO = 8;
@@ -33,15 +37,33 @@ const n = (c: number, uno: string, varios: string) => `${c} ${c === 1 ? uno : va
 const juntar = (x: string[]) => new Intl.ListFormat('es', {type: 'conjunction'}).format(x);
 const corto = (nombre: string) => nombre.split(' ')[0];
 
-export async function conversar(ctx: Ctx, texto: string, alias: Record<string, string[]> = {}): Promise<Contesta> {
+/** Lo que otra aplicación ya tiene pendiente y sabe recordar, si es de eso de lo que hablan: por la persona, o por las palabras que comparten. */
+function loSabeHacer(p: Parte, texto: string, persona: string | null, ignorar: string[]) {
+  const t = llano(texto);
+  const suyas = [...new Set(t.match(/[a-z0-9]{4,}/g) ?? [])].filter((w) => !ignorar.includes(w));
+  const de = p.fuentes.filter((f) => f.estado === 'viva').flatMap((f) => f.pulso!.pendientes.filter((x) => x.acciones.length).map((x) => ({f, x, comunes: suyas.filter((w) => palabra(w).test(llano(x.texto))).length})));
+  return de.filter(({x, comunes}) => {
+    if (!persona) return comunes > 0;
+    const suNombre = palabra(llano(persona));
+    return suNombre.test(llano(x.texto)) || (comunes > 0 && x.acciones.some((a) => suNombre.test(llano(a.texto))));
+  }).sort((a, b) => b.comunes - a.comunes)[0] ?? null;
+}
+const DE_RELLENO = ['recuerdale', 'recuerdales', 'recuerda', 'avisale', 'avisales', 'pidele', 'pideles', 'dile', 'diles', 'para', 'todavia', 'hoy', 'falta', 'favor', 'porfa', 'antes', 'sobre', 'registra', 'registro', 'torre'];
+
+export async function conversar(ctx: Ctx, texto: string, {alias = {}, cruces = []}: {alias?: Record<string, string[]>; cruces?: Cruce[]} = {}): Promise<Contesta> {
   exigirPerfil(ctx, 'gerencia', 'dueno');
   const p = await parte(ctx);
   const lasAreas = await ctx.db.select({id: areas.id, clave: areas.clave, nombre: areas.nombre}).from(areas).where(and(eq(areas.empresaId, ctx.empresaId), eq(areas.activa, true))).orderBy(asc(areas.orden));
   const e = entender(texto, {personas: p.personas, areas: lasAreas, alias, fuentes: p.fuentes, ahora: ctx.ahora, zona: p.zona});
-  return contestar(ctx, e, p, lasAreas);
+  if (e.tipo === 'orden' && e.recuerda && !e.dudas.length) {
+    const quien = p.personas.find((x) => x.id === e.borrador.usuarioId);
+    const ya = loSabeHacer(p, texto, quien ? corto(quien.nombre) : null, [...DE_RELLENO, ...lasAreas.flatMap((a) => [llano(a.nombre), ...(alias[a.clave] ?? [])])]);
+    if (ya) return {dice: `${ya.x.texto}. Lo sé por ${ya.f.nombre}. ¿Lo hago desde allá?`, animo: 'atento', lineas: [], borrador: e.borrador.titulo ? e.borrador : undefined, hacer: {origen: origenDe(ya.f.clave, ya.x.clave), acciones: accionesDe(ya.x)}};
+  }
+  return contestar(ctx, e, p, lasAreas, cruces);
 }
 
-async function contestar(ctx: Ctx, e: Entendido, p: Parte, lasAreas: {id: string; clave: string; nombre: string}[]): Promise<Contesta> {
+async function contestar(ctx: Ctx, e: Entendido, p: Parte, lasAreas: {id: string; clave: string; nombre: string}[], cruces: Cruce[]): Promise<Contesta> {
   const {ahora} = ctx;
   const area = 'areaId' in e && e.areaId ? p.areas.find((a) => a.clave === lasAreas.find((x) => x.id === e.areaId)!.clave)! : null;
   const di = (dice: string, lineas: Linea[] = [], animo: Animo = animoDe(nivelOperacion(lineas.map((l) => l.nivel ?? 'verde')))): Contesta =>
@@ -105,6 +127,23 @@ async function contestar(ctx: Ctx, e: Entendido, p: Parte, lasAreas: {id: string
         detalle: `${lapso(f.inicio, f.fin, ahora, p.zona)}. ${f.estado === 'tentativa' ? 'Sin confirmar' : f.luces.length ? `${f.luces.filter((l) => l.estado === 'verificada').length} de ${f.luces.length} listas` : 'Confirmado'}`,
       })));
     }
+    case 'numeros': {
+      const h = await historia(ctx);
+      const deQuien = p.fuentes.filter((f) => !area || f.areaClave === area.clave);
+      const vistos = cruzarHistoria(h, cruces.filter((c) => !area || c.area === area.clave));
+      const nuevo = vistos.filter((x) => x.estado === 'distinto');
+      const enLinea = (x: (typeof vistos)[number]): Linea => ({texto: x.titulo, detalle: x.dice, nivel: x.bueno === true ? 'verde' : 'amarillo', ruta: `/torre/numeros#${x.clave}`});
+      if (!area) return di(nuevo.length ? `Al juntar los números de todas las aplicaciones veo ${n(nuevo.length, 'cosa', 'cosas')} que vale la pena mirar.` : vistos.some((x) => x.estado === 'igual') ? 'Junté los números de todas las aplicaciones y todo va como siempre.' : 'Todavía estoy juntando días para poder comparar. Lo que ya tengo está en «Números».', [...nuevo.map(enLinea), {texto: 'Ver todos los números', ruta: '/torre/numeros'}], nuevo.some((x) => x.bueno === false) ? 'atento' : 'calma');
+      const ayer = sumarDias(h.hoy, -1);
+      const lineas = h.series.filter((s) => deQuien.some((f) => f.clave === s.fuente)).flatMap((s): Linea[] => {
+        const de = (desde: number, hasta: number) => [...s.dias].filter(([d]) => d >= sumarDias(h.hoy, -desde) && d < sumarDias(h.hoy, -hasta)).map(([, v]) => v);
+        const siempre = de(35, 7);
+        const ahoraVa = e.ayer ? s.dias.get(ayer) : de(7, 0).length ? media(de(7, 0)) : undefined;
+        return ahoraVa === undefined ? [] : [{texto: s.nombre, detalle: `${enNumero(ahoraVa, s.unidad)}${e.ayer ? '' : ' al día'}${siempre.length ? `. Lo de siempre, ${enNumero(media(siempre))}` : ''}`, ruta: '/torre/numeros'}];
+      });
+      if (!lineas.length) return di(`${area.nombre} todavía no me cuenta sus números${e.ayer ? ' de ayer' : ''}.`);
+      return di(`${e.ayer ? `Ayer en ${area.nombre}` : `${area.nombre}, en los últimos 7 días`}${nuevo[0] ? `. Me fijo en esto. ${enFrase(nuevo[0])}` : '.'}`, lineas, nuevo.some((x) => x.bueno === false) ? 'atento' : 'calma');
+    }
     case 'cobro': {
       const filas = await porCobrar(ctx);
       if (!filas.length) return di('Nadie debe nada.');
@@ -113,8 +152,8 @@ async function contestar(ctx: Ctx, e: Entendido, p: Parte, lasAreas: {id: string
     case 'resumen': return di([...p.dice, ...p.repaso].join(' '), p.asuntos.map((a) => ({texto: a.titulo, detalle: a.porque, nivel: a.nivel, areaClave: a.areaClave ?? undefined, ruta: a.operacionId && !a.suelta ? `/panel/eventos/${a.operacionId}` : undefined})), p.animo);
     case 'saludo': return di(`${saludo(ahora, p.zona)}, ${corto(ctx.actor.nombre)}. ${p.asuntos.length ? `Tengo ${n(p.asuntos.length, 'cosa', 'cosas')} para ti` : 'Todo marcha bien'}. ¿Qué necesitas?`, [], p.animo);
     case 'gracias': return di('Con gusto. Sigo pendiente.');
-    case 'puede': return di('Pregúntame por una persona, un área, los eventos o lo que falta. Y pídeme que encargue algo: yo aviso, insisto y te digo cuando esté.', [
-      {texto: '¿Quién está en turno?'}, {texto: '¿Qué falta en Limpieza?'}, {texto: '¿Qué hay mañana?'}, {texto: '¿Cómo va todo?'},
+    case 'puede': return di('Pregúntame por una persona, un área, los eventos, los números o lo que falta. Y pídeme que encargue o recuerde algo: yo aviso, insisto y te digo cuando esté.', [
+      {texto: '¿Quién está en turno?'}, {texto: '¿Qué falta en Limpieza?'}, {texto: '¿Qué notas en los números?'}, {texto: '¿Cómo va todo?'},
     ]);
     default: return di('Eso todavía no lo entiendo. Prueba con una persona, un área, «qué falta» o «encárgale a…».', [], 'calma');
   }

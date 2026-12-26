@@ -3,6 +3,7 @@ import {
   bigserial, boolean, check, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid,
 } from 'drizzle-orm/pg-core';
 import type {Condicion, PlantillaTarea, Politicas, Vocabulario} from '../../nucleo/reglas.ts';
+import type {Numeros} from '../../nucleo/numeros.ts';
 import type {Pulso} from '../../nucleo/pulso.ts';
 
 // Esquema de las Fases 1 y 2. La explicación completa está en docs/01-base-de-datos.md.
@@ -411,4 +412,15 @@ export const fuentes = pgTable('fuentes', {
   vistaEn: hora(),
   revisadaEn: hora().notNull(),
   error: text(),
+  /** Cómo se llama cada uno de los números que cuenta por día (ver `numerosDia`). */
+  numeros: jsonb().$type<Numeros>(),
 }, (t) => [primaryKey({columns: [t.empresaId, t.clave]})]);
+
+/** Los números de cada día de las otras aplicaciones, tal como los contaron. Con esta historia la Torre compara y cruza. */
+export const numerosDia = pgTable('numeros_dia', {
+  empresaId: uuid().notNull().references(() => empresas.id),
+  fuente: text().notNull(),
+  /** El día de la empresa, «2026-12-26». */
+  dia: text().notNull(),
+  valores: jsonb().$type<Record<string, number>>().notNull(),
+}, (t) => [primaryKey({columns: [t.empresaId, t.fuente, t.dia]})]);

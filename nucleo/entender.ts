@@ -25,18 +25,20 @@ export interface Borrador {
 }
 
 export type Entendido =
-  | {tipo: 'orden'; borrador: Borrador; /** Hay más de alguien con ese nombre. */ dudas: string[]}
+  | {tipo: 'orden'; borrador: Borrador; /** Hay más de alguien con ese nombre. */ dudas: string[]; /** Lo dijo como un recordatorio: «recuérdale», «pídele», «avísale». */ recuerda: boolean}
   | {tipo: 'turno' | 'falta'; areaId: string | null}
   | {tipo: 'persona'; usuarioId: string}
   | {tipo: 'area'; areaId: string}
   | {tipo: 'fuente'; clave: string}
   | {tipo: 'eventos'; dias: number; desde: number}
+  /** Los números de cada día, de una aplicación o de todas. `ayer`: solo ese día. */
+  | {tipo: 'numeros'; areaId: string | null; ayer: boolean}
   | {tipo: 'saludo' | 'gracias' | 'puede' | 'cobro' | 'resumen' | 'nada'};
 
 const HORA = 3_600_000;
 /** Letra por letra, para que cada posición coincida con el texto original. */
-const llano = (s: string) => [...s].map((c) => c.normalize('NFD')[0].toLowerCase()).join('');
-const palabra = (p: string) => new RegExp(`(?<![a-z0-9])${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ +/g, ' +')}(?![a-z0-9])`);
+export const llano = (s: string) => [...s].map((c) => c.normalize('NFD')[0].toLowerCase()).join('');
+export const palabra = (p: string) => new RegExp(`(?<![a-z0-9])${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ +/g, ' +')}(?![a-z0-9])`);
 
 /** Un texto del que se van quitando partes ya entendidas. */
 class Resto {
@@ -132,7 +134,7 @@ export function entender(texto: string, o: Oido): Entendido {
   const pregunta = /\?/.test(texto) || /^(quien|quienes|que |cual|cuales|como|cuando|cuanto|cuantos|cuantas|donde|hay |ver |muestra|dime|cuentame)/.test(t);
 
   const manda = MANDA.exec(t);
-  if ((manda && !(pregunta && /^que |^dime/.test(t) && !/^que (?!hay|falta|paso|tal|puede|sabes|haces|esta|tiene|tenemos|eventos|se )/.test(t))) || (!pregunta && INFINITIVO.test(t))) {
+  if ((manda && !(pregunta && /^que |^dime/.test(t) && !/^que (?!hay|falta|paso|tal|puede|sabes|haces|esta|tiene|tenemos|eventos|se |notas|has |ves |encontraste|descubriste)/.test(t))) || (!pregunta && INFINITIVO.test(t))) {
     if (manda) r.sacar(MANDA);
     const urgente = r.sacar(/(?<![a-z])(?:es |muy )*(?:urgente(?:mente)?|ya mismo|ahora mismo|de inmediato|inmediatamente|cuanto antes|lo antes posible)(?![a-z])/);
     const foto = r.sacar(/(?<![a-z])(?:y )?(?:que )?(?:con|mand(?:[ea]n?|ar)(?:me)?|envi(?:[ea]n?|ar)(?:me)?|tom(?:[ea]n?|ar)) (?:una |la )?foto(?:s|grafia)?(?![a-z])/);
@@ -151,7 +153,7 @@ export function entender(texto: string, o: Oido): Entendido {
     const una = suyos.length === 1 ? suyos[0] : null;
     const suArea = deArea ?? (una ? (area && una.areas.includes(area.clave) ? area : o.areas.find((a) => una.areas.includes(a.clave))) : area) ?? null;
     return {
-      tipo: 'orden', dudas: suyos.length > 1 ? suyos.map((p) => p.nombre) : [],
+      tipo: 'orden', recuerda: Boolean(manda && /^(recuerd|recorda|avis|dile|dec|pid|ped)/.test(manda[1])), dudas: suyos.length > 1 ? suyos.map((p) => p.nombre) : [],
       borrador: {titulo, areaId: suArea?.id ?? null, usuarioId: una?.id ?? null, venceEn: cuando ?? new Date(o.ahora.getTime() + (urgente ? 0.5 : 2) * HORA), dijoHora: cuando !== null, critica: Boolean(urgente), evidencia: foto ? 'foto' : 'confirmacion'},
     };
   }
@@ -159,6 +161,8 @@ export function entender(texto: string, o: Oido): Entendido {
   if (/^(hola|buen[oa]s|buen dia|hey|que tal)(?![a-z])/.test(t) && t.length < 30) return {tipo: 'saludo'};
   if (/^(gracias|muchas gracias|perfecto|excelente|genial|buen trabajo|bien hecho)/.test(t)) return {tipo: 'gracias'};
   if (/(que|como) (puedes|sabes|haces|me ayudas)|^ayuda$|quien eres|para que sirves/.test(t)) return {tipo: 'puede'};
+  // «¿Cómo va la ropa esta semana?» pide números; «¿cómo va la ropa?», lo de ahora.
+  if (!/evento|reserva|grupo|agenda|calendario/.test(t) && (/numeros|cifras|promedio|tendencia|compara|cruza|lo normal|lo de siempre|que (notas|has notado|ves|has visto|encontraste|descubriste)/.test(t) || (area && /ayer|semana|ultimos dias|este mes/.test(t)))) return {tipo: 'numeros', areaId: area?.id ?? null, ayer: /ayer/.test(t)};
   if (/en turno|trabajando|quien(es)? (hay|esta|estan|vino|vinieron)|equipo (hoy|ahora|presente)|personal/.test(t)) return {tipo: 'turno', areaId: area?.id ?? null};
   if (/cobr|debe[n]?(?![a-z])|deuda|saldo|dinero|por pagar/.test(t)) return {tipo: 'cobro'};
   const [una] = buscarPersona(t, o.personas);

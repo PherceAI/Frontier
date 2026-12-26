@@ -7,17 +7,18 @@ import {after} from 'next/server';
 import {z} from 'zod';
 import {falloDeIp, ipFrenada} from '@/lib/auth/clave.ts';
 import {cerrarSesion, iniciarSesion, INICIO_DE, quienEspera, requerir} from '@/lib/auth/cookies.ts';
-import {conectada, modoCentral, nombreCentral} from '@/lib/central.ts';
+import {conectada, modoCentral, nombreCentral, pedirAccion} from '@/lib/central.ts';
 import {getDb} from '@/lib/db/index.ts';
 import type {Perfil} from '@/lib/db/schema.ts';
 import {aCentavos, dinero} from '@/lib/dinero.ts';
 import {aUtc, sumarDias} from '@/lib/fechas.ts';
 import {borrarFoto, guardarFoto} from '@/lib/fotos.ts';
-import {vuelta} from '@/lib/vigilante.ts';
+import {oir, vuelta} from '@/lib/vigilante.ts';
 import {conversar, type Contesta} from '@/nucleo/conversar.ts';
 import {encargar, guardarRutina, pausarRutina, retirar} from '@/nucleo/encargos.ts';
+import {mandar} from '@/nucleo/mandar.ts';
 import {cambiarPiloto} from '@/nucleo/piloto.ts';
-import {oidoDe} from '@/rubros/index.ts';
+import {crucesDe, oidoDe} from '@/rubros/index.ts';
 import {desuscribir, leerAvisos, suscribir} from '@/nucleo/avisos.ts';
 import {pedirExcepcion, registrarPago, resolverExcepcion} from '@/nucleo/confirmacion.ts';
 import {confirmarClave} from '@/nucleo/central.ts';
@@ -283,10 +284,24 @@ export async function accionTurno(entra: boolean, nota = ''): Promise<Respuesta>
 export async function accionPreguntar(texto: string): Promise<Respuesta<Contesta>> {
   const ctx = await requerir(...JEFES);
   try {
-    return {ok: true, datos: await conversar(ctx, Texto.max(300).parse(texto), oidoDe((await empresaDe(ctx)).rubro))};
+    const {rubro} = await empresaDe(ctx);
+    return {ok: true, datos: await conversar(ctx, Texto.max(300).parse(texto), {alias: oidoDe(rubro), cruces: crucesDe(rubro)})};
   } catch (e) {
     return fallo(e);
   }
+}
+
+/** Le pide a otra aplicación lo que ella sabe hacer con algo pendiente. Si no salió, se dice y no se celebra. */
+export async function accionMandar(origen: string, accion: string): Promise<Respuesta> {
+  let hecho = false;
+  const r: Respuesta = await con(JEFES, async (ctx) => {
+    const dicho = await mandar(ctx, {origen: Texto.parse(origen), accion: Texto.parse(accion)}, pedirAccion);
+    hecho = dicho.hecho;
+    // Se la vuelve a oír enseguida, para que lo resuelto desaparezca de la pantalla. Si tarda, llegará en la próxima vuelta.
+    await Promise.race([oir(), new Promise((listo) => setTimeout(listo, 3000))]);
+    return {mensaje: dicho.dice};
+  });
+  return r.ok && !hecho ? {ok: false, mensaje: r.mensaje!} : r;
 }
 
 const FormularioEncargo = z.object({

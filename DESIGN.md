@@ -55,6 +55,9 @@ Instrument Sans. El título de la pantalla en peso 400 y grande (27 px en el tel
 | `Cara`, `Onda`, `Campo` | `lib/puntos.ts` | El motor de puntos: un solo reloj a 30 cuadros por segundo, y nada si no está a la vista |
 | `Mapa`, `Tablerito` | `sala/mapa.tsx` | Torre conectada a cada área. En el teléfono, las mismas áreas en dos columnas |
 | `Asuntos` | `sala/asuntos.tsx` | «Para decidir»: qué pasa, por qué y cómo resolverlo ahí mismo |
+| `Juntas` | `sala/juntas.tsx` | Lo que ninguna aplicación ve sola: solo lo que cambió, con el paso a Números |
+| `TarjetaHallazgo` | `numeros/hallazgo.tsx` | Un hallazgo: qué es, el dibujo que lo muestra y cómo pedir que alguien lo revise |
+| `Barras`, `Dos`, `Mini`, `Tabla` | `numeros/barras.tsx` | Los gráficos |
 | `Consola` | `sala/voz.tsx` | Para preguntarle o pedirle algo |
 | `EnVivo` | `sala/envivo.tsx` | «Acaba de pasar», también en las otras aplicaciones |
 | `Acompana` | `acompana.tsx`, frases en `lib/compania.ts` | Torre en la esquina de las demás pantallas: comenta lo que hay en cada una |
@@ -66,11 +69,20 @@ Instrument Sans. El título de la pantalla en peso 400 y grande (27 px en el tel
 
 En el mando todo está conectado: al elegir una reserva, el resto del tablero muestra solo lo suyo y las áreas que no participan se apagan.
 
+## Gráficos
+- Primero la frase, después el dibujo. El gráfico muestra lo que la frase ya dijo.
+- Una barra por día, siempre los mismos 35 días, para que dos gráficos se puedan comparar. Un día que nadie contó es un hueco, no un cero.
+- La última semana va en negro; lo anterior, en gris (`antes`), para comparar. El naranja solo si esa semana necesita que alguien la mire. La línea punteada es «lo de siempre», con su número.
+- Al pasar el dedo o el ratón se lee cada día, y «Ver los días» lo da escrito.
+- Un ojo marca lo que conviene mirar y un visto, lo que mejoró.
+- Nada de dos escalas en un mismo dibujo.
+
 ## Presencia
 Torre es alguien que está ahí, no una función escondida.
 - **Su cara nunca miente:** sale del parte, no de la decoración. Si está en calma es porque no hay nada que resolver, y solo entonces se duerme (a los 90 segundos sin que nadie toque nada).
 - **Nunca hay dos caras a la vista.** Si se abre su panel, la de la esquina se va.
 - En las demás pantallas comenta una vez al entrar y se calla solo. Cada frase sale de los datos de esa pantalla; si no hay nada que decir, no dice nada.
+- Lo que se hace en otra aplicación lo dice: qué cambia allá se lee antes de tocar el botón. Si no salió, Torre no celebra.
 - Siempre se puede saber por qué: «¿Por qué?» en cada decisión y «En qué me fijé» al final.
 - «Dejar para después» aparta algo dos horas, solo en ese equipo, y siempre se puede traer de vuelta.
 - Las chispas del mapa son movimientos reales: si no pasó nada, no hay chispas.

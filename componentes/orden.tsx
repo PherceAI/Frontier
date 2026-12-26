@@ -91,7 +91,7 @@ export function Orden({inicial = {}, resumida = false, areas, gente, zona, ahora
   }
 
   return (
-    <form className="grid gap-4" onSubmit={enviar}>
+    <form className="grid grid-cols-1 gap-4" onSubmit={enviar}>
       <div>
         <label className="etiqueta" htmlFor={`${id}-que`}>Qué hay que hacer</label>
         <input id={`${id}-que`} className="campo" value={titulo} maxLength={120} placeholder="Cambiar el foco de la 204" onChange={(e) => setTitulo(e.target.value)} required />
@@ -130,9 +130,9 @@ export function Orden({inicial = {}, resumida = false, areas, gente, zona, ahora
         </div>
       )}
       <Aviso aviso={aviso} />
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button className="boton boton-grande flex-1" disabled={ocupado || !titulo.trim() || !areaId || !elegido || pasada}><PaperPlaneTiltIcon size={17} aria-hidden /> {ocupado ? 'Enviando…' : `Enviar${elegido && !pasada ? `, para ${cuando(elegido, ahora, zona)}` : ''}`}</button>
-        {alCerrar && <button type="button" className="boton boton-2 boton-grande" onClick={alCerrar}>Cancelar</button>}
+        {alCerrar && <button type="button" className="boton boton-2 boton-grande max-sm:flex-1" onClick={alCerrar}>Cancelar</button>}
       </div>
     </form>
   );
