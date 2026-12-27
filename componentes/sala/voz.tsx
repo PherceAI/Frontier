@@ -51,12 +51,14 @@ export function Habla({voz, saluda, dice}: {voz: Voz; /** Solo en la sala: es el
   const {contesta: c, hecho} = voz;
   const caja = useRef<HTMLDivElement>(null);
   const suyo = hecho ?? c?.dice ?? null;
+  const todo = suyo ?? dice.join(' ');
+  const hablado = 'text-base leading-snug font-medium tracking-[-0.012em] text-pretty lg:text-lg lg:tracking-[-0.02em] lg:text-balance';
   // Lo que contesta queda a la vista, sin que haya que ir a buscarlo.
   useEffect(() => { if (suyo) caja.current?.scrollIntoView({block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); }, [suyo]);
   return (
     <div ref={caja} aria-live="polite" className="min-w-0 flex-1 scroll-my-24 self-center">
-      {saluda && <h1 className={suyo ? 'sr-only' : ''}>{saluda}</h1>}
-      <p className={saluda && !suyo ? 'mx-auto mt-1.5 max-w-[60ch] text-base text-pretty text-tinta-2' : 'text-base leading-snug font-medium tracking-[-0.012em] text-pretty lg:text-lg lg:tracking-[-0.02em] lg:text-balance'}><Dicho texto={suyo ?? dice.join(' ')} /></p>
+      {saluda && <h1 className={suyo ? 'sr-only' : 'max-lg:saluda max-lg:al-lado'}>{saluda}</h1>}
+      <p data-largo={todo.length > 96 ? '' : undefined} className={!saluda ? hablado : suyo ? `${hablado} max-lg:al-lado` : 'max-lg:dice lg:mx-auto lg:mt-1.5 lg:max-w-[60ch] lg:text-base lg:text-pretty lg:text-tinta-2'}><Dicho texto={todo} /></p>
     </div>
   );
 }

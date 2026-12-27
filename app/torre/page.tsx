@@ -38,6 +38,7 @@ export default async function Torre() {
       {cifras.map(([nombre, valor, color]) => <div key={nombre} className="flex flex-col-reverse justify-end sm:flex-row-reverse sm:items-baseline sm:gap-2"><dt className="text-[0.8125rem] text-tinta-2">{nombre}</dt><dd className={`text-xl leading-tight font-medium tracking-[-0.03em] ${color ?? ''}`}>{valor}</dd></div>)}
     </dl>
   );
+  const cuando = <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.8125rem] text-tinta-2"><span className="first-letter:uppercase">{fechaLarga(ctx.ahora, zona)}</span><Revision en={e.revisadaEn} ahora={ctx.ahora} /></p>;
   const oye = p.fuentes.filter((f) => f.estado === 'viva').length;
   const fijado: [string, string][] = [
     [e.vocabulario.operaciones, String(vienen.length)], ['Órdenes abiertas', String(p.ordenes.length)], ['Personas en turno', `${c.enTurno} de ${c.equipo}`],
@@ -46,11 +47,8 @@ export default async function Torre() {
   return (
     <div data-ancho>
       <Vivo />
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.8125rem] text-tinta-2"><span className="first-letter:uppercase">{fechaLarga(ctx.ahora, zona)}</span><Revision en={e.revisadaEn} ahora={ctx.ahora} /></p>
-        <div className="max-lg:hidden">{deCifras}</div>
-      </div>
-      <Sala zona={zona} cifras={deCifras} p={{saluda: p.saluda, dice: conCalma ? [...p.dice, enFrase(conCalma)] : p.dice, fijado, animo: p.animo, areas: p.areas, personas: p.personas, asuntos: p.asuntos, ahora: p.ahora, movimientos: p.reciente.slice(0, 14).map((r) => ({id: r.id, areaClave: r.areaClave, solo: r.solo}))}}
+      <div className="mb-3 flex items-center justify-between gap-x-6 max-lg:hidden">{cuando}{deCifras}</div>
+      <Sala zona={zona} cifras={<div className="grid gap-4">{deCifras}{cuando}</div>} p={{saluda: p.saluda, dice: conCalma ? [...p.dice, enFrase(conCalma)] : p.dice, fijado, animo: p.animo, areas: p.areas, personas: p.personas, asuntos: p.asuntos, ahora: p.ahora, movimientos: p.reciente.slice(0, 14).map((r) => ({id: r.id, areaClave: r.areaClave, solo: r.solo}))}}
         partes={{
           aplicaciones: <><Sentidos fuentes={p.fuentes} ahora={ctx.ahora} /><Juntas hallazgos={hallazgos} /></>,
           vivo: <div className="grid grid-cols-1 gap-4"><Piloto piloto={p.piloto} sola={p.sola} /><EnVivo reciente={p.reciente} fuentes={p.fuentes} ahora={ctx.ahora} /></div>,

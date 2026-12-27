@@ -46,7 +46,7 @@ export function Campana({avisos, empleado = false}: {avisos: AvisoVisto[]; emple
       <button type="button" aria-label={nuevos ? `Avisos, ${nuevos} sin leer` : 'Avisos'} onClick={() => { dialogo.current?.showModal(); setAbierta(true); }}
         className="boton boton-icono relative">
         <BellIcon size={20} weight="regular" aria-hidden />
-        {nuevos > 0 && <span className="absolute top-0 right-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-marca-boton px-1 text-[0.6875rem] leading-none font-medium text-white" aria-hidden>{Math.min(nuevos, 9)}{nuevos > 9 ? '+' : ''}</span>}
+        {nuevos > 0 && <span className="absolute top-0 right-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-marca-boton px-1 text-[0.6875rem] leading-none font-medium text-sobre" aria-hidden>{Math.min(nuevos, 9)}{nuevos > 9 ? '+' : ''}</span>}
       </button>
       {/* En el teléfono sube desde abajo; en computadora entra por la derecha. Al cerrar queda todo leído. */}
       <dialog ref={dialogo} aria-label="Avisos" onClick={(e) => e.target === e.currentTarget && cerrar()} onClose={() => { setAbierta(false); if (nuevos) void accionLeerAvisos(); }}

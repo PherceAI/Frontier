@@ -1,7 +1,8 @@
 'use client';
 
 import {useEffect, useRef, useSyncExternalStore} from 'react';
-import {Cara, estaQuieto, oirQuieto, Onda as LaOnda, ponQuieto, type Humor, type Medida} from '@/lib/puntos.ts';
+import {LUCES} from '@/lib/dibujo.ts';
+import {Cara, Dibujo as ElDibujo, estaQuieto, oirQuieto, ponQuieto, type Humor, type Medida} from '@/lib/puntos.ts';
 
 /** Cómo está Torre. Sale de lo que pasa de verdad: nunca se pone alegre o alarmada por adorno. */
 export type EstadoSer = 'calma' | 'atento' | 'alerta' | 'pensando' | 'hablando' | 'celebra' | 'duerme';
@@ -37,18 +38,18 @@ export function Ser({estado = 'calma', medida = null, className = 'size-28'}: {e
   );
 }
 
-/** Los puntos detrás de lo que dice. Corren mientras piensa y una cresta los recorre cuando habla. */
-export function Onda({pensando = false, dice, className = ''}: {pensando?: boolean; dice: string; className?: string}) {
+/** El dibujo de la Torre, detrás de lo que dice. Corre mientras piensa y un destello lo recorre cuando habla. */
+export function Dibujo({pensando = false, dice, className = ''}: {pensando?: boolean; dice: string; className?: string}) {
   const lienzo = useRef<HTMLCanvasElement>(null);
-  const onda = useRef<LaOnda>(null);
+  const dibujo = useRef<ElDibujo>(null);
   useEffect(() => {
-    const o = new LaOnda(lienzo.current!);
-    onda.current = o;
-    return () => o.quitar();
+    const d = new ElDibujo(lienzo.current!, LUCES);
+    dibujo.current = d;
+    return () => d.quitar();
   }, []);
-  useEffect(() => { onda.current!.pensando = pensando; }, [pensando]);
-  useEffect(() => onda.current!.avisar(), [dice]);
-  return <canvas ref={lienzo} className={`onda ${className}`} aria-hidden />;
+  useEffect(() => { dibujo.current!.pensando = pensando; }, [pensando]);
+  useEffect(() => dibujo.current!.avisar(), [dice]);
+  return <canvas ref={lienzo} className={`dibujo ${className}`} aria-hidden />;
 }
 
 /** Lo que dice, palabra por palabra. Si el texto cambia, lo vuelve a decir. */

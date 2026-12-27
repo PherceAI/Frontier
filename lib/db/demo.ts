@@ -155,27 +155,27 @@ export async function oirDemo(db: Db, ahora = new Date()) {
   const id = new Map((await db.select().from(usuarios).where(eq(usuarios.empresaId, e.id))).map((u) => [u.usuario, u.id]));
   const hace = (min: number) => new Date(ahora.getTime() - min * 60_000).toISOString();
   const dicho: Pulsos = {aplicaciones: [
-    {id: 'lavanderia', nombre: 'Lavandería', color: '#3b82f6', url: null, estado: 'ok', pulso: {
+    {id: 'lavanderia', nombre: 'Lavandería', color: '#1d5fd6', url: null, estado: 'ok', pulso: {
       frase: 'Quedan 84 piezas por lavar y la tanda de las 14:00 no se ha registrado.', nivel: 'atencion',
       cifras: [{nombre: 'Por lavar', valor: '84', nivel: 'atencion'}, {nombre: 'Lavadas hoy', valor: '212'}, {nombre: 'Tandas', valor: '5 de 7'}],
       pendientes: [{clave: 'tanda-tarde', texto: 'La tanda de la tarde no se ha registrado', nivel: 'atencion', desde: hace(50), avisado: hace(25), acciones: [{clave: 'recordar', texto: 'Recordárselo a Marta', datos: {que: 'tanda'}}, {clave: 'descansa', texto: 'Marta descansa hoy', explica: 'No se le reclama nada en lo que queda del día.', datos: {persona: 'marta'}}]}],
       personas: [{id: id.get('marta')!, texto: 'Registrar 2 tandas', faltan: 2, hechas: 5}],
       hechos: [{clave: 'tanda-5', en: hace(18), quien: 'Marta Guamán', texto: 'registró la tanda 5, 42 piezas'}],
     }},
-    {id: 'limpieza', nombre: 'Limpieza', color: '#14b8a6', url: null, estado: 'ok', pulso: {
+    {id: 'limpieza', nombre: 'Limpieza', color: '#3cc8d0', url: null, estado: 'ok', pulso: {
       frase: '9 de 14 áreas limpias. El gimnasio lleva dos días sin limpiarse.', nivel: 'urgente',
       cifras: [{nombre: 'Áreas listas', valor: '9 de 14'}, {nombre: 'Sin hacer', valor: '5', nivel: 'atencion'}, {nombre: 'Personas', valor: '3'}],
       pendientes: [{clave: 'gimnasio', texto: 'El gimnasio lleva dos días sin limpiarse', nivel: 'urgente', desde: hace(2880), acciones: [{clave: 'asignar', texto: 'Asignárselo a Julio', explica: 'Queda a su nombre desde hoy, y también las próximas semanas.', datos: {area: 'gimnasio'}}]}],
       personas: [{id: id.get('julio')!, texto: 'Terminar 3 áreas', faltan: 3, hechas: 4}],
       hechos: [{clave: 'area-lobby', en: hace(7), quien: 'Julio Bravo', texto: 'terminó la recepción'}, {clave: 'area-ascensor', en: hace(31), quien: 'Julio Bravo', texto: 'terminó el ascensor'}],
     }},
-    {id: 'inventario', nombre: 'Inventario', color: '#f59e0b', url: null, estado: 'ok', pulso: {
+    {id: 'inventario', nombre: 'Inventario', color: '#0a7a3f', url: null, estado: 'ok', pulso: {
       frase: 'Quedan 4 productos bajo el mínimo. El conteo de la semana está al día.', nivel: 'atencion',
       cifras: [{nombre: 'Bajo el mínimo', valor: '4', nivel: 'atencion'}, {nombre: 'En las bodegas', valor: '$6.480', dinero: true}, {nombre: 'Se debe', valor: '$1.215,30', dinero: true}],
       pendientes: [{clave: 'aceite', texto: 'Queda aceite para un día', nivel: 'atencion'}, {clave: 'vencidos', texto: 'Hay 3 productos vencidos en la bodega', nivel: 'atencion', monto: 46.8, acciones: [{clave: 'recordar', texto: 'Recordárselo a Pepe', datos: {pendiente: 'vencidos'}}]}],
       personas: [], hechos: [{clave: 'mov-26', en: hace(12), quien: 'Pepe Ruiz', texto: 'sacó 6 litros de leche para Cocina'}],
     }},
-    {id: 'examenes', nombre: 'Evaluaciones', color: '#8b5cf6', url: null, estado: 'nueva'},
+    {id: 'examenes', nombre: 'Evaluaciones', color: '#6b1d6e', url: null, estado: 'nueva'},
   ]};
   const ctx: Ctx = {db, empresaId: e.id, actor: {id: null, nombre: 'Torre', perfil: 'gerencia'}, ahora};
   await guardarPulsos(ctx, dicho, (app) => areaDeFuente(e.rubro, app));

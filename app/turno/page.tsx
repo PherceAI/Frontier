@@ -35,7 +35,7 @@ export default async function Turno() {
             <Avatar nombre={ctx.actor.nombre} className="mr-2 size-10 text-sm" />
             <div className="min-w-0 flex-1 leading-tight">
               <p className="truncate font-medium">Hola, {ctx.actor.nombre.split(' ')[0]}</p>
-              <p className="mt-0.5 truncate text-[0.8125rem] text-tinta-2">{[t.enTurno ? 'En turno' : 'Fuera de turno', ...t.areas.map((a) => a.nombre)].join(', ')}</p>
+              <p className="mt-0.5 truncate text-[0.8125rem]">{[t.enTurno ? 'En turno' : 'Fuera de turno', ...t.areas.map((a) => a.nombre)].join(', ')}</p>
             </div>
             <Marcar enTurno={t.enTurno} deja={deja} />
             <Campana avisos={avisos} empleado />

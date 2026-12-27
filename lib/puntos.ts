@@ -1,4 +1,5 @@
-// Todo lo que se mueve en Torre está hecho de puntos: su cara, la onda de su tarjeta y el piso del mapa.
+// El compañero está hecho de puntos: su cara, el dibujo de cada lugar y el mapa. Es el mismo motor en todas las aplicaciones;
+// los colores salen de los estilos: el `color` del lienzo y, en la cara, --luz.
 // Solo dibuja lo que la pantalla ya sabe; aquí no se decide nada. Un solo reloj para todos, a 30 cuadros por segundo:
 // lo que no está a la vista, o una pestaña oculta, no gasta batería.
 
@@ -75,6 +76,7 @@ abstract class Lienzo {
   ancho = 0;
   alto = 0;
   protected x: CanvasRenderingContext2D;
+  protected color = '#fff';
   constructor(readonly lienzo: HTMLCanvasElement) {
     preparar();
     this.x = lienzo.getContext('2d')!;
@@ -89,13 +91,15 @@ abstract class Lienzo {
     [this.ancho, this.alto] = [this.lienzo.clientWidth, this.lienzo.clientHeight];
     [this.lienzo.width, this.lienzo.height] = [this.ancho * r, this.alto * r];
     this.x.setTransform(r, 0, 0, r, 0, 0);
+    this.color = getComputedStyle(this.lienzo).color;
     this.alMedir();
     this.sucio = true;
   }
   protected alMedir() {}
   abstract pintar(t: number, paso: number, quieto: boolean): void;
-  protected puntos(lista: Punto[], color: string) {
+  protected puntos(lista: Punto[], color: string, fuerza = 1) {
     if (!lista.length) return;
+    this.x.globalAlpha = fuerza;
     this.x.fillStyle = color;
     this.x.beginPath();
     for (const [a, b, r] of lista) { this.x.moveTo(a + r, b); this.x.arc(a, b, r, 0, VUELTA); }
@@ -106,7 +110,7 @@ abstract class Lienzo {
 /* ---------- La cara: 9 por 9 luces ---------- */
 
 const LADO = 9;
-/** «o» es una luz blanca; «x», una naranja. */
+/** «o» es una luz de sus ojos; «x», una del color del lugar. */
 const DIBUJO = {
   apuro: ['.........', '...o.o...', '.oo...oo.', '.........', '..oo.oo..', '..oo.oo..', '.........', '.........', '.........'],
   feliz: ['.........', '.........', '.........', '..o...o..', '.o.o.o.o.', '.........', '.........', '.........', '.........'],
@@ -129,12 +133,15 @@ export class Cara extends Lienzo {
   private medida: Medida | null = null;
   private dormida = false;
   private despierta = -1e9;
-  private blanco = new Float32Array(LADO * LADO);
-  private naranja = new Float32Array(LADO * LADO);
+  private ojos = new Float32Array(LADO * LADO);
+  private luz = new Float32Array(LADO * LADO);
+  private tono = '#fff';
   private va = {x: 0, y: 0, cerca: 0, parpado: 1, boca: 0};
   private quiere = {x: 0, y: 0, cerca: 0};
   private parpadeo = performance.now() + 1800;
   private pasea = 0;
+
+  protected alMedir() { this.tono = getComputedStyle(this.lienzo).getPropertyValue('--luz') || this.color; }
 
   poner(h: Humor) {
     if (h === this.humor) return;
@@ -202,58 +209,47 @@ export class Cara extends Lienzo {
         r = p === 'x' ? 1 : 0;
       } else {
         b = Math.min(1, tapa(f, ojoY, ojoAlto) * (tapa(c, 2.5 + va.x, 1) + tapa(c, 5.5 + va.x, 1))) ** 1.9;
-        // La boca se va llenando con lo que la persona cuenta: naranja si no alcanza.
+        // La boca se va llenando con lo que la persona cuenta: del color del lugar si no alcanza.
         if (medida && f === 7 && c > 0 && c < 8) { const l = alUno(va.boca * 7 - (c - 1)); if (medida.poco) r = l; else b = Math.max(b, l); }
       }
       const i = f * LADO + c;
-      const B = (this.blanco[i] += (b - this.blanco[i]) * suave);
-      const R = (this.naranja[i] += (r - this.naranja[i]) * suave);
+      const B = (this.ojos[i] += (b - this.ojos[i]) * suave);
+      const R = (this.luz[i] += (r - this.luz[i]) * suave);
       x.beginPath();
       x.arc(margen + c * paso, margen + f * paso, paso * (0.24 + Math.max(B, R) * 0.17), 0, VUELTA);
-      x.fillStyle = R > B ? `rgba(255,116,52,${0.12 + R * 0.88})` : `rgba(255,255,255,${0.12 + B * 0.88})`;
+      x.globalAlpha = 0.12 + Math.max(B, R) * 0.88;
+      x.fillStyle = R > B ? this.tono : this.color;
       x.fill();
     }
   }
 }
 
-/* ---------- La onda ---------- */
+/* ---------- El dibujo de cada lugar ---------- */
 
-/** Una sábana de puntos. Corre mientras revisa y se calma cuando ya sabe. */
-export class Onda extends Lienzo {
+/**
+ * La seña de un área, hecha de luces sobre un cuadro de 300 por 200. Un destello las recorre despacio según su turno,
+ * de 0 a 1; corre mientras el compañero piensa y pasa entero cuando dice algo.
+ */
+export type Luz = [x: number, y: number, radio: number, fuerza: number, turno: number];
+export class Dibujo extends Lienzo {
   pensando = false;
   private pulso = -1e9;
-  private k = 2.4;
-  private fuerza = 0.68;
-
-  /** Acaba de decir algo: una cresta la recorre. */
+  constructor(lienzo: HTMLCanvasElement, private readonly luces: Luz[]) { super(lienzo); }
   avisar() { this.pulso = performance.now(); this.sucio = true; }
 
-  pintar(t: number, paso: number, quieto: boolean) {
+  pintar(t: number, _paso: number, quieto: boolean) {
     const {ancho: w, alto: h} = this;
-    this.fuerza += ((this.pensando ? 1 : 0.68) - this.fuerza) * Math.min(1, paso * 2.2);
-    if (!quieto) this.k += paso * (this.pensando ? 2.6 : 0.85);
+    const k = Math.min(w / 300, h / 200);
+    const [x0, y0] = [w - 300 * k, h - 200 * k];
     const grupos: Punto[][] = Array.from({length: 8}, () => []);
-    const filas = Math.max(7, Math.min(13, Math.round(h / 11)));
-    const columnas = Math.ceil(w / 12) + 8;
-    const edad = t - this.pulso;
-    for (let f = 0; f < filas; f++) {
-      const z = f / (filas - 1);
-      const sep = 0.72 + z * 0.46;
-      const piso = h * (0.2 + 0.72 * z ** 1.35);
-      const alza = h * (0.1 + 0.13 * z) * (0.55 + this.fuerza);
-      for (let c = 0; c < columnas; c++) {
-        const x = w / 2 + (c - columnas / 2) * 12 * sep;
-        if (x < -4 || x > w + 4) continue;
-        const o = Math.sin(c * 0.2 - this.k * 1.3 + z * 2.6) * 0.6 + Math.sin(c * 0.085 + this.k * 0.7 - z * 4.2) * 0.4;
-        let n = Math.max(0, o) ** 1.4;
-        if (!quieto && edad < 1400) { const d = x - edad * 0.75; n += Math.exp((-d * d) / 1100) * 0.8; }
-        n = Math.min(1, n * (0.5 + this.fuerza));
-        grupos[Math.min(7, Math.floor(n * 8))].push([x, piso - o * alza, 0.55 + z * 0.95 + n * 0.9]);
-      }
+    const calma = ((t / (this.pensando ? 1400 : 6500)) % 1) * 1.6 - 0.3;
+    const habla = ((t - this.pulso) / 1100) * 1.4 - 0.2;
+    for (const [x, y, r, o, f] of this.luces) {
+      const b = quieto ? 0 : Math.max(Math.exp(-(((f - calma) / 0.11) ** 2)) * 0.6, habla < 1.3 ? Math.exp(-(((f - habla) / 0.14) ** 2)) : 0);
+      grupos[Math.min(7, Math.floor((o * 0.62 + b * 0.55) * 8))].push([x0 + x * k, y0 + y * k, Math.max(0.8, r * k) * (1 + b * 0.4)]);
     }
     this.x.clearRect(0, 0, w, h);
-    // De gris a naranja según lo alto de la cresta.
-    grupos.forEach((l, i) => { const s = i / 7; this.puntos(l, `rgba(${163 + Math.floor(77 * s)},${163 - Math.floor(109 * s)},${163 - Math.floor(153 * s)},${0.4 + s * 0.55})`); });
+    grupos.forEach((l, i) => this.puntos(l, this.color, (i + 1) / 8));
   }
 }
 
@@ -304,7 +300,7 @@ export class Campo extends Lienzo {
     const {ancho: w, alto: h, nodos} = this;
     if (!quieto) this.k += paso * (this.pensando ? 3.4 : 1);
     const grises: Punto[][] = Array.from({length: 6}, () => []);
-    const naranjas: Punto[][] = Array.from({length: 6}, () => []);
+    const avisos: Punto[][] = Array.from({length: 6}, () => []);
     const ayudas = nodos.filter((n) => n.luz === 'ayuda').map((n) => [n.x * w, n.y * h]);
     const alcance = Math.max(w, h) * 0.55;
     for (const [x, y, d] of this.piso) {
@@ -312,19 +308,19 @@ export class Campo extends Lienzo {
       const ola = Math.max(0, Math.sin(d * 0.028 - this.k * 1.5)) ** 4 * Math.max(0, 1 - d / alcance);
       let aviso = 0;
       for (const [ax, ay] of ayudas) { const r = Math.hypot(x - ax, y - ay); if (r < 104 && r > 28) aviso = Math.max(aviso, (0.25 + 0.75 * Math.max(0, Math.sin(r * 0.09 - this.k * 2.6))) * (1 - r / 104)); }
-      if (aviso > 0.08) naranjas[Math.min(5, Math.floor(aviso * 6))].push([x, y, 1.1 + aviso * 1.7]);
+      if (aviso > 0.08) avisos[Math.min(5, Math.floor(aviso * 6))].push([x, y, 1.1 + aviso * 1.7]);
       else grises[Math.min(5, Math.floor(ola * 6))].push([x, y, 1 + ola * 1.1]);
     }
     this.x.clearRect(0, 0, w, h);
     grises.forEach((l, i) => this.puntos(l, `rgba(${150 - i * 18},${150 - i * 18},${150 - i * 18},${0.3 + i * 0.1})`));
-    naranjas.forEach((l, i) => this.puntos(l, `rgba(240,54,10,${0.25 + i * 0.14})`));
+    avisos.forEach((l, i) => this.puntos(l, this.color, 0.25 + i * 0.14));
     this.hilos.forEach((hilo, i) => {
       const luz = nodos[i]?.luz;
       const sep = 9;
       const l: Punto[] = [];
       // Lo que se pide va hacia la persona; lo que está en marcha vuelve a Torre.
       for (let d = (((this.k * (luz === 'ayuda' ? 20 : luz === 'curso' ? -8 : 0)) % sep) + sep) % sep; d < hilo.largo - AIRE_CENTRO - AIRE_NODO; d += sep) l.push([...this.en(hilo, hilo.largo - d - AIRE_NODO), luz === 'ayuda' ? 1.7 : 1.25]);
-      this.puntos(l, luz === 'ayuda' ? 'rgba(240,54,10,.95)' : luz === 'curso' ? 'rgba(82,82,82,.6)' : 'rgba(82,82,82,.22)');
+      this.puntos(l, luz === 'ayuda' ? this.color : '#525252', luz === 'ayuda' ? 0.95 : luz === 'curso' ? 0.6 : 0.22);
     });
     this.chispas = this.chispas.filter((c) => t - c.en < VIAJE_MS && this.hilos[c.i]);
     for (const c of this.chispas) {

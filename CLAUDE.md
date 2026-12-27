@@ -21,7 +21,8 @@ Lee `README.md`, `PRODUCT.md` y `DESIGN.md`. El plan completo está en `docs/05-
 - Torre habla con reglas. No presentarla como IA hasta la Fase 3.
 - Fases 3 (IA con Gemini) y 4 (cierre): cada una espera el visto bueno de la persona.
 
-- **Diseño claro y compañero en cada pantalla** (24 de diciembre de 2026): reemplaza el verde oscuro. La cara, la onda y el mapa se dibujan con puntos (`lib/puntos.ts`). En las demás pantallas Torre comenta desde la esquina lo que hay en cada una (`componentes/acompana.tsx`, frases en `lib/compania.ts`). Cambiar una frase es cambiar su regla, nunca escribirla en la pantalla.
+- **Diseño claro y compañero en cada pantalla** (24 de diciembre de 2026): reemplaza el verde oscuro. La cara, el dibujo y el mapa se hacen con puntos (`lib/puntos.ts`). En las demás pantallas Torre comenta desde la esquina lo que hay en cada una (`componentes/acompana.tsx`, frases en `lib/compania.ts`). Cambiar una frase es cambiar su regla, nunca escribirla en la pantalla.
+- **Cada aplicación tiene su color** (27 de diciembre de 2026): el de Torre es el naranja. Los de todas, y dónde va el color, están en `DESIGN.md`. Dentro de la app central el teléfono no repite la cabecera: `app/layout.tsx` marca `data-dentro` y los estilos la esconden.
 - Pendiente: en el expediente, muy de vez en cuando React avisa que la página no coincidió (error 418) cuando el compañero tarda en llegar. Se repara solo y ya pasaba antes del rediseño.
 
 ## La puerta única

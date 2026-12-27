@@ -1,7 +1,7 @@
 // Solo guarda iconos y archivos con huella de Next. Nunca páginas ni datos:
 // una lista de tareas vieja es peor que un aviso de «sin señal».
-const CACHE = 'torre-v3';
-const FIJOS = ['/icono-v2.svg', '/icono-192-v2.png', '/icono-512-v2.png'];
+const CACHE = 'torre-v4';
+const FIJOS = ['/icono-v3.svg', '/icono-192-v3.png', '/icono-512-v3.png'];
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
@@ -34,7 +34,7 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => {
   const a = e.data.json();
   e.waitUntil(self.registration.showNotification(a.titulo, {
-    body: a.texto, tag: a.id, icon: '/icono-192-v2.png', badge: '/icono-192-v2.png', data: {ruta: a.ruta}, requireInteraction: a.nivel === 3, vibrate: a.nivel === 3 ? [200, 80, 200, 80, 200] : [120],
+    body: a.texto, tag: a.id, icon: '/icono-192-v3.png', badge: '/icono-192-v3.png', data: {ruta: a.ruta}, requireInteraction: a.nivel === 3, vibrate: a.nivel === 3 ? [200, 80, 200, 80, 200] : [120],
   }));
 });
 

@@ -8,6 +8,7 @@ import {Orden, type AreaElegible} from '@/componentes/orden.tsx';
 import {Dicho, Ser, type EstadoSer} from '@/componentes/ser.tsx';
 import {Aviso} from '@/componentes/ui.tsx';
 import {usarAccion} from '@/componentes/usar-accion.ts';
+import {sobre} from '@/lib/textos.ts';
 
 export interface EnOtra {app: string; nombre: string; color: string; url: string | null; texto: string; faltan: number}
 export interface Pedido {id: string; titulo: string; area: string; areaClave: string; plazo: string; estado: string}
@@ -21,7 +22,7 @@ export function Otras({otras}: {otras: EnOtra[]}) {
       <h2 className="text-lg">También te toca</h2>
       <ul className="mt-1 divide-y divide-linea">
         {faltan.map((o) => {
-          const cuerpo = <><span className="flex size-10 shrink-0 items-center justify-center rounded-lg text-sm font-medium text-white" style={{background: o.color}} aria-hidden>{o.faltan}</span><span className="min-w-0 flex-1"><span className="block leading-snug font-medium">{o.texto}</span><span className="block text-[0.8125rem] text-tinta-2">En {o.nombre}</span></span></>;
+          const cuerpo = <><span className="flex size-10 shrink-0 items-center justify-center rounded-lg text-sm font-medium" style={{background: o.color, color: sobre(o.color)}} aria-hidden>{o.faltan}</span><span className="min-w-0 flex-1"><span className="block leading-snug font-medium">{o.texto}</span><span className="block text-[0.8125rem] text-tinta-2">En {o.nombre}</span></span></>;
           // Se abre en la app central, que es quien tiene su entrada a las demás.
           return <li key={o.app}>{o.url ? <a href={o.url} target="_top" className="flex items-center gap-3.5 py-3.5">{cuerpo}<CaretRightIcon size={15} className="text-tinta-3" aria-hidden /></a> : <div className="flex items-center gap-3.5 py-3.5">{cuerpo}</div>}</li>;
         })}

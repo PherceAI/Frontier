@@ -1,10 +1,26 @@
 # Sistema visual de Torre de Control
 
-Blanco, negro y un solo acento naranja, con mucho aire. Encima, alguien que acompaña: Torre, una cara hecha de puntos de luz.
-Es el mismo aire de las demás aplicaciones de la empresa: quien pasa de una a otra no siente que cambió de casa.
-Los valores viven en `app/globals.css`; este archivo explica cómo usarlos.
+Blanco, negro y el color de la aplicación: aquí, el naranja. Encima, alguien que acompaña: Torre, una cara hecha de puntos de luz.
+Es la guía de todas las aplicaciones de la empresa. Los valores de Torre viven en `app/globals.css`; este archivo explica cómo usarlos.
 
 Ni videojuego (sombras pesadas, brillos, degradados) ni plano y gris. El color siempre dice algo.
+
+## Cada área se reconoce de un vistazo
+Todas comparten la forma: la letra, los espacios, las piezas y el compañero. **El color, no:** cada una tiene el suyo, porque quien trabaja en varias tiene que saber dónde está parado sin leer. Si dos se confunden, alguien anota algo donde no era.
+
+| Aplicación | Color | Letra encima | Texto de ese color | Suave y borde | Su dibujo |
+|---|---|---|---|---|---|
+| Torre | `#dd2f06` naranja | blanca | `#b32604` | `#fff1ea`, `#ffd0bf` | Ondas de radar |
+| Lavandería | `#1d5fd6` azul | blanca | `#1749a8` | `#eaf1fe`, `#bcd2fb` | Burbujas |
+| Limpieza | `#3cc8d0` aguamarina | negra | `#0b6a71` | `#e6f8f9`, `#a9e4e7` | El rocío de un atomizador |
+| Inventario | `#0a7a3f` verde | blanca | `#075c2f` | `#e6f6ec`, `#aedcc0` | Cajas apiladas |
+| Evaluaciones | `#6b1d6e` ciruela | blanca | `#54155a` | `#f8ecf8`, `#e0bde1` | Una hoja con vistos |
+| La app central y su administración | `#d9a034` dorado | negra | `#7a5200` | `#fdf5e4`, `#f0d8a4` | El equipo, persona por persona |
+
+- **Dónde va el color:** la franja de arriba (la dibuja la app central, con el ícono y el nombre), la entrada donde habla el compañero (`pintada`), el botón del siguiente paso, la pestaña activa, los contadores, el foco y el ícono del teléfono. Nada más: el resto sigue en blanco y negro.
+- **El aro del compañero** y su dibujo de puntos también son del color de su área. La cara y la forma de hablar son las mismas en todas.
+- **Una aplicación nueva trae color propio**, que no se confunda con los que ya hay, y su dibujo (`lib/dibujo.ts`). La letra encima se lee con contraste de 4,5 o más.
+- Verde, amarillo y rojo de estado no cambian de una aplicación a otra, y van siempre con su palabra.
 
 ## Cada pantalla responde una pregunta
 
@@ -17,10 +33,10 @@ Ni videojuego (sombras pesadas, brillos, degradados) ni plano y gris. El color s
 
 ## Las cuatro ideas
 
-1. **Lleno está hecho, vacío falta.** Los puntos son el idioma de la casa: las tareas, la cara de Torre, la onda y el piso del mapa.
-2. **Un botón naranja por pantalla:** el siguiente paso. Las demás acciones van en negro, o en blanco con borde.
-3. **Durazno es «aquí falta algo».** Ningún área tiene color propio: cada una tiene su ícono, y solo se pinta la que pide ayuda. Lo que no tiene a nadie va con borde punteado.
-4. **Lo que dice Torre lleva sus dos esquinas naranjas** (`marco-arriba`, `marco-abajo`): su tarjeta y «Para decidir». Nada más las usa.
+1. **Lleno está hecho, vacío falta.** Los puntos son el idioma de la casa: las tareas, la cara de Torre, su dibujo y el piso del mapa.
+2. **Un botón de color por pantalla:** el siguiente paso. Las demás acciones van en negro, o en blanco con borde.
+3. **Durazno es «aquí falta algo».** En el mapa las áreas no llevan su color, solo su ícono: se pinta la que pide ayuda. Lo que no tiene a nadie va con borde punteado.
+4. **Lo que dice Torre va sobre su color** (`pintada`) y es lo más grande de la pantalla. En el teléfono la entrada va de borde a borde, pegada a la franja. En computadora la sala lleva el mapa, y la entrada pintada queda para las demás pantallas. Una sola por pantalla.
 
 ## Color
 
@@ -30,8 +46,9 @@ Ni videojuego (sombras pesadas, brillos, degradados) ni plano y gris. El color s
 | `suave`, `gris` | `#f5f5f5`, `#ebebeb` | Franjas, pestañas, lo que está de fondo |
 | `linea`, `linea-2` | `#e5e5e5`, `#d4d4d4` | Bordes |
 | `tinta`, `tinta-2`, `tinta-3` | `#171717`, `#525252`, `#6b6b6b` | Título y acción, apoyo, texto tenue |
-| `marca` | `#f0360a` | El acento: puntos, esquinas, pestaña activa |
-| `marca-boton`, `marca-2` | `#dd2f06`, `#c62b05` | Botón naranja y texto naranja: con estos sí se lee |
+| `marca` | `#f0360a` | Puntos, líneas y pestaña activa |
+| `marca-boton`, `marca-boton-2`, `sobre` | `#dd2f06`, `#b32604`, `#ffffff` | Lo que va pintado (la entrada y el botón), al pasar el ratón, y la letra que va encima |
+| `marca-2` | `#c62b05` | Texto naranja |
 | `marca-suave`, `marca-linea` | `#fff1ea`, `#ffd0bf` | Durazno y su borde |
 | `verde`, `amarillo`, `rojo` | `#15803d`, `#d18700`, `#b3141d` | Va bien, espera, riesgo. Siempre con su palabra al lado |
 
@@ -51,8 +68,8 @@ Instrument Sans. El título de la pantalla en peso 400 y grande (27 px en el tel
 | Pieza | Dónde | Qué muestra |
 |---|---|---|
 | `Ser` | `ser.tsx` | La cara de Torre: cómo está todo. Mira lo que tocas |
-| `Onda`, `Dicho` | `ser.tsx` | Los puntos detrás de lo que dice, y lo que dice, palabra por palabra |
-| `Cara`, `Onda`, `Campo` | `lib/puntos.ts` | El motor de puntos: un solo reloj a 30 cuadros por segundo, y nada si no está a la vista |
+| `Dibujo`, `Dicho` | `ser.tsx`, luces en `lib/dibujo.ts` | El radar que acompaña lo que dice, sin cruzar el texto, y lo que dice, palabra por palabra |
+| `Cara`, `Dibujo`, `Campo` | `lib/puntos.ts` | El motor de puntos, el mismo en todas las aplicaciones: un solo reloj a 30 cuadros por segundo, y nada si no está a la vista. Los colores salen de los estilos |
 | `Mapa`, `Tablerito` | `sala/mapa.tsx` | Torre conectada a cada área. En el teléfono, las mismas áreas en dos columnas |
 | `Asuntos` | `sala/asuntos.tsx` | «Para decidir»: qué pasa, por qué y cómo resolverlo ahí mismo |
 | `Juntas` | `sala/juntas.tsx` | Lo que ninguna aplicación ve sola: solo lo que cambió, con el paso a Números |
@@ -72,7 +89,7 @@ En el mando todo está conectado: al elegir una reserva, el resto del tablero mu
 ## Gráficos
 - Primero la frase, después el dibujo. El gráfico muestra lo que la frase ya dijo.
 - Una barra por día, siempre los mismos 35 días, para que dos gráficos se puedan comparar. Un día que nadie contó es un hueco, no un cero.
-- La última semana va en negro; lo anterior, en gris (`antes`), para comparar. El naranja solo si esa semana necesita que alguien la mire. La línea punteada es «lo de siempre», con su número.
+- La última semana va en negro; lo anterior, en gris (`antes`), para comparar. El color solo si esa semana necesita que alguien la mire. La línea punteada es «lo de siempre», con su número.
 - Al pasar el dedo o el ratón se lee cada día, y «Ver los días» lo da escrito.
 - Un ojo marca lo que conviene mirar y un visto, lo que mejoró.
 - Nada de dos escalas en un mismo dibujo.

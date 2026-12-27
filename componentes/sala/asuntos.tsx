@@ -114,8 +114,8 @@ export function Asuntos({asuntos, fijado, ...comun}: {asuntos: Asunto[]; /** De 
   const lista = asuntos.filter((a) => !despues.esta(a.clave));
   const dejados = asuntos.length - lista.length;
   return (
-    <section aria-label="Para decidir" className="order-2 marco-abajo rounded-b-2xl border border-linea bg-papel max-lg:border-t-0 lg:marco-arriba lg:mt-10 lg:rounded-2xl xl:mt-0">
-      <h2 className="flex items-baseline justify-between gap-2 border-b border-linea px-4 py-3.5 text-lg max-lg:border-t sm:px-5">Para decidir {lista.length > 0 && <span className="text-sm font-normal tracking-normal text-tinta-2">{lista.length}</span>}</h2>
+    <section aria-label="Para decidir" className="order-2 border border-linea bg-papel max-lg:-mx-4 sm:max-lg:-mx-6 max-lg:border-x-0 max-lg:border-t-0 lg:mt-10 lg:rounded-2xl xl:mt-0">
+      <h2 className="flex items-baseline justify-between gap-2 border-b border-linea px-4 py-3.5 text-lg sm:px-5">Para decidir {lista.length > 0 && <span className="text-sm font-normal tracking-normal text-tinta-2">{lista.length}</span>}</h2>
       {lista.length ? <ul className="divide-y divide-linea">{lista.slice(0, hasta).map((a, i) => <Ficha key={a.clave} a={a} primera={!i} dejar={() => despues.dejar(a.clave)} {...comun} />)}</ul>
         : <p className="px-4 py-6 text-tinta-2 sm:px-5">{dejados ? 'Lo demás ya está resuelto.' : 'Nada espera por ti. Si algo te necesita, te lo digo aquí.'}</p>}
       {(lista.length > hasta || dejados > 0) && (

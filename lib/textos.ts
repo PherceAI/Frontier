@@ -78,3 +78,9 @@ export function loQueCambia(acciones: {texto: string; explica: string | null}[])
   const con = acciones.filter((x) => x.explica);
   return con.map((x) => (acciones.length > 1 ? `«${x.texto}»: ${x.explica}` : x.explica!));
 }
+
+/** La letra que se lee encima de un color «#rrggbb»: blanca, o negra si el color es claro. */
+export const sobre = (color: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => (parseInt(color.slice(i, i + 2), 16) / 255) ** 2.2);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.25 ? '#171717' : '#ffffff';
+};

@@ -2,7 +2,7 @@
 
 import {useState, type ReactNode} from 'react';
 import type {Parte} from '@/nucleo/parte.ts';
-import {Onda, Ser} from '../ser.tsx';
+import {Dibujo, Ser} from '../ser.tsx';
 import {Asuntos} from './asuntos.tsx';
 import {Mapa, Tablerito, type Movimiento} from './mapa.tsx';
 import {Consola, Habla, Respuesta, usarVoz} from './voz.tsx';
@@ -27,12 +27,13 @@ export function Sala({p, zona, cifras, partes}: {p: Sabe; zona: string; /** En e
     // En pantalla grande son dos columnas que crecen cada una a su paso; en el teléfono, una sola fila en el orden en que se usa.
     <div className="grid grid-cols-1 items-start gap-x-6 xl:grid-cols-[minmax(0,1fr)_25rem]">
       <div className="min-w-0 max-xl:contents">
-        <div className="order-1 min-w-0 max-lg:marco-arriba max-lg:rounded-t-2xl max-lg:border max-lg:border-linea max-lg:bg-papel">
+        {/* En el teléfono habla sobre el naranja, de borde a borde: hace una sola pieza con la franja de la app central. */}
+        <div className="order-1 min-w-0 max-lg:-mx-4 sm:max-lg:-mx-6 max-lg:-mt-6 max-lg:pintada">
           <div className="max-lg:hidden"><Mapa areas={p.areas} movimientos={p.movimientos} ahora={p.ahora} pensando={voz.pensando} alElegir={porArea}><Ser estado={voz.estado} className="size-[8rem]" /></Mapa></div>
-          <div className={`relative mx-auto max-w-[46rem] max-lg:p-4 lg:mt-3 ${voz.contesta ? '' : 'max-lg:pb-[4.25rem]'}`}>
-            {!voz.contesta && <Onda className="lg:hidden" pensando={voz.pensando} dice={voz.hecho ?? p.dice[0]} />}
-            <div className="relative flex items-start gap-3.5 lg:justify-center lg:text-center">
-              <Ser estado={voz.estado} className="size-[4.5rem] lg:hidden" />
+          {!voz.contesta && <Dibujo className="lg:hidden" pensando={voz.pensando} dice={voz.hecho ?? p.dice[0]} />}
+          <div className={`mx-auto max-w-[46rem] max-lg:p-4 lg:mt-3 ${voz.contesta ? '' : 'max-lg:pb-[4.5rem]'}`}>
+            <div className="relative lg:flex lg:justify-center lg:text-center">
+              <Ser estado={voz.estado} className="!absolute top-0 left-0 size-15 lg:hidden" />
               <Habla voz={voz} saluda={p.saluda} dice={p.dice} />
             </div>
             <Respuesta voz={voz} {...comun} />

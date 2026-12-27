@@ -195,7 +195,7 @@ export function Manos({t, juntas, alGuardar, alAvanzar}: {t: DatosTarea; juntas:
       <div className="mt-auto grid gap-2.5 pt-3">
         <Aviso aviso={aviso} />
         {t.evidencia === 'foto' ? (
-          <label className={`flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl bg-marca-boton font-semibold text-white focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-marca ${ocupado ? 'pointer-events-none opacity-60' : ''}`}>
+          <label className={`flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl bg-marca-boton font-semibold text-sobre focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-marca ${ocupado ? 'pointer-events-none opacity-60' : ''}`}>
             <CameraIcon size={26} aria-hidden />
             {ocupado ? 'Enviando foto…' : 'Tomar foto y terminar'}
             <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={ocupado} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) enviar(f); }} />

@@ -31,9 +31,9 @@ export async function Marco({perfiles, acompana = true, children}: {perfiles: Pe
   const dueno = ctx.actor.perfil === 'dueno';
   return (
     <>
-      <header className="sticky top-0 z-20 border-b border-linea bg-papel">
-        <div className="relative mx-auto flex h-16 max-w-[1560px] items-center gap-4 px-4 sm:px-6">
-        <div className="flex min-w-0 items-center gap-2.5">
+      <header className="cabeza sticky top-0 z-20 border-b border-linea bg-papel">
+        <div className="cabeza-in relative mx-auto flex h-16 max-w-[1560px] items-center gap-4 px-4 sm:px-6">
+        <div className="cabeza-marca flex min-w-0 items-center gap-2.5">
           <Logo className="size-8" />
           <p className="min-w-0 truncate font-semibold">{e.nombre}</p>
         </div>

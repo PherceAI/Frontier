@@ -6,7 +6,7 @@ import {Cuenta} from '@/componentes/cuenta.tsx';
 import {usarHabla} from '@/componentes/habla.ts';
 import {CaretLeftIcon, CaretRightIcon, ListChecksIcon} from '@/componentes/iconos.ts';
 import type {AreaElegible} from '@/componentes/orden.tsx';
-import {Dicho, Onda, Ser, type EstadoSer} from '@/componentes/ser.tsx';
+import {Dibujo, Dicho, Ser, type EstadoSer} from '@/componentes/ser.tsx';
 import {guiaLibre, guiaLogro, guiaTarea, type Situacion} from '@/lib/guia.ts';
 import type {Medida} from '@/lib/puntos.ts';
 import {Companero, Otras, type EnOtra, type Pedido} from './companero.tsx';
@@ -74,6 +74,7 @@ export function Enfoque({cabecera, situacion, tareas, luego, otras, pedidos, are
   useEffect(() => { if (!logro) decir(t ? `${t.titulo}. ${dice}` : dice); }, [loDicho, Boolean(logro)]);
   const estado: EstadoSer = logro ? (logro.bien ? 'celebra' : 'hablando') : !enTurno && !t ? 'duerme' : habla.hablando ? 'hablando' : t && (t.vencida || t.cambio || t.devuelta) ? 'atento' : 'calma';
 
+  const conVoz = !logro && !todas;
   const hoja = 'mx-auto flex w-full max-w-lg flex-1 flex-col gap-3 px-4 pt-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-none';
   const fila = (x: {id: string; titulo: string; evento: string; areaClave: string}, detalle: string, tono: string, alTocar?: () => void) => {
     const cuerpo = <><IconoArea clave={x.areaClave} className="size-10" tamano={20} /><span className="min-w-0 flex-1"><span className="block leading-snug font-medium">{x.titulo}</span><span className="block text-[0.8125rem] text-tinta-2">{x.evento}</span><span className={`block text-[0.8125rem] ${tono}`}>{detalle}</span></span>{alTocar && <CaretRightIcon size={15} className="text-tinta-3" aria-hidden />}</>;
@@ -92,13 +93,26 @@ export function Enfoque({cabecera, situacion, tareas, luego, otras, pedidos, are
 
   return (
     <main className="flex flex-1 flex-col">
-      <header className="border-b border-linea bg-papel px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
+      {/* Todo lo de arriba va sobre el naranja: quién eres, cuánto llevas y qué dice Torre del siguiente paso. */}
+      <header className={`pintada px-4 pt-[max(0.75rem,env(safe-area-inset-top))] ${conVoz && !t ? 'pb-[4.5rem]' : 'pb-4'}`}>
+        {conVoz && !t && <Dibujo dice={dice} />}
         <div className="mx-auto w-full max-w-lg">
           {cabecera}
           {hechas + pendientes.length > 0 && (
             <div className="mt-3 flex gap-1" role="img" aria-label={`${hechas} hechas, ${pendientes.length} por hacer`}>
-              {Array.from({length: Math.min(hechas, 12)}, (_, k) => <span key={`h${k}`} className="h-1 flex-1 rounded-full bg-tinta" />)}
-              {pendientes.map((x) => <span key={x.id} className={`h-1 flex-1 rounded-full ${x === t && !logro ? 'bg-marca' : 'bg-linea-2'}`} />)}
+              {Array.from({length: Math.min(hechas, 12)}, (_, k) => <span key={`h${k}`} className="h-1 flex-1 rounded-full bg-papel" />)}
+              {pendientes.map((x) => <span key={x.id} className={`h-1 flex-1 rounded-full ${x === t && !logro ? 'bg-papel/70' : 'bg-papel/30'}`} />)}
+            </div>
+          )}
+          {/* Al tocar la cara, en qué más puede ayudar. */}
+          {conVoz && (
+            <div className="mt-4 flex items-center gap-3.5">
+              {conTorre ? <span className={`shrink-0 ${t ? 'size-15' : 'size-[5.5rem]'}`} />
+                : <button type="button" className="shrink-0 rounded-[31%]" aria-label="Hablar con Torre" onClick={() => setConTorre(true)}><Ser estado={estado} medida={medida} className={t ? 'size-15' : 'size-[5.5rem]'} /></button>}
+              <div className="min-w-0 flex-1" aria-live="polite">
+                {!t && <h1>{sinArea ? 'Aún no tienes un área' : avisadas.length ? 'Ya hiciste tu parte' : 'Todo al día'}</h1>}
+                <p className={t ? 'text-base leading-snug font-medium tracking-[-0.012em] text-pretty' : 'mt-1 text-pretty'}><Dicho texto={dice} /></p>
+              </div>
             </div>
           )}
         </div>
@@ -106,43 +120,29 @@ export function Enfoque({cabecera, situacion, tareas, luego, otras, pedidos, are
 
       {logro ? (
         <div className="relative flex flex-1 flex-col items-center justify-center overflow-hidden px-4 pb-28 text-center" role="status">
-          <Onda dice={logro.texto} className="!h-40" />
+          <Dibujo dice={logro.texto} className="!h-52 !w-78 opacity-40" />
           <Ser estado={estado} className="size-36" />
           <p className="mt-6 text-[1.75rem] leading-tight tracking-[-0.035em] text-balance">{logro.texto}</p>
           {logro.sigue && <p className="mt-2 max-w-[30ch] text-base text-balance text-tinta-2"><Dicho texto={logro.sigue} /></p>}
         </div>
-      ) : !todas && (
+      ) : !todas && t && (
         <div className="mx-auto w-full max-w-lg px-4 pt-4">
-          {/* Su tarjeta: aquí dice el siguiente paso. Al tocar la cara, en qué más puede ayudar. */}
-          <div className={`hoja marco-arriba marco-abajo ${t ? 'p-3.5' : 'px-4 pt-4 pb-[4.25rem]'}`}>
-            {!t && <Onda dice={dice} />}
-            <div className="relative flex items-center gap-3.5">
-              {conTorre ? <span className={t ? 'size-16 shrink-0' : 'size-[5.5rem] shrink-0'} />
-                : <button type="button" className="shrink-0 rounded-[31%]" aria-label="Hablar con Torre" onClick={() => setConTorre(true)}><Ser estado={estado} medida={medida} className={t ? 'size-16' : 'size-[5.5rem]'} /></button>}
-              <div className="min-w-0 flex-1" aria-live="polite">
-                {!t && <h1>{sinArea ? 'Aún no tienes un área' : avisadas.length ? 'Ya hiciste tu parte' : 'Todo al día'}</h1>}
-                <p className={t ? 'text-base leading-snug font-medium tracking-[-0.012em] text-pretty' : 'mt-1 text-pretty text-tinta-2'}><Dicho texto={dice} /></p>
-              </div>
+          <section key={`q${t.id}`} className="entra">
+            <div className="flex items-start justify-between gap-2">
+              <h1 className="min-w-0 pt-1 !text-[1.625rem]">{t.titulo}</h1>
+              {pendientes.length > 1 && i >= 0 && (
+                <span className="-mr-2 flex shrink-0">
+                  <button type="button" aria-label="Anterior" className="boton boton-icono" onClick={() => ir(-1)}><CaretLeftIcon size={18} aria-hidden /></button>
+                  <button type="button" aria-label="Siguiente" className="boton boton-icono" onClick={() => ir(1)}><CaretRightIcon size={18} aria-hidden /></button>
+                </span>
+              )}
             </div>
-          </div>
-          {t && (
-            <section key={`q${t.id}`} className="entra mt-5">
-              <div className="flex items-start justify-between gap-2">
-                <h1 className="min-w-0 pt-1 !text-[1.625rem]">{t.titulo}</h1>
-                {pendientes.length > 1 && i >= 0 && (
-                  <span className="-mr-2 flex shrink-0">
-                    <button type="button" aria-label="Anterior" className="boton boton-icono" onClick={() => ir(-1)}><CaretLeftIcon size={18} aria-hidden /></button>
-                    <button type="button" aria-label="Siguiente" className="boton boton-icono" onClick={() => ir(1)}><CaretRightIcon size={18} aria-hidden /></button>
-                  </span>
-                )}
-              </div>
-              <p className="mt-1 leading-snug text-tinta-2">{[t.evento, t.empieza].filter(Boolean).join(', ')}</p>
-              <div className="mt-1 -mb-3 flex min-h-11 items-center justify-between gap-3">
-                {t.bloqueo ? <span /> : t.vencida ? <span className="pastilla h-8 bg-naranja-suave text-sm text-naranja-tinta">Se pasó la hora</span> : <span className="text-tinta-2">Te quedan <Cuenta hasta={t.venceEn} ahora={ahora} className="ml-1 text-xl text-tinta" /></span>}
-                <button type="button" className="quieto -mr-1.5" onClick={() => setTodas(true)}><ListChecksIcon size={18} aria-hidden />{i >= 0 ? `${i + 1} de ${pendientes.length}` : 'Ver todas'}</button>
-              </div>
-            </section>
-          )}
+            <p className="mt-1 leading-snug text-tinta-2">{[t.evento, t.empieza].filter(Boolean).join(', ')}</p>
+            <div className="mt-1 -mb-3 flex min-h-11 items-center justify-between gap-3">
+              {t.bloqueo ? <span /> : t.vencida ? <span className="pastilla h-8 bg-naranja-suave text-sm text-naranja-tinta">Se pasó la hora</span> : <span className="text-tinta-2">Te quedan <Cuenta hasta={t.venceEn} ahora={ahora} className="ml-1 text-xl text-tinta" /></span>}
+              <button type="button" className="quieto -mr-1.5" onClick={() => setTodas(true)}><ListChecksIcon size={18} aria-hidden />{i >= 0 ? `${i + 1} de ${pendientes.length}` : 'Ver todas'}</button>
+            </div>
+          </section>
         </div>
       )}
 

@@ -19,8 +19,8 @@ export function IconoNivel({nivel, className = 'size-8', tamano = 17}: {nivel: N
 
 export function Logo({className = 'size-7'}: {className?: string}) {
   return (
-    <svg viewBox="0 0 512 512" className={`shrink-0 rounded-lg bg-tinta ${className}`} aria-hidden>
-      <circle cx="256" cy="122" r="30" fill="#f0360a" /><rect x="112" y="172" width="288" height="76" rx="8" fill="#fff" /><rect x="218" y="266" width="76" height="140" rx="8" fill="#fff" />
+    <svg viewBox="0 0 512 512" className={`shrink-0 rounded-lg bg-marca-boton ${className}`} aria-hidden>
+      <circle cx="256" cy="122" r="30" fill="#fff" /><rect x="112" y="172" width="288" height="76" rx="8" fill="#fff" /><rect x="218" y="266" width="76" height="140" rx="8" fill="#fff" />
     </svg>
   );
 }

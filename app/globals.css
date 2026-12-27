@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /* Sistema visual de Torre de Control (DESIGN.md).
-   Blanco, negro y un solo acento naranja. El color significa algo: naranja es lo que te necesita o el siguiente paso, y nada más lo usa.
+   Blanco, negro y el color de cada aplicación: aquí, el naranja. Es la seña de que estás en la Torre: va en la entrada, en el siguiente paso y en lo que te necesita.
    Los puntos son el idioma de la casa: lleno ya está hecho, vacío falta. */
 @theme {
   --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
@@ -22,8 +22,11 @@
   --color-marca: #f0360a;
   --color-marca-2: #c62b05;
   --color-marca-boton: #dd2f06;
+  --color-marca-boton-2: #b32604;
   --color-marca-suave: #fff1ea;
   --color-marca-linea: #ffd0bf;
+  /* Lo que se lee encima de marca-boton. */
+  --color-sobre: #ffffff;
 
   /* El semáforo: verde va bien, ámbar espera, naranja te necesita y rojo es riesgo. Siempre con su palabra al lado. */
   --color-verde: #15803d;
@@ -59,7 +62,7 @@
   b, strong, th { font-weight: 600; }
   button, summary, label[for], select { cursor: pointer; }
   button:disabled { cursor: default; }
-  ::selection { background: #ffdccf; color: var(--color-tinta); }
+  ::selection { background: var(--color-marca-linea); color: var(--color-tinta); }
   :focus-visible { outline: 2px solid var(--color-marca); outline-offset: 2px; }
   input, select, textarea { accent-color: var(--color-tinta); caret-color: var(--color-marca); letter-spacing: inherit; }
   input[type='checkbox']:not(.sr-only) {
@@ -83,7 +86,7 @@
     background: var(--color-tinta); color: #fff; font-size: 0.9375rem; font-weight: 500; white-space: nowrap; user-select: none; transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, scale 120ms ease;
   }
   .boton:active:not(:disabled) { scale: 0.98; }
-  .boton-marca { background: var(--color-marca-boton); font-weight: 600; }
+  .boton-marca { background: var(--color-marca-boton); color: var(--color-sobre); font-weight: 600; }
   .boton-2, .boton-peligro { background: var(--color-papel); color: var(--color-tinta); border-color: var(--color-linea-2); }
   .boton-peligro { color: var(--color-rojo-tinta); }
   .boton:disabled { background: var(--color-suave); color: var(--color-tinta-3); border-color: var(--color-linea); }
@@ -93,7 +96,7 @@
   .boton-icono:disabled { background: transparent; border-color: transparent; }
   @media (hover: hover) {
     .boton:hover:not(:disabled) { background: #000; }
-    .boton-marca:hover:not(:disabled) { background: #bf2804; }
+    .boton-marca:hover:not(:disabled) { background: var(--color-marca-boton-2); }
     .boton-2:hover:not(:disabled), .boton-icono:hover:not(:disabled) { background: var(--color-suave); color: var(--color-tinta); }
     .boton-peligro:hover:not(:disabled) { background: var(--color-rojo-suave); border-color: transparent; }
   }
@@ -188,31 +191,48 @@
 /* ---------- Torre, el compañero ----------
    Una cara de luces dentro de un aro que gira. Su ánimo sale de lo que pasa de verdad. La dibuja lib/puntos.ts. */
 
-/* Donde habla Torre: un marco con dos esquinas naranjas. Ninguna otra pieza las lleva. */
-@utility marco-arriba { position: relative; &::before { content: ''; position: absolute; z-index: 2; top: -3px; left: -3px; width: 6px; height: 6px; background: var(--color-marca); } }
-@utility marco-abajo { position: relative; &::after { content: ''; position: absolute; z-index: 2; right: -3px; bottom: -3px; width: 6px; height: 6px; background: var(--color-marca); } }
+/* Donde habla Torre: sobre el naranja, y lo que dice es lo más grande. En el teléfono va de borde a borde y pegado arriba. */
+@utility pintada {
+  position: relative; overflow: hidden; background: var(--color-marca-boton); color: var(--color-sobre);
+  & > :not(.dibujo) { position: relative; }
+  & > .dibujo { color: var(--color-sobre); opacity: 0.55; }
+  & .ser { --aro: #fff, var(--color-marca-linea), #fff, var(--color-marca-linea), #fff; }
+  & .ser-luz { display: none; }
+  & .ser-cabeza { box-shadow: 0 0 0 2px var(--color-marca-boton); }
+  & .hoja { color: var(--color-tinta); }
+  & .boton-icono:not(dialog *) { color: inherit; }
+  & :focus-visible:not(dialog *, .hoja *) { outline-color: currentColor; }
+}
+@utility saluda { font-size: 1.0625rem; font-weight: 600; line-height: 1.3; letter-spacing: -0.016em; }
+@utility dice {
+  max-width: 23em; margin-top: 0.875rem; font-size: 1.4375rem; font-weight: 500; line-height: 1.18; letter-spacing: -0.025em; text-wrap: balance;
+  &[data-largo] { max-width: 34em; font-size: 1.1875rem; line-height: 1.28; letter-spacing: -0.018em; text-wrap: pretty; }
+}
+/* Al lado de su cara, que mide 60 px. A la derecha queda sitio para los avisos. */
+@utility al-lado { display: flex; align-items: center; min-height: 3.75rem; padding-inline: 4.625rem 2.75rem; }
 
 @layer components {
-  .ser { position: relative; display: inline-flex; padding: 0.3125rem; border-radius: 31%; isolation: isolate; aspect-ratio: 1; }
+  .ser { --aro: #f0360a, #ff7a1f, #ffb52e, #ff8a5c, #e0240a, #f0360a; --luz: #ff7434; position: relative; display: inline-flex; padding: 0.3125rem; border-radius: 31%; isolation: isolate; aspect-ratio: 1; }
   .ser::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: #d6d6d6; }
   .ser-aro, .ser-luz { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; transition: opacity 600ms ease; }
   .ser-luz { z-index: -2; opacity: 0.3; filter: blur(10px); }
-  .ser-luz > i, .ser-aro > i { position: absolute; top: 50%; left: 50%; width: 150%; aspect-ratio: 1; translate: -50% -50%; background: conic-gradient(#f0360a, #ff7a1f, #ffb52e, #ff8a5c, #e0240a, #f0360a); animation: gira 9s linear infinite; }
+  .ser-luz > i, .ser-aro > i { position: absolute; top: 50%; left: 50%; width: 150%; aspect-ratio: 1; translate: -50% -50%; background: conic-gradient(var(--aro)); animation: gira 9s linear infinite; }
   .ser[data-estado='hablando'] .ser-luz, .ser[data-estado='celebra'] .ser-luz { opacity: 0.6; }
   .ser[data-estado='pensando'] .ser-luz, .ser[data-estado='atento'] .ser-luz, .ser[data-estado='alerta'] .ser-luz { opacity: 0.8; }
   .ser[data-estado='duerme'] .ser-luz, .ser[data-dormido] .ser-luz { opacity: 0; }
   .ser[data-estado='duerme'] .ser-aro, .ser[data-dormido] .ser-aro { opacity: 0.4; }
   .ser-cabeza { display: block; width: 100%; height: 100%; border-radius: 28%; box-shadow: 0 0 0 2px #fff; background: radial-gradient(circle at var(--bx, 50%) var(--by, 22%), #3a3a3a, #141414 62%); }
-  .ser canvas { display: block; width: 100%; height: 100%; }
+  .ser canvas { color: #ffe3d8; display: block; width: 100%; height: 100%; }
 
-  /* La onda de puntos, detrás de lo que dice. En el teléfono, una franja abajo para no cruzar el texto. */
-  .onda { position: absolute; right: 0; bottom: 0; width: 100%; height: 4.25rem; pointer-events: none; opacity: 0.8; mask-image: linear-gradient(to right, transparent 30%, #000 85%); }
+  /* El dibujo de la Torre, hecho de puntos. Acompaña lo que dice sin cruzar el texto. */
+  .dibujo { position: absolute; right: 0; bottom: 0; width: 6.75rem; height: 4.5rem; color: var(--color-marca-boton); pointer-events: none; }
+  @media (width >= 40rem) { .pintada > .dibujo { height: 100%; width: 38%; } }
 
   /* Lo que dice aparece palabra por palabra, como quien lo va diciendo. */
   .dicho > span { animation: dicta 240ms var(--ease-salida) both; }
 
   /* El mapa de la casa: cada área es un punto conectado al centro. */
-  .campo-vivo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; mask-image: radial-gradient(closest-side, #000 62%, transparent); }
+  .campo-vivo { color: var(--color-marca); position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; mask-image: radial-gradient(closest-side, #000 62%, transparent); }
   .nodo { position: absolute; translate: -50% -1.625rem; display: grid; justify-items: center; width: 7.5rem; line-height: 1.25; text-align: center; border-radius: 12px; }
   .nodo-disco { position: relative; display: grid; place-items: center; width: 3.25rem; height: 3.25rem; margin-bottom: 0.25rem; border: 1px solid var(--color-linea-2); border-radius: 50%; background: var(--color-papel); color: var(--color-tinta-2); transition: background-color 160ms ease, border-color 300ms ease, color 300ms ease; }
   .nodo[data-vacio] .nodo-disco { border: 1px dashed #b5b5b5; background: var(--color-pista); color: #858585; }
@@ -249,3 +269,13 @@
 }
 /* La persona puede quitar el movimiento desde la propia Torre. */
 :root[data-quieto] :is(*, ::before, ::after) { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+
+/* Dentro de la app central, su franja ya dice dónde estás. En el teléfono no se repite: de la cabecera quedan los avisos, sobre la entrada.
+   Va fuera de las capas para ganarles a las clases de la cabecera. */
+@media (width < 64rem) {
+  :root[data-dentro] .cabeza { display: none; }
+  :root[data-dentro]:has(main .pintada) .cabeza { display: block; position: absolute; top: calc(1.5rem + env(safe-area-inset-top)); right: 0.25rem; border: 0; background: none; color: var(--color-sobre); }
+  [data-dentro] .cabeza :is(.cabeza-marca, nav) { display: none; }
+  [data-dentro] .cabeza-in { height: auto; padding: 0; }
+  [data-dentro] .cabeza .boton-icono:not(dialog *) { background: none; color: inherit; }
+}

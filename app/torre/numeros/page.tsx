@@ -2,7 +2,7 @@ import type {Metadata} from 'next';
 import {CaretDownIcon} from '@/componentes/iconos.ts';
 import {Barras, Mini, Tabla, type Dia} from '@/componentes/numeros/barras.tsx';
 import {TarjetaHallazgo} from '@/componentes/numeros/hallazgo.tsx';
-import {Dicho, Ser} from '@/componentes/ser.tsx';
+import {Dibujo, Dicho, Ser} from '@/componentes/ser.tsx';
 import {Vacio} from '@/componentes/ui.tsx';
 import {Vivo} from '@/componentes/vivo.tsx';
 import {empresaActual, parteActual, requerir} from '@/lib/auth/cookies.ts';
@@ -64,6 +64,7 @@ export default async function Numeros() {
   const iguales = hallazgos.filter((x) => x.estado === 'igual');
   const faltan = hallazgos.filter((x) => x.estado === 'pocos');
   const encargados = await yaEncargado(ctx, nuevos.map((x) => `cruce:${x.clave}`));
+  const dice = resumen(hallazgos);
   const areas = p.areas.map(({id, clave, nombre}) => ({id, clave, nombre}));
   // Dos columnas parejas: cada aplicación va a la que tenga menos filas.
   const columnas: [string, Serie[]][][] = [[], []];
@@ -72,9 +73,10 @@ export default async function Numeros() {
   return (
     <div className="grid grid-cols-1 gap-10">
       <Vivo />
-      <header className="marco-arriba hoja flex items-start gap-3.5 p-4 sm:items-center sm:gap-5 sm:p-6">
-        <Ser estado={nuevos.some((x) => x.bueno === false) ? 'atento' : 'calma'} className="size-[4.5rem]" />
-        <div className="min-w-0 flex-1"><h1>Números</h1><p className="mt-1.5 max-w-[60ch] text-base text-pretty text-tinta-2"><Dicho texto={resumen(hallazgos)} /></p></div>
+      <header className="pintada p-4 pb-[4.5rem] max-lg:-mx-4 sm:max-lg:-mx-6 max-lg:-mt-6 sm:p-5 sm:pb-6">
+        <Dibujo dice={dice} />
+        <div className="flex items-center gap-3.5"><Ser estado={nuevos.some((x) => x.bueno === false) ? 'atento' : 'calma'} className="size-15" /><h1 className="saluda">Números</h1></div>
+        <p className="dice sm:max-w-[min(34em,62%)]" data-largo={dice.length > 96 ? '' : undefined}><Dicho texto={dice} /></p>
       </header>
 
       {hallazgos.length > 0 && (

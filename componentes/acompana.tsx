@@ -6,7 +6,7 @@ import {fraseDe, type compania} from '@/lib/compania.ts';
 import type {Parte} from '@/nucleo/parte.ts';
 import {XIcon} from './iconos.ts';
 import {Consola, Habla, Respuesta, usarVoz} from './sala/voz.tsx';
-import {Dicho, Onda, Ser} from './ser.tsx';
+import {Dibujo, Dicho, Ser} from './ser.tsx';
 
 const [ESPERA_MS, SE_VA_MS] = [900, 9000];
 /** Lo que ya dijo en esta visita: no se repite al volver a una pantalla. */
@@ -42,7 +42,7 @@ export function Acompana({dice, animo, cuantos, comenta, areas, personas, zona, 
           <button type="button" onClick={() => { dialogo.current?.showModal(); setAbierto(true); }} aria-label={cuantos ? `Hablar con Torre. ${cuantos} ${cuantos === 1 ? 'cosa te necesita' : 'cosas te necesitan'}` : 'Hablar con Torre'}
             className="pointer-events-auto relative rounded-[31%] transition-transform duration-150 active:scale-95">
             <Ser estado={comentario ? 'hablando' : animo} className="size-[3.75rem]" />
-            {cuantos > 0 && <span className="absolute -top-1.5 -right-1.5 z-10 flex h-[1.375rem] min-w-[1.375rem] items-center justify-center rounded-full border-2 border-papel bg-marca-boton px-1 text-xs font-semibold text-white" aria-hidden>{Math.min(cuantos, 99)}</span>}
+            {cuantos > 0 && <span className="absolute -top-1.5 -right-1.5 z-10 flex h-[1.375rem] min-w-[1.375rem] items-center justify-center rounded-full border-2 border-papel bg-marca-boton px-1 text-xs font-semibold text-sobre" aria-hidden>{Math.min(cuantos, 99)}</span>}
           </button>
         </div>
       )}
@@ -51,7 +51,7 @@ export function Acompana({dice, animo, cuantos, comenta, areas, personas, zona, 
         {abierto && (
           <div className="px-4 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-5">
             <div className={`relative ${voz.contesta ? 'pb-5' : 'pb-[4.25rem]'}`}>
-              {!voz.contesta && <Onda pensando={voz.pensando} dice={voz.hecho ?? dice[0]} />}
+              {!voz.contesta && <Dibujo pensando={voz.pensando} dice={voz.hecho ?? dice[0]} />}
               <div className="relative flex items-start gap-3">
                 <Ser estado={voz.estado} className="size-16" />
                 <Habla voz={voz} dice={dice} />
