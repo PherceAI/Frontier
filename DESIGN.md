@@ -77,6 +77,11 @@ En el mando todo está conectado: al elegir una reserva, el resto del tablero mu
 - Un ojo marca lo que conviene mirar y un visto, lo que mejoró.
 - Nada de dos escalas en un mismo dibujo.
 
+## Dinero
+- Solo lo ven Gerencia y Dirección. En un pendiente va antes de «Lo cuenta…», y en los números de cada aplicación, con su «$».
+- Con centavos hasta $100 y sin ellos desde ahí (`nucleo/en-numero.ts`), con punto para los miles y coma para los centavos.
+- Nunca en un título, en una frase ni en lo que se le manda a un empleado. Al pedir que alguien revise un gasto, se le avisa a quien lo pide: «Los montos no van en la orden».
+
 ## Presencia
 Torre es alguien que está ahí, no una función escondida.
 - **Su cara nunca miente:** sale del parte, no de la decoración. Si está en calma es porque no hay nada que resolver, y solo entonces se duerme (a los 90 segundos sin que nadie toque nada).

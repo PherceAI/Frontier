@@ -37,6 +37,8 @@ export interface Asunto {
   /** Solo en «fuente»: lo que esa aplicación sabe hacer con esto (ver mandar.ts), y dónde se abre. */
   acciones: {clave: string; texto: string; explica: string | null}[];
   app: {nombre: string; url: string | null} | null;
+  /** Solo en «fuente»: de cuánto dinero se trata. */
+  monto: number | null;
   fotos: string[];
 }
 
@@ -72,7 +74,7 @@ export async function parte(ctx: Ctx) {
   const nombreDe = new Map(areas.map((a) => [a.clave, a.nombre]));
 
   const asuntos: Asunto[] = [];
-  const nada = {area: null, areaClave: null, tareaIds: [], operacionId: null, suelta: false, propuesta: null, faltante: null, atendida: false, excepcionId: null, origen: null, acciones: [], app: null, fotos: [] as string[]};
+  const nada = {area: null, areaClave: null, tareaIds: [], operacionId: null, suelta: false, propuesta: null, faltante: null, atendida: false, excepcionId: null, origen: null, acciones: [], app: null, monto: null, fotos: [] as string[]};
   const deLuz = (f: Franja, l: Luz) => {
     const suelta = esEncargo(f);
     const comun = {...nada, area: l.area, areaClave: l.areaClave, tareaIds: [l.id], operacionId: f.id, suelta, nivel: l.nivel};
@@ -112,7 +114,7 @@ export async function parte(ctx: Ctx) {
     const areaClave = f.areaClave && nombreDe.has(f.areaClave) ? f.areaClave : null;
     asuntos.push({
       ...nada, clave: `fuente:${origen}`, tipo: 'fuente', nivel: p.nivel === 'urgente' ? 'naranja' : 'amarillo', titulo: p.texto,
-      porque: `Lo cuenta ${f.nombre}.${p.avisado ? ` Se le recordó ${faltan(new Date(p.avisado), ctx.ahora)}.` : ''}`, origen, acciones: accionesDe(p), app: {nombre: f.nombre, url: f.url},
+      porque: `Lo cuenta ${f.nombre}.${p.avisado ? ` Se le recordó ${faltan(new Date(p.avisado), ctx.ahora)}.` : ''}`, origen, acciones: accionesDe(p), app: {nombre: f.nombre, url: f.url}, monto: p.monto ?? null,
       areaClave, area: areaClave && nombreDe.get(areaClave)!, propuesta: areaClave ? proponer(areaClave, personas, carga, null) : null,
     });
   }

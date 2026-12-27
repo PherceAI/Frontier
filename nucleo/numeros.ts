@@ -2,7 +2,7 @@ import {and, eq, gte, inArray, lte, ne, sql} from 'drizzle-orm';
 import {z} from 'zod';
 import {fuentes, numerosDia, operaciones, tareas} from '../lib/db/schema.ts';
 import {fechaLocal, sumarDias} from '../lib/fechas.ts';
-import {empresaDe, enTransaccion, type Ctx} from './ctx.ts';
+import {empresaDe, enTransaccion, exigirPerfil, type Ctx} from './ctx.ts';
 import {ENCARGO} from './reglas.ts';
 
 // La memoria de la Torre: los números de cada día de cada aplicación, más los suyos. No los calcula ni los corrige: guarda lo que le cuentan.
@@ -50,7 +50,9 @@ export interface Historia {
   series: Serie[];
 }
 
+/** Trae dinero: es solo para Gerencia y Dirección. */
 export async function historia(ctx: Ctx): Promise<Historia> {
+  exigirPerfil(ctx, 'gerencia', 'dueno');
   const e = await empresaDe(ctx);
   const zona = e.zonaHoraria;
   const hoy = fechaLocal(ctx.ahora, zona);

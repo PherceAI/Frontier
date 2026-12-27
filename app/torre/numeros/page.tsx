@@ -7,7 +7,8 @@ import {Vacio} from '@/componentes/ui.tsx';
 import {Vivo} from '@/componentes/vivo.tsx';
 import {empresaActual, parteActual, requerir} from '@/lib/auth/cookies.ts';
 import {diaCorto, sumarDias} from '@/lib/fechas.ts';
-import {cruzarHistoria, enNumero, media, type Hallazgo} from '@/nucleo/cruces.ts';
+import {cruzarHistoria, media, type Hallazgo} from '@/nucleo/cruces.ts';
+import {enNumero} from '@/nucleo/en-numero.ts';
 import {yaEncargado} from '@/nucleo/fuentes.ts';
 import {historia, type Serie} from '@/nucleo/numeros.ts';
 import {crucesDe} from '@/rubros/index.ts';
@@ -46,7 +47,7 @@ function Numero({s, hoy}: {s: Serie; hoy: string}) {
           <CaretDownIcon size={13} className="shrink-0 text-tinta-3 transition-transform duration-150 group-open:rotate-180" aria-hidden />
         </summary>
         <div className="px-4 pt-2 pb-4 sm:px-5">
-          <Barras dias={dias} siempre={antes.length > SEMANA ? {valor: media(antes), texto: enNumero(media(antes))} : null} />
+          <Barras dias={dias} siempre={antes.length > SEMANA ? {valor: media(antes), texto: enNumero(media(antes), s.unidad === '$' ? '$' : null)} : null} />
           <div className="mt-3 max-h-56 overflow-y-auto"><Tabla dias={dias} titulo={s.nombre} /></div>
         </div>
       </details>

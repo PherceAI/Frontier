@@ -7,6 +7,7 @@ import {Responder} from '@/app/panel/responder.tsx';
 import {Resolver} from '@/app/torre/resolver.tsx';
 import type {Alguien} from '@/nucleo/consultas.ts';
 import {loQueCambia} from '@/lib/textos.ts';
+import {enNumero} from '@/nucleo/en-numero.ts';
 import type {Asunto} from '@/nucleo/parte.ts';
 import {CaretDownIcon, XIcon} from '../iconos.ts';
 import {Encargar, Revisar} from '../mando/encargar.tsx';
@@ -59,7 +60,7 @@ function Ficha({a, primera, dejar, gente, areas, zona, ahora, alLograr}: {a: Asu
         <IconoNivel nivel={a.nivel} className="size-7" tamano={15} />
         <div className="min-w-0 flex-1 pt-0.5">
           <h3 className="text-[0.9375rem] text-pretty">{a.titulo}</h3>
-          <p className="mt-0.5 text-[0.8125rem] text-pretty text-tinta-2">{a.porque}</p>
+          <p className="mt-0.5 text-[0.8125rem] text-pretty text-tinta-2">{a.monto !== null && <><span className="font-medium text-tinta">{enNumero(a.monto, '$')}</span>. </>}{a.porque}</p>
         </div>
         <button type="button" onClick={dejar} title="Dejar para después" aria-label={`Dejar para después: ${a.titulo}`} className="boton boton-icono -mt-1.5 -mr-2.5"><XIcon size={15} aria-hidden /></button>
       </div>

@@ -107,6 +107,24 @@ export const hotelEventos: Rubro = {
       clave: 'evento-limpieza', titulo: 'Eventos y turnos de Limpieza', tipo: 'juntos', area: 'limpieza', orden: 'Reforzar Limpieza los días con evento', cuando: CON_EVENTO, mira: LIMPIEZA,
       si: {baja: 'Los días con evento quedan turnos de Limpieza sin cumplir. Conviene reforzarlos.'},
     },
+    {
+      clave: 'gasto-por-habitacion', titulo: 'Lo que se saca de bodega por habitación ocupada', tipo: 'cambio', area: 'bodega', orden: 'Revisar qué se está sacando para las habitaciones',
+      mira: {de: 'inventario.hotel', entre: 'lavanderia.habitaciones', unidad: '$', mejor: 'menos'},
+      si: {sube: 'Se saca más para las mismas habitaciones. Mira si algún producto subió de precio, si se lleva de más o si se anotó algo del restaurante como del hotel.', baja: 'Se saca menos para las mismas habitaciones. Si nada cambió, mira que no falte anotar salidas.'},
+    },
+    {
+      clave: 'evento-cocina', titulo: 'Eventos y lo que usa el restaurante', tipo: 'juntos', area: 'cocina', orden: 'Preparar las compras para los días con evento', cuando: CON_EVENTO,
+      mira: {de: 'inventario.restaurante', unidad: '$', dice: 'se usan {n} de la bodega'},
+      si: {sube: 'Esa diferencia es parte de lo que cuesta un evento. Sirve para ponerle precio y para comprar desde que se confirma la reserva.'},
+    },
+    {
+      clave: 'perdidas', titulo: 'Lo que se bota o falta al contar', tipo: 'cambio', area: 'bodega', orden: 'Ver por qué se está perdiendo producto', mira: {de: 'inventario.perdido', unidad: '$', mejor: 'menos'},
+      si: {sube: 'Se está perdiendo más producto. Mira qué se venció, qué se dañó y si se compra de más.', baja: 'Se está perdiendo menos producto que antes.'},
+    },
+    {
+      clave: 'sin-anotar', titulo: 'Entradas a bodega sin anotar', tipo: 'cambio', area: 'bodega', orden: 'Recordar al equipo que se anota todo lo que sale', mira: {de: 'inventario.sinanotar', unidad: 'entradas', mejor: 'menos'},
+      si: {sube: 'Se está entrando a la bodega sin anotar lo que se saca. Al contar, eso aparece como si se hubiera perdido.', baja: 'El equipo está anotando mejor lo que saca.'},
+    },
   ],
   oido: {
     recepcion: ['recepcion', 'recepcionista', 'botones', 'front', 'lobby'], habitaciones: ['habitaciones', 'habitacion', 'cuartos', 'pisos', 'camareras', 'camarera'], limpieza: ['limpieza', 'aseo'],

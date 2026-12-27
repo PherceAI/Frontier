@@ -1,5 +1,6 @@
 import {sumarDias} from '../lib/fechas.ts';
 import type {Ctx} from './ctx.ts';
+import {enNumero} from './en-numero.ts';
 import {historia, type Historia} from './numeros.ts';
 
 // Lo que se ve al juntar todo. Cada aplicación conoce su parte; aquí se comparan y se cruzan sus números, con reglas y sin IA.
@@ -13,7 +14,7 @@ export interface Medida {
   de: Ref;
   /** Se divide, día a día: ropa entre habitaciones. */
   entre?: Ref;
-  /** «%» multiplica por cien. */
+  /** «%» multiplica por cien; «$» es dinero, y no sale de Gerencia y Dirección. */
   unidad: string;
   mejor?: 'mas' | 'menos';
   /** Para decirlo en una frase: «quedan {n} sin lavar». */
@@ -54,6 +55,8 @@ export interface Hallazgo {
   puntos: {dia: string; valor: number; texto: string}[];
   area: string;
   orden: string;
+  /** Habla de dinero: lo que `dice` no va en la orden de un empleado. */
+  dinero: boolean;
 }
 
 const RECIENTES = 7;
@@ -63,8 +66,6 @@ const MINIMO = {cambio: [4, 10], juntos: [6, 6]} as const;
 const CAMBIO = {cambio: 0.2, juntos: 0.15};
 const FIRME = 2.6;
 
-const numero = new Intl.NumberFormat('es-EC', {maximumFractionDigits: 1});
-export const enNumero = (n: number, unidad?: string | null) => `${numero.format(Math.abs(n) >= 20 ? Math.round(n) : n)}${unidad === '%' ? ' %' : unidad ? ` ${unidad}` : ''}`;
 export const media = (v: number[]) => v.reduce((s, x) => s + x, 0) / v.length;
 
 /** ¿La diferencia es más grande que el vaivén normal entre un día y otro? */
@@ -95,7 +96,7 @@ export function evaluar(h: Historia, c: Cruce): Hallazgo {
   const {mira} = c;
   const texto = (n: number) => enNumero(n, mira.unidad);
   /** La segunda cifra de una frase no repite la unidad. */
-  const solo = (n: number) => enNumero(n, mira.unidad === '%' ? '%' : null);
+  const solo = (n: number) => enNumero(n, mira.unidad === '%' || mira.unidad === '$' ? mira.unidad : null);
   const dias = medir(h, mira) ?? new Map<string, number>();
   let grupos: [string, number[]][];
   if (c.tipo === 'cambio') {
@@ -113,7 +114,7 @@ export function evaluar(h: Historia, c: Cruce): Hallazgo {
   const necesita = minimo[0] + minimo[1];
   const tiene = Math.min(a.length, minimo[0]) + Math.min(b.length, minimo[1]);
   const base = {
-    clave: c.clave, tipo: c.tipo, titulo: c.titulo, tiene, necesita, area: c.area, orden: c.orden, puede: null, bueno: null,
+    clave: c.clave, tipo: c.tipo, titulo: c.titulo, tiene, necesita, area: c.area, orden: c.orden, dinero: mira.unidad === '$', puede: null, bueno: null,
     puntos: [...dias].filter(([d]) => d >= sumarDias(h.hoy, -(RECIENTES + ANTERIORES))).sort(([x], [y]) => x.localeCompare(y)).map(([dia, valor]) => ({dia, valor, texto: texto(valor)})),
     compara: a.length && b.length ? grupos.map(([nombre, v]) => ({nombre, valor: media(v), texto: texto(media(v)), dias: v.length})) : [],
   };

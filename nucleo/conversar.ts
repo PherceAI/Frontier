@@ -4,7 +4,8 @@ import {dinero} from '../lib/dinero.ts';
 import {aUtc, cuando, faltan, fechaLocal, lapso, saludo, sumarDias} from '../lib/fechas.ts';
 import {porCobrar} from './consultas.ts';
 import {exigirPerfil, type Ctx} from './ctx.ts';
-import {cruzarHistoria, enFrase, enNumero, media, type Cruce} from './cruces.ts';
+import {cruzarHistoria, enFrase, media, type Cruce} from './cruces.ts';
+import {enNumero} from './en-numero.ts';
 import {entender, llano, palabra, type Borrador, type Entendido} from './entender.ts';
 import {accionesDe, origenDe, type Fuente} from './fuentes.ts';
 import {historia} from './numeros.ts';
@@ -68,7 +69,7 @@ async function contestar(ctx: Ctx, e: Entendido, p: Parte, lasAreas: {id: string
   const area = 'areaId' in e && e.areaId ? p.areas.find((a) => a.clave === lasAreas.find((x) => x.id === e.areaId)!.clave)! : null;
   const di = (dice: string, lineas: Linea[] = [], animo: Animo = animoDe(nivelOperacion(lineas.map((l) => l.nivel ?? 'verde')))): Contesta =>
     ({dice, animo, lineas: lineas.length > MAXIMO ? [...lineas.slice(0, MAXIMO - 1), {texto: `Y ${lineas.length - MAXIMO + 1} más`}] : lineas});
-  const deFuente = (f: Fuente): Linea[] => (f.estado !== 'viva' ? [] : f.pulso!.pendientes.map((x) => ({texto: x.texto, detalle: f.nombre, nivel: x.nivel === 'urgente' ? 'naranja' as const : x.nivel === 'atencion' ? 'amarillo' as const : 'verde' as const})));
+  const deFuente = (f: Fuente): Linea[] => (f.estado !== 'viva' ? [] : f.pulso!.pendientes.map((x) => ({texto: x.texto, detalle: x.monto === undefined ? f.nombre : `${enNumero(x.monto, '$')}, ${f.nombre}`, nivel: x.nivel === 'urgente' ? 'naranja' as const : x.nivel === 'atencion' ? 'amarillo' as const : 'verde' as const})));
   const deLuces = (luces: Parte['areas'][number]['luces']): Linea[] => [...luces].sort((a, b) => a.venceEn.getTime() - b.venceEn.getTime()).map((l) => ({
     texto: l.titulo, areaClave: l.areaClave, nivel: l.nivel,
     detalle: `${l.quien ? (l.confirmada ? l.quien : `${corto(l.quien)} no confirma`) : 'Sin dueño'}, ${l.venceEn < ahora ? `se atrasó ${faltan(l.venceEn, ahora).replace('hace ', '')}` : `vence ${faltan(l.venceEn, ahora)}`}`,
@@ -139,10 +140,19 @@ async function contestar(ctx: Ctx, e: Entendido, p: Parte, lasAreas: {id: string
         const de = (desde: number, hasta: number) => [...s.dias].filter(([d]) => d >= sumarDias(h.hoy, -desde) && d < sumarDias(h.hoy, -hasta)).map(([, v]) => v);
         const siempre = de(35, 7);
         const ahoraVa = e.ayer ? s.dias.get(ayer) : de(7, 0).length ? media(de(7, 0)) : undefined;
-        return ahoraVa === undefined ? [] : [{texto: s.nombre, detalle: `${enNumero(ahoraVa, s.unidad)}${e.ayer ? '' : ' al día'}${siempre.length ? `. Lo de siempre, ${enNumero(media(siempre))}` : ''}`, ruta: '/torre/numeros'}];
+        return ahoraVa === undefined ? [] : [{texto: s.nombre, detalle: `${enNumero(ahoraVa, s.unidad)}${e.ayer ? '' : ' al día'}${siempre.length ? `. Lo de siempre, ${enNumero(media(siempre), s.unidad === '$' ? '$' : null)}` : ''}`, ruta: '/torre/numeros'}];
       });
       if (!lineas.length) return di(`${area.nombre} todavía no me cuenta sus números${e.ayer ? ' de ayer' : ''}.`);
       return di(`${e.ayer ? `Ayer en ${area.nombre}` : `${area.nombre}, en los últimos 7 días`}${nuevo[0] ? `. Me fijo en esto. ${enFrase(nuevo[0])}` : '.'}`, lineas, nuevo.some((x) => x.bueno === false) ? 'atento' : 'calma');
+    }
+    case 'dinero': {
+      // Lo que cada aplicación marcó como dinero. Aquí no se suma nada: cada cifra es de quien la cuenta.
+      const cuentan = p.fuentes.filter((f) => f.estado === 'viva' && (!area || f.areaClave === area.clave));
+      const cifras = cuentan.flatMap((f) => f.pulso!.cifras.filter((c) => c.dinero).map((c) => ({...c, app: f.nombre})));
+      if (!cifras.length) return di(area ? `${area.nombre} no me cuenta de dinero.` : 'Ninguna aplicación me cuenta de dinero ahora mismo.');
+      const deuda = e.debe && cifras.find((c) => /deb|deud/.test(llano(c.nombre)));
+      const conMonto = cuentan.flatMap((f) => deFuente({...f, pulso: {...f.pulso!, pendientes: f.pulso!.pendientes.filter((x) => x.monto !== undefined)}}));
+      return di(deuda ? `${deuda.nombre}: ${deuda.valor}, según ${deuda.app}.` : 'Esto es lo que sé de dinero.', [...cifras.filter((c) => c !== deuda).map((c) => ({texto: c.nombre, detalle: `${c.valor}, ${c.app}`})), ...conMonto]);
     }
     case 'cobro': {
       const filas = await porCobrar(ctx);

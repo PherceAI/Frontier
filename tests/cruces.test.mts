@@ -6,6 +6,7 @@ import {diasDemo} from '../lib/db/demo.ts';
 import {sumarDias} from '../lib/fechas.ts';
 import {conversar} from '../nucleo/conversar.ts';
 import {evaluar, type Cruce} from '../nucleo/cruces.ts';
+import {enNumero} from '../nucleo/en-numero.ts';
 import {guardarPulsos} from '../nucleo/fuentes.ts';
 import {guardarDias, historia, type Historia} from '../nucleo/numeros.ts';
 import {registrarPago} from '../nucleo/confirmacion.ts';
@@ -118,4 +119,31 @@ test('contesta con números: los de un área, los de ayer y lo que nota al junta
   assert.doesNotMatch(ayer.lineas[0].detalle!, /al día/);
   assert.match((await di('¿Cómo va la ropa?')).dice, /Va bien/, 'sin decir cuándo, es lo de ahora');
   assert.match((await di('¿Qué eventos hay esta semana?')).dice, /calendario/, 'los eventos no son números');
+});
+
+test('el dinero se escribe con sus centavos, y desde cien sin ellos', () => {
+  assert.deepEqual([3.265, 0.4, 0, 99.999, 1234.56, -12.5].map((x) => enNumero(x, '$')), ['$3,27', '$0,40', '$0', '$100', '$1.235', '-$12,50']);
+  const r = evaluar(con(serie('a', 'gasto', [...vaiven(28, 60, 4), ...vaiven(7, 90, 4)]), serie('a', 'cuartos', Array(35).fill(20))), {...CAMBIO, mira: {de: 'a.gasto', entre: 'a.cuartos', unidad: '$', mejor: 'menos'}, si: {sube: 'Se saca más.'}});
+  assert.deepEqual([r.dinero, r.estado, r.bueno, r.dice], [true, 'distinto', false, '$4,47 en la última semana. Lo de siempre es $3.']);
+  assert.equal(evaluar(con(), CAMBIO).dinero, false);
+});
+
+test('los cruces de la bodega: gasto por habitación, eventos y pérdidas, y solo para Gerencia y Dirección', async () => {
+  const {gerencia, torre, dueno} = await conHistoria();
+  await guardarPulsos(torre, {aplicaciones: ['lavanderia', 'inventario'].map((id) => ({id, nombre: id === 'inventario' ? 'Inventario' : 'Lavandería', color: '#000', url: null, estado: 'ok' as const, pulso: {frase: 'Va bien', nivel: 'bien'}}))}, (a) => a);
+  await guardarDias(torre, {aplicaciones: diasDemo('2026-12-07')});
+  const h = await historia(gerencia);
+  const de = (clave: string) => evaluar(h, hotelEventos.cruces!.find((c) => c.clave === clave)!);
+  const gasto = de('gasto-por-habitacion');
+  assert.deepEqual([gasto.estado, gasto.bueno, gasto.dinero], ['distinto', false, true]);
+  assert.match(gasto.dice, /^\$4,\d\d en la última semana\. Lo de siempre es \$3,\d\d\.$/);
+  assert.doesNotMatch(gasto.puede!, /\$|\d/, 'lo que sí va en la orden no lleva montos');
+  assert.equal(de('perdidas').dinero, true);
+  assert.equal(de('sin-anotar').dinero, false);
+  // Con la agenda llena de eventos los sábados, se ve cuánto más usa el restaurante esos días.
+  const eventos = {fuente: 'torre', app: 'Torre', clave: 'eventos', nombre: 'Eventos del día', unidad: null, mejor: null, dias: new Map(Array.from({length: 40}, (_, i) => sumarDias(DIA, -i)).map((d) => [d, [5, 6].includes(new Date(d).getUTCDay()) ? 1 : 0]))};
+  const evento = evaluar({...h, series: [...h.series.filter((s) => s.clave !== 'eventos'), eventos]}, hotelEventos.cruces!.find((c) => c.clave === 'evento-cocina')!);
+  assert.match(evento.dice, /^Los días con evento, se usan \$1\d\d de la bodega; los días sin evento, \$9\d(,\d\d)?\.$/);
+  assert.ok(await historia(dueno));
+  await assert.rejects(historia({...gerencia, actor: {id: null, nombre: 'Pepe', perfil: 'empleado'}}), /permiso/);
 });

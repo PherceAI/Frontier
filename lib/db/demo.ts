@@ -171,8 +171,8 @@ export async function oirDemo(db: Db, ahora = new Date()) {
     }},
     {id: 'inventario', nombre: 'Inventario', color: '#f59e0b', url: null, estado: 'ok', pulso: {
       frase: 'Quedan 4 productos bajo el mínimo. El conteo de la semana está al día.', nivel: 'atencion',
-      cifras: [{nombre: 'Bajo el mínimo', valor: '4', nivel: 'atencion'}, {nombre: 'Movimientos', valor: '26'}, {nombre: 'Conteo', valor: 'Al día'}],
-      pendientes: [{clave: 'aceite', texto: 'Queda aceite para un día', nivel: 'atencion'}],
+      cifras: [{nombre: 'Bajo el mínimo', valor: '4', nivel: 'atencion'}, {nombre: 'En las bodegas', valor: '$6.480', dinero: true}, {nombre: 'Se debe', valor: '$1.215,30', dinero: true}],
+      pendientes: [{clave: 'aceite', texto: 'Queda aceite para un día', nivel: 'atencion'}, {clave: 'vencidos', texto: 'Hay 3 productos vencidos en la bodega', nivel: 'atencion', monto: 46.8, acciones: [{clave: 'recordar', texto: 'Recordárselo a Pepe', datos: {pendiente: 'vencidos'}}]}],
       personas: [], hechos: [{clave: 'mov-26', en: hace(12), quien: 'Pepe Ruiz', texto: 'sacó 6 litros de leche para Cocina'}],
     }},
     {id: 'examenes', nombre: 'Evaluaciones', color: '#8b5cf6', url: null, estado: 'nueva'},
@@ -186,6 +186,7 @@ export async function oirDemo(db: Db, ahora = new Date()) {
 export function diasDemo(hoy: string) {
   const lavanderia: Record<string, Record<string, number>> = {};
   const limpieza: Record<string, Record<string, number>> = {};
+  const inventario: Record<string, Record<string, number>> = {};
   for (let i = 60; i >= 0; i--) {
     const dia = sumarDias(hoy, -i);
     const vaiven = ((i * 37) % 11) - 5;
@@ -195,10 +196,12 @@ export function diasDemo(hoy: string) {
     const quedo = Math.max(0, (lleno ? 38 : 9) + vaiven);
     const lavado = bajo - (vaiven > 2 ? 6 : 0);
     lavanderia[dia] = {habitaciones, huespedes: Math.round(habitaciones * 1.8), bajo, lavado, quedo, ciclos: Math.round(lavado / (i < 8 ? 17 : 25)), faltas: vaiven > 3 ? 1 : 0};
+    inventario[dia] = {hotel: Math.round(habitaciones * (i < 8 ? 415 : 310) + vaiven * 90) / 100, restaurante: (lleno ? 148 : 92) + vaiven * 3, perdido: vaiven > 3 ? 6.4 : 0, salidas: 9 + (vaiven >> 1), sinanotar: vaiven < -3 ? 1 : 0};
     limpieza[dia] = {turnos: 14, completos: 14 - (lleno ? 4 : 1) - (vaiven > 3 ? 1 : 0)};
   }
   return {
     lavanderia: {numeros: {habitaciones: {nombre: 'Habitaciones ocupadas'}, bajo: {nombre: 'Ropa que bajó', unidad: 'prendas'}, lavado: {nombre: 'Ropa lavada', unidad: 'prendas'}, quedo: {nombre: 'Ropa que quedó sin lavar', unidad: 'prendas', mejor: 'menos'}, ciclos: {nombre: 'Ciclos de lavado', unidad: 'ciclos'}}, dias: lavanderia},
     limpieza: {numeros: {turnos: {nombre: 'Turnos que tocaban', unidad: 'turnos'}, completos: {nombre: 'Turnos completos y a tiempo', unidad: 'turnos', mejor: 'mas'}}, dias: limpieza},
+    inventario: {numeros: {hotel: {nombre: 'Lo que usó el hotel', unidad: '$'}, restaurante: {nombre: 'Lo que usó el restaurante', unidad: '$'}, perdido: {nombre: 'Lo que se botó o faltó al contar', unidad: '$', mejor: 'menos'}, salidas: {nombre: 'Salidas anotadas', unidad: 'salidas'}, sinanotar: {nombre: 'Entradas a bodega sin anotar', unidad: 'entradas', mejor: 'menos'}}, dias: inventario},
   };
 }

@@ -46,8 +46,9 @@ export function TarjetaHallazgo({h, dias, encargado, areas, gente, zona, ahora}:
       {abierto === 'dias' && <div className="entra mt-2 max-h-64 overflow-y-auto"><Tabla dias={dias} titulo={h.titulo} /></div>}
       {abierto === 'orden' && (
         <div className="entra mt-4 border-t border-linea pt-4">
+          {h.dinero && <p className="mb-3 text-[0.8125rem] text-pretty text-tinta-2">Los montos no van en la orden: solo los ven Gerencia y Dirección.</p>}
           <Orden id={`n-${h.clave}`} areas={areas} gente={gente} zona={zona} ahora={ahora} alLograr={(texto) => { setAbierto(null); setAviso({ok: true, texto}); }} alCerrar={() => setAbierto(null)}
-            inicial={{titulo: h.orden, detalle: `${h.dice}${h.puede ? ` ${h.puede}` : ''}`.slice(0, 400), areaId: areas.find((a) => a.clave === h.area)?.id, origen: `cruce:${h.clave}`}} />
+            inicial={{titulo: h.orden, detalle: [!h.dinero && h.dice, h.puede].filter(Boolean).join(' ').slice(0, 400), areaId: areas.find((a) => a.clave === h.area)?.id, origen: `cruce:${h.clave}`}} />
         </div>
       )}
       <Aviso aviso={aviso} />

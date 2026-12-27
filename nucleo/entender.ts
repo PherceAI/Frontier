@@ -33,6 +33,8 @@ export type Entendido =
   | {tipo: 'eventos'; dias: number; desde: number}
   /** Los números de cada día, de una aplicación o de todas. `ayer`: solo ese día. */
   | {tipo: 'numeros'; areaId: string | null; ayer: boolean}
+  /** Lo que las otras aplicaciones saben de dinero. `debe`: preguntó cuánto debemos nosotros. */
+  | {tipo: 'dinero'; areaId: string | null; debe: boolean}
   | {tipo: 'saludo' | 'gracias' | 'puede' | 'cobro' | 'resumen' | 'nada'};
 
 const HORA = 3_600_000;
@@ -164,6 +166,7 @@ export function entender(texto: string, o: Oido): Entendido {
   // «¿Cómo va la ropa esta semana?» pide números; «¿cómo va la ropa?», lo de ahora.
   if (!/evento|reserva|grupo|agenda|calendario/.test(t) && (/numeros|cifras|promedio|tendencia|compara|cruza|lo normal|lo de siempre|que (notas|has notado|ves|has visto|encontraste|descubriste)/.test(t) || (area && /ayer|semana|ultimos dias|este mes/.test(t)))) return {tipo: 'numeros', areaId: area?.id ?? null, ayer: /ayer/.test(t)};
   if (/en turno|trabajando|quien(es)? (hay|esta|estan|vino|vinieron)|equipo (hoy|ahora|presente)|personal/.test(t)) return {tipo: 'turno', areaId: area?.id ?? null};
+  if (/debemos|(cuant[oa]|que) (plata|dinero) (hay|tenemos)|cuanto (vale|valen|cuesta|hay invertido|hay guardado)|proveedores/.test(t)) return {tipo: 'dinero', areaId: area && !/debemos|proveedores/.test(t) ? area.id : null, debe: /debemos|proveedores/.test(t)};
   if (/cobr|debe[n]?(?![a-z])|deuda|saldo|dinero|por pagar/.test(t)) return {tipo: 'cobro'};
   const [una] = buscarPersona(t, o.personas);
   if (una) return {tipo: 'persona', usuarioId: una.id};

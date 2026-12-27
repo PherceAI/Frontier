@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {eq} from 'drizzle-orm';
-import {areas} from '../lib/db/schema.ts';
+import {and, eq} from 'drizzle-orm';
+import {areas, operaciones, tareas} from '../lib/db/schema.ts';
 import {horaLocal, fechaLocal} from '../lib/fechas.ts';
 import {conversar} from '../nucleo/conversar.ts';
 import {encargar} from '../nucleo/encargos.ts';
@@ -9,6 +9,7 @@ import {entender, type Oido} from '../nucleo/entender.ts';
 import {fuentesDe, guardarPulsos, loMioEnOtras, sinPulsos, Pulsos} from '../nucleo/fuentes.ts';
 import {parte} from '../nucleo/parte.ts';
 import {marcarTurno} from '../nucleo/personal.ts';
+import {cambiarPiloto, ponerDeFuentes} from '../nucleo/piloto.ts';
 import {reportar} from '../nucleo/tareas.ts';
 import {hotelEventos} from '../rubros/hotel-eventos.ts';
 import {en, HOY, listo, masHoras, montar} from './ayuda.mts';
@@ -50,6 +51,7 @@ test('distingue una pregunta de una orden', () => {
   for (const [t, sale] of [
     ['¿Quién está en turno?', 'turno'], ['quién está en cocina', 'turno cocina'], ['¿Qué falta?', 'falta'], ['que falta en limpieza', 'falta limpieza'], ['¿Cómo va Rosa?', 'persona rosa'],
     ['¿Cómo va la lavandería?', 'area lavanderia'], ['evaluaciones', 'fuente examenes'], ['¿Qué hay mañana?', 'eventos 1+1'], ['eventos de esta semana', 'eventos 0+7'], ['¿Quién debe?', 'cobro'],
+    ['¿Cuánto debemos?', 'dinero'], ['¿Cuánto les debemos a los proveedores?', 'dinero'], ['¿Cuánta plata hay en la bodega?', 'dinero bodega'], ['¿Cuánto vale lo de la bodega?', 'dinero bodega'], ['¿Cuánto falta por cobrar?', 'cobro'],
     ['¿Cómo va todo?', 'resumen'], ['Hola', 'saludo'], ['gracias', 'gracias'], ['¿Qué puedes hacer?', 'puede'], ['xyz', 'nada'], ['', 'nada'],
   ]) assert.equal(es(t), sale, t);
 });
@@ -123,4 +125,34 @@ test('contesta con datos y devuelve un borrador en vez de hacer', async () => {
   assert.match(o.dice, /^Se lo encargo a Pepe\. Para hoy, 20:00\. ¿Lo envío\?$/);
   assert.match((await di('patata')).dice, /todavía no lo entiendo/);
   await assert.rejects(conversar(pepe, '¿quién debe?'), /permiso/);
+});
+
+test('el dinero se ve en lo que mira Gerencia y nunca en la orden que recibe un empleado', async () => {
+  const {gerencia, persona, db, empresaId} = await montar();
+  const pepe = await persona('Pepe', 'empleado', 'bodega');
+  const cuenta = (nivel: string) => guardarPulsos(gerencia, Pulsos.parse({aplicaciones: [{id: 'inventario', nombre: 'Inventario', color: '#a50', url: null, estado: 'ok', pulso: {
+    frase: '1 cosa urgente', nivel: 'atencion', cifras: [{nombre: 'Por hacer', valor: '1'}, {nombre: 'En las bodegas', valor: '$6.480', dinero: true}, {nombre: 'Se debe', valor: '$1.215,30', dinero: true}],
+    pendientes: [{clave: 'vencidos', texto: 'Hay 3 productos vencidos', nivel, monto: 46.8}, {clave: 'contar', texto: 'Falta contar 12 productos', nivel: 'atencion', monto: 'mucho'}],
+  }}]}), () => 'bodega');
+  await cuenta('atencion');
+  const {asuntos} = await parte(gerencia);
+  assert.deepEqual(asuntos.map((x) => [x.titulo, x.monto]), [['Hay 3 productos vencidos', 46.8], ['Falta contar 12 productos', null]], 'un monto que no es un número se deja fuera');
+  assert.doesNotMatch(JSON.stringify(asuntos.map(({monto, ...x}) => x)), /46[.,]8|\$/);
+
+  const di = (t: string) => conversar(gerencia, t, {alias: hotelEventos.oido});
+  const deuda = await di('¿Cuánto les debemos a los proveedores?');
+  assert.equal(deuda.dice, 'Se debe: $1.215,30, según Inventario.');
+  assert.deepEqual(deuda.lineas.map((l) => `${l.texto}: ${l.detalle}`), ['En las bodegas: $6.480, Inventario', 'Hay 3 productos vencidos: $46,80, Inventario']);
+  assert.equal((await di('¿Cuánta plata hay en la bodega?')).lineas.length, 3);
+  assert.equal((await di('¿Cuánta plata hay en cocina?')).dice, 'Cocina no me cuenta de dinero.');
+  await assert.rejects(conversar(pepe, '¿Cuánto debemos?'), /permiso/);
+
+  // Lo urgente se vuelve una orden sola: a Pepe le llega qué hacer, sin cuánto vale.
+  await cambiarPiloto(gerencia, true);
+  await cuenta('urgente');
+  await ponerDeFuentes({...gerencia, actor: {id: null, nombre: 'Torre', perfil: 'gerencia'}});
+  const [orden] = await db.select().from(operaciones).where(and(eq(operaciones.empresaId, empresaId), eq(operaciones.origen, 'inventario:vencidos')));
+  assert.equal(orden.titulo, 'Hay 3 productos vencidos');
+  const suyas = await db.select().from(tareas).where(eq(tareas.operacionId, orden.id));
+  assert.doesNotMatch(JSON.stringify([orden, suyas]), /46[.,]8|\$/);
 });
