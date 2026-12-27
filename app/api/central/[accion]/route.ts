@@ -1,5 +1,5 @@
 import {NextRequest, NextResponse} from 'next/server';
-import {cerrarSesion, esperarClave, INICIO_DE, iniciarSesion, usuarioActual} from '@/lib/auth/cookies.ts';
+import {cerrarSesion, INICIO_DE, iniciarSesion} from '@/lib/auth/cookies.ts';
 import {conectada, leerElPase, llamadaValida, llavePublica, modoCentral, nombreCentral, urlCentral} from '@/lib/central.ts';
 import {getDb} from '@/lib/db/index.ts';
 import {ctxCentral, deLaPuerta, guardarDeCentral, personalParaCentral, type DeCentral} from '@/nucleo/central.ts';
@@ -35,15 +35,9 @@ export async function GET(req: NextRequest, {params}: Params) {
     const pase = await leerElPase(req.nextUrl.searchParams.get('pase'));
     const u = pase && (await deLaPuerta(await getDb(), pase.id));
     if (!pase || !u) return pagina('pase', 401);
-    const destino = pase.ir === '/' ? INICIO_DE[u.perfil] : pase.ir;
-    // Si ya estaba dentro (con su clave, si manda), sigue igual.
-    if ((await usuarioActual())?.id === u.id) return ir(destino);
-    if (u.perfil !== 'empleado') {
-      await esperarClave(u, destino);
-      return ir('/entrar');
-    }
+    // La app central ya comprobó quién es: aquí no se le pide nada más, mande o no.
     await iniciarSesion(u);
-    return ir(destino);
+    return ir(pase.ir === '/' ? INICIO_DE[u.perfil] : pase.ir);
   }
 
   if (accion === 'salir') {

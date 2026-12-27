@@ -21,7 +21,7 @@ const normal = (s: string) => s.trim().toLowerCase().replace(/[\s-]+/g, '');
 // ---------- entrada ----------
 
 /** Cuenta el intento antes de verificar: mil intentos a la vez tampoco pasan de cinco. */
-export async function intentar(db: Db, u: Usuario | undefined, secreto: string, hash: string | null | undefined, error: string, ahora: Date): Promise<Usuario> {
+async function intentar(db: Db, u: Usuario | undefined, secreto: string, hash: string | null | undefined, error: string, ahora: Date): Promise<Usuario> {
   if (!u?.activo) {
     await verificarClave(secreto, null);
     throw new ErrorNucleo(error);

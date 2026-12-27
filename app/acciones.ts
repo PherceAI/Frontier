@@ -6,7 +6,7 @@ import {redirect} from 'next/navigation';
 import {after} from 'next/server';
 import {z} from 'zod';
 import {falloDeIp, ipFrenada} from '@/lib/auth/clave.ts';
-import {cerrarSesion, iniciarSesion, INICIO_DE, quienEspera, requerir} from '@/lib/auth/cookies.ts';
+import {cerrarSesion, iniciarSesion, INICIO_DE, requerir} from '@/lib/auth/cookies.ts';
 import {conectada, modoCentral, nombreCentral, pedirAccion} from '@/lib/central.ts';
 import {getDb} from '@/lib/db/index.ts';
 import type {Perfil} from '@/lib/db/schema.ts';
@@ -21,7 +21,6 @@ import {cambiarPiloto} from '@/nucleo/piloto.ts';
 import {crucesDe, oidoDe} from '@/rubros/index.ts';
 import {desuscribir, leerAvisos, suscribir} from '@/nucleo/avisos.ts';
 import {pedirExcepcion, registrarPago, resolverExcepcion} from '@/nucleo/confirmacion.ts';
-import {confirmarClave} from '@/nucleo/central.ts';
 import {empresaDe, ErrorNucleo, type Ctx} from '@/nucleo/ctx.ts';
 import {cambiarActivo, cambiarAreas, crearEmpleado, crearEnlace, entrarConClave, entrarConPin, marcarTurno, nuevoPin, usarEnlace, type Usuario} from '@/nucleo/personal.ts';
 import {guardarRecurso, quitarRecurso} from '@/nucleo/recursos.ts';
@@ -60,7 +59,7 @@ function fallo(e: unknown): {ok: false; mensaje: string} {
 
 // ---------- entrada ----------
 
-async function entrar(fn: () => Promise<Usuario>, a?: string): Promise<Respuesta> {
+async function entrar(fn: () => Promise<Usuario>): Promise<Respuesta> {
   const h = await headers();
   const ip = h.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local';
   if (ipFrenada(ip)) return {ok: false, mensaje: 'Demasiados intentos. Espera 15 minutos.'};
@@ -72,7 +71,7 @@ async function entrar(fn: () => Promise<Usuario>, a?: string): Promise<Respuesta
     return fallo(e);
   }
   await iniciarSesion(u);
-  redirect(a ?? INICIO_DE[u.perfil]);
+  redirect(INICIO_DE[u.perfil]);
 }
 
 export async function accionPin(codigo: string, usuario: string, pin: string): Promise<Respuesta> {
@@ -90,13 +89,6 @@ export async function accionEnlace(token: string): Promise<Respuesta> {
 /** Con el modo «solo», el equipo entra únicamente desde la app central. */
 function porLaPuerta() {
   if (modoCentral === 'solo') throw new ErrorNucleo(`Ahora se entra desde ${nombreCentral}.`);
-}
-
-/** Quien manda ya llegó con su pase: aquí confirma con su clave, o la crea la primera vez. */
-export async function accionClaveCentral(clave: string): Promise<Respuesta> {
-  const espera = conectada ? await quienEspera() : null;
-  if (!espera) return {ok: false, mensaje: `Pasó mucho tiempo. Vuelve a abrir Torre desde ${nombreCentral}.`};
-  return entrar(async () => confirmarClave(await getDb(), espera.quien, Texto.parse(clave), new Date()), espera.ir);
 }
 
 /** Al salir, este teléfono deja de recibir los avisos de esa persona. */

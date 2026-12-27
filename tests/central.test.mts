@@ -5,10 +5,11 @@ import {and, eq, isNull} from 'drizzle-orm';
 import {abrirPglite} from '../lib/db/index.ts';
 import {conSusAreas, instalarEmpresa, leerRecursos} from '../lib/db/empresa.ts';
 import {areas, avisos, empresas, recursos, tareas, turnos, usuarioAreas, usuarios} from '../lib/db/schema.ts';
-import {ESPERA_MS, firmarEspera, firmarToken, leerEspera, leerToken} from '../lib/auth/sesion.ts';
+import {hashClave} from '../lib/auth/clave.ts';
+import {firmarToken, leerToken} from '../lib/auth/sesion.ts';
 import {repartir, suscribir, type Carga} from '../nucleo/avisos.ts';
 import {catalogo} from '../nucleo/consultas.ts';
-import {confirmarClave, ctxCentral, deLaPuerta, guardarDeCentral, personalParaCentral} from '../nucleo/central.ts';
+import {ctxCentral, deLaPuerta, guardarDeCentral, personalParaCentral} from '../nucleo/central.ts';
 import {cambiarAreas, entrarConClave, entrarConPin, marcarTurno, nuevoPin, usuarioDeSesion} from '../nucleo/personal.ts';
 import {guardarRecurso, quitarRecurso} from '../nucleo/recursos.ts';
 import {reservar} from '../nucleo/reservas.ts';
@@ -97,27 +98,26 @@ test('quitarle el acceso cierra su sesión y su turno, y lo que tenía queda par
   assert.deepEqual(await suyas(db, id), ['bodega']);
 });
 
-test('quien manda crea su clave la primera vez y después la escribe; al volver al equipo, deja de existir', async () => {
+test('quien manda entra solo con su pase; la clave que tuviera deja de existir al volver al equipo', async () => {
   const {db, gerencia} = await montar();
-  const {id} = await guardarDeCentral(gerencia, persona({rol: 'gerencia', correo: `g${gerencia.empresaId}@prueba.ec`}), ['bodega']);
+  const correo = `g${gerencia.empresaId}@prueba.ec`;
+  const {id} = await guardarDeCentral(gerencia, persona({rol: 'gerencia', correo}), ['bodega']);
   assert.deepEqual(await suyas(db, id), []);
-  await assert.rejects(confirmarClave(db, id, 'corta', HOY), /al menos 6/);
-  await assert.rejects(confirmarClave(db, id, '111111', HOY), /fácil/);
-  assert.equal((await confirmarClave(db, id, 'molino27', HOY)).id, id);
-  assert.equal((await confirmarClave(db, id, 'molino27', HOY)).id, id);
-  await assert.rejects(confirmarClave(db, id, 'otra-cosa', HOY), /no es tu clave/);
-  assert.equal((await entrarConClave(db, `g${gerencia.empresaId}@prueba.ec`, 'molino27', HOY)).id, id);
-  // Cinco intentos malos la frenan, aunque después la escriba bien.
-  for (let i = 0; i < 5; i++) await assert.rejects(confirmarClave(db, id, 'mala-mala', HOY));
-  await assert.rejects(confirmarClave(db, id, 'molino27', HOY), /Espera|minutos/);
-  assert.equal((await confirmarClave(db, id, 'molino27', masHoras(HOY, 1))).id, id);
+  const u = await deLaPuerta(db, id);
+  assert.deepEqual([u?.perfil, u?.claveHash], ['gerencia', null]);
+  assert.equal((await usuarioDeSesion(db, leerToken(firmarToken(u!, HOY)), HOY))?.id, id);
+  // Dura 12 horas: después trae un pase nuevo. Así, cerrar sus aparatos en la app central también corta aquí.
+  assert.equal(await usuarioDeSesion(db, leerToken(firmarToken(u!, HOY)), masHoras(HOY, 13)), null);
 
+  // La puerta de emergencia, para cuando la app central no responde, sigue siendo de quien ya tenía clave.
+  await assert.rejects(entrarConClave(db, correo, 'molino27', HOY), /incorrecta/);
+  await db.update(usuarios).set({claveHash: await hashClave('molino27')}).where(eq(usuarios.id, id));
+  assert.equal((await entrarConClave(db, correo, 'molino27', HOY)).id, id);
   await guardarDeCentral(gerencia, persona({id, rol: 'empleado'}), ['bodega']);
-  await assert.rejects(confirmarClave(db, id, 'molino27', HOY), /desde la app/);
   assert.deepEqual(await suyas(db, id), ['bodega']);
+  assert.equal((await deLaPuerta(db, id))?.claveHash, null);
   await guardarDeCentral(gerencia, persona({id, rol: 'dueno'}));
-  assert.deepEqual(await suyas(db, id), []);
-  assert.equal((await confirmarClave(db, id, 'nueva-27', HOY)).perfil, 'dueno');
+  assert.deepEqual([(await deLaPuerta(db, id))?.perfil, await suyas(db, id)], ['dueno', []]);
 });
 
 test('quien no viene de la app central no entra por ella', async () => {
@@ -126,16 +126,6 @@ test('quien no viene de la app central no entra por ella', async () => {
   assert.equal(await deLaPuerta(db, pepe.actor.id!), null);
   assert.equal(await deLaPuerta(db, gerencia.actor.id!), null);
   assert.equal(await deLaPuerta(db, 'cualquier cosa'), null);
-  await assert.rejects(confirmarClave(db, gerencia.actor.id!, 'una-clave', HOY));
-});
-
-test('la espera de la clave vence, no se falsifica y no sirve como sesión', () => {
-  const e = firmarEspera('u1', '/panel', HOY);
-  assert.deepEqual([leerEspera(e, HOY)?.quien, leerEspera(e, HOY)?.ir], ['u1', '/panel']);
-  assert.equal(leerEspera(e, new Date(HOY.getTime() + ESPERA_MS)), null);
-  assert.equal(leerEspera(e.replace('.', 'x.'), HOY), null);
-  assert.equal(leerToken(e), null);
-  for (const malo of [undefined, '', '.', 'a.b']) assert.equal(leerEspera(malo, HOY), null);
 });
 
 test('si la Torre vuelve a funcionar sola, basta con darle un PIN', async () => {

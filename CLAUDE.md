@@ -26,7 +26,7 @@ Lee `README.md`, `PRODUCT.md` y `DESIGN.md`. El plan completo está en `docs/05-
 
 ## La puerta única
 - Con `CENTRAL_URL`, **quién entra se decide allá**, no aquí: Equipo no agrega, no da PIN ni da de baja (las acciones también se niegan en el servidor). Aquí se organiza: qué áreas cubre cada quien.
-- `empleado` entra directo con el pase. `gerencia` y `dueno` escriben además su clave de Torre; la crean la primera vez. Si la olvidan, se les quita y se les devuelve la Torre en la app central.
+- **Con el pase basta, mande o no** (27 de diciembre de 2026): nadie escribe otra clave aquí. La sesión de `gerencia` y `dueno` dura 12 horas y se renueva con un pase nuevo. Quien ya tenía clave la usa solo en «Soy de Gerencia y no puedo entrar por ahí», para cuando la app central no responde; ya no se crean nuevas.
 - Al quitarle el acceso a alguien se corta su sesión, se cierra su turno y lo que tenía queda para el relevo (`soltar`).
 - Los avisos salen por la app central (`avisarPorCentral`); si esa persona no tiene ahí un teléfono, por el suyo. Dentro del marco no se ven salir, instalar ni activar avisos (`componentes/dentro.tsx`).
 - **Sin `CENTRAL_URL` la Torre funciona sola**, con sus PIN y sus claves. Es la forma de volver atrás y no se rompe.

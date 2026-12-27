@@ -1,10 +1,9 @@
 import {and, asc, eq} from 'drizzle-orm';
 import type {Db} from '../lib/db/index.ts';
-import {hashClave} from '../lib/auth/clave.ts';
 import {areas, empresas, PERFILES, usuarioAreas, usuarios, type Perfil} from '../lib/db/schema.ts';
 import {registrar} from './bitacora.ts';
 import {enTransaccion, ErrorNucleo, type Ctx} from './ctx.ts';
-import {intentar, soltar, type Usuario} from './personal.ts';
+import {soltar, type Usuario} from './personal.ts';
 
 // La gente que se maneja desde la app central. Ella dice quién entra y con qué perfil; las áreas que cubre cada quien se deciden aquí.
 
@@ -66,7 +65,7 @@ export async function guardarDeCentral(ctx: Ctx, p: DeCentral, sugeridas: string
       await registrar(tx, {accion: 'empleado_creado', detalle: {nombre, perfil}});
     } else {
       const otroPerfil = u.perfil !== perfil;
-      // Al quitarle el acceso o bajar al equipo, su clave deja de existir: si vuelve a mandar, crea una nueva. También sirve si la olvidó.
+      // Al quitarle el acceso o bajar al equipo, la clave que tuviera para entrar sin la app central deja de existir.
       const sinClave = !activo || perfil === 'empleado';
       await tx.db.update(usuarios).set({
         perfil, activo, central: persona, nombre: nombre || u.nombre, correo: correo ?? u.correo,
@@ -91,21 +90,4 @@ export async function guardarDeCentral(ctx: Ctx, p: DeCentral, sugeridas: string
 export async function deLaPuerta(db: Db, id: string): Promise<Usuario | null> {
   const [u] = UUID.test(id) ? await db.select().from(usuarios).where(eq(usuarios.id, id)) : [];
   return u?.activo && u.central ? u : null;
-}
-
-/** Gerencia y Dirección escriben además su clave. La primera vez, la crean. */
-export async function confirmarClave(db: Db, id: string, clave: string, ahora: Date): Promise<Usuario> {
-  const u = await deLaPuerta(db, id);
-  if (!u || u.perfil === 'empleado') throw new ErrorNucleo('Vuelve a abrir Torre desde la app.');
-  if (u.claveHash) return intentar(db, u, clave, u.claveHash, 'Esa no es tu clave.', ahora);
-  if (clave.length < 6) throw new ErrorNucleo('Usa al menos 6 letras o números.');
-  if (new Set(clave).size < 3) throw new ErrorNucleo('Esa clave es muy fácil de adivinar. Prueba con otra.');
-  const claveHash = await hashClave(clave);
-  return enTransaccion({db, empresaId: u.empresaId, actor: {id: u.id, nombre: u.nombre, perfil: u.perfil}, ahora}, async (tx) => {
-    const [otra] = await tx.db.select().from(usuarios).where(eq(usuarios.id, u.id));
-    if (otra.claveHash) throw new ErrorNucleo('Ya tienes una clave. Escribe esa.');
-    const [listo] = await tx.db.update(usuarios).set({claveHash, fallos: 0, bloqueadoHasta: null}).where(eq(usuarios.id, u.id)).returning();
-    await registrar(tx, {accion: 'clave_creada', detalle: {nombre: u.nombre}});
-    return listo;
-  });
 }
