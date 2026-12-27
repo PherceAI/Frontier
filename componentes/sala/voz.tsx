@@ -115,6 +115,8 @@ export function Respuesta({voz, areas, gente, zona, ahora}: {voz: Voz; areas: Ar
 /** La línea para hablarle. Entiende preguntas y órdenes dichas como le salgan a la persona. */
 export function Consola({voz, sugerencias, id = 'consola', enfocar = false}: {voz: Voz; sugerencias: string[]; id?: string; enfocar?: boolean}) {
   const [texto, setTexto] = useState('');
+  // Las ideas salen al ir a escribir, no antes.
+  const [ideas, setIdeas] = useState(enfocar);
   const campo = useRef<HTMLInputElement>(null);
   const enviar = (t: string) => { void voz.preguntar(t); setTexto(''); };
   return (
@@ -122,15 +124,15 @@ export function Consola({voz, sugerencias, id = 'consola', enfocar = false}: {vo
       <form className="pide p-1.5 pl-4" data-piensa={voz.pensando ? '' : undefined} onSubmit={(e) => { e.preventDefault(); enviar(texto); }}>
         <span className="ser-aro" aria-hidden><i /></span>
         <label className="sr-only" htmlFor={id}>Háblale a Torre</label>
-        <input ref={campo} id={id} className="min-h-10 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-tinta-3" value={texto} maxLength={300} autoComplete="off" enterKeyHint="send" autoFocus={enfocar}
+        <input ref={campo} id={id} className="min-h-10 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-tinta-3" value={texto} maxLength={300} autoComplete="off" enterKeyHint="send" autoFocus={enfocar} onFocus={() => setIdeas(true)}
           placeholder="Pregunta o pide algo" onChange={(e) => setTexto(e.target.value)} />
         {(voz.contesta || voz.hecho) && !texto && <button type="button" className="boton boton-icono" aria-label="Volver al resumen" onClick={voz.cerrar}><XIcon size={17} aria-hidden /></button>}
         {voz.hayVoz && <button type="button" className="boton boton-icono" aria-pressed={voz.enVozAlta} aria-label="Que Torre hable en voz alta" title={voz.enVozAlta ? 'Habla en voz alta' : 'Está en silencio'} onClick={voz.cambiarVoz}>{voz.enVozAlta ? <SpeakerHighIcon size={19} className="text-tinta" aria-hidden /> : <SpeakerSlashIcon size={19} aria-hidden />}</button>}
         <button className="boton w-10 shrink-0 !px-0 [@media(pointer:coarse)]:w-11" aria-label="Enviar" disabled={voz.pensando || !texto.trim()}><PaperPlaneTiltIcon size={18} weight="fill" aria-hidden /></button>
       </form>
-      <div className="mt-2.5 flex flex-wrap gap-1.5 lg:justify-center">
+      {ideas && <div className="entra mt-2.5 flex flex-wrap gap-1.5 lg:justify-center">
         {sugerencias.map((s) => <button key={s} type="button" disabled={voz.pensando} className="pildora" onClick={() => (s.endsWith('…') ? (setTexto(s.slice(0, -1)), campo.current?.focus()) : enviar(s))}>{s}</button>)}
-      </div>
+      </div>}
     </div>
   );
 }

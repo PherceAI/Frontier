@@ -139,12 +139,20 @@ export async function parte(ctx: Ctx) {
 }
 export type Parte = Awaited<ReturnType<typeof parte>>;
 
+/** Cuánto espera por alguien, dicho en una frase. En pantalla lo dice el botón que guarda la lista. */
+export function cuantoEspera(asuntos: Asunto[]): string[] {
+  if (!asuntos.length) return [];
+  const graves = asuntos.filter((a) => a.nivel === 'rojo' || a.nivel === 'naranja').length;
+  if (!graves) return [`Hay ${enPalabras(asuntos.length, 'cosa', 'cosas')} para cuando tengas un momento.`];
+  return [`${asuntos.length === 1 ? 'Una cosa te necesita' : `${asuntos.length} cosas te necesitan`}${graves < asuntos.length ? `, ${graves} con prisa` : ''}.`];
+}
+
 /** Lo primero que dice al abrir. Una idea por frase, la más importante primero. */
 function loQueDice(ctx: Ctx, zona: string, asuntos: Asunto[], c: Cuentas, eventos: Franja[], fuentes: Fuente[]): string[] {
   const frases: string[] = [];
-  const graves = asuntos.filter((a) => a.nivel === 'rojo' || a.nivel === 'naranja');
-  if (graves.length) frases.push(`${asuntos.length === 1 ? 'Una cosa te necesita' : `${asuntos.length} cosas te necesitan`}${graves.length < asuntos.length ? `, ${graves.length} con prisa` : ''}. ${/[?!]$/.test(graves[0].titulo) ? graves[0].titulo : `${graves[0].titulo}.`}`);
-  else if (asuntos.length) frases.push(`Nada urgente. Hay ${enPalabras(asuntos.length, 'cosa', 'cosas')} para cuando tengas un momento.`);
+  const grave = asuntos.find((a) => a.nivel === 'rojo' || a.nivel === 'naranja')?.titulo;
+  if (grave) frases.push(/[?!]$/.test(grave) ? grave : `${grave}.`);
+  else if (asuntos.length) frases.push('Nada urgente por ahora.');
   else if (c.abiertas) frases.push(c.enMarcha === c.abiertas ? 'Todo lo de ahora está en marcha.' : 'Estoy pendiente de todo. Nada te necesita ahora.');
   else frases.push('Todo en calma.');
   const [sigue] = eventos.filter((f) => f.inicio > ctx.ahora && f.estado === 'confirmada');

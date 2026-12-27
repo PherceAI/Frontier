@@ -79,6 +79,15 @@ export function loQueCambia(acciones: {texto: string; explica: string | null}[])
   return con.map((x) => (acciones.length > 1 ? `«${x.texto}»: ${x.explica}` : x.explica!));
 }
 
+/** Lo que está guardado, en pocas palabras: cuánto es y si algo no puede esperar. */
+export function cuantoHay(pendientes: number, urgentes: number): string {
+  if (!pendientes) return 'En qué me fijé';
+  const s = (n: number) => (n === 1 ? '' : 's');
+  const hay = `${pendientes} pendiente${s(pendientes)}`;
+  if (!urgentes) return hay;
+  return urgentes === pendientes ? `${hay} urgente${s(urgentes)}` : `${hay}, ${urgentes} urgente${s(urgentes)}`;
+}
+
 /** La letra que se lee encima de un color «#rrggbb»: blanca, o negra si el color es claro. */
 export const sobre = (color: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => (parseInt(color.slice(i, i + 2), 16) / 255) ** 2.2);

@@ -9,7 +9,7 @@ import {enNumero} from './en-numero.ts';
 import {entender, llano, palabra, type Borrador, type Entendido} from './entender.ts';
 import {accionesDe, origenDe, type Fuente} from './fuentes.ts';
 import {historia} from './numeros.ts';
-import {animoDe, parte, type Animo, type Parte} from './parte.ts';
+import {animoDe, cuantoEspera, parte, type Animo, type Parte} from './parte.ts';
 import {nivelOperacion, type Nivel} from './semaforo.ts';
 
 // La Torre contesta. Entiende con reglas (entender.ts) y responde con datos: lo que no sabe, lo dice.
@@ -159,7 +159,7 @@ async function contestar(ctx: Ctx, e: Entendido, p: Parte, lasAreas: {id: string
       if (!filas.length) return di('Nadie debe nada.');
       return di(`Faltan ${dinero(filas.reduce((s, f) => s + f.saldoCentavos, 0))} por cobrar, de ${n(filas.length, 'reserva', 'reservas')}.`, filas.map((f) => ({texto: f.cliente, detalle: `${dinero(f.saldoCentavos)}, «${f.titulo}»`, ruta: `/panel/eventos/${f.id}`, nivel: f.fin < ahora ? 'amarillo' as const : 'verde' as const})));
     }
-    case 'resumen': return di([...p.dice, ...p.repaso].join(' '), p.asuntos.map((a) => ({texto: a.titulo, detalle: a.porque, nivel: a.nivel, areaClave: a.areaClave ?? undefined, ruta: a.operacionId && !a.suelta ? `/panel/eventos/${a.operacionId}` : undefined})), p.animo);
+    case 'resumen': return di([...cuantoEspera(p.asuntos), ...p.dice, ...p.repaso].join(' '), p.asuntos.map((a) => ({texto: a.titulo, detalle: a.porque, nivel: a.nivel, areaClave: a.areaClave ?? undefined, ruta: a.operacionId && !a.suelta ? `/panel/eventos/${a.operacionId}` : undefined})), p.animo);
     case 'saludo': return di(`${saludo(ahora, p.zona)}, ${corto(ctx.actor.nombre)}. ${p.asuntos.length ? `Tengo ${n(p.asuntos.length, 'cosa', 'cosas')} para ti` : 'Todo marcha bien'}. ¿Qué necesitas?`, [], p.animo);
     case 'gracias': return di('Con gusto. Sigo pendiente.');
     case 'puede': return di('Pregúntame por una persona, un área, los eventos, los números o lo que falta. Y pídeme que encargue o recuerde algo: yo aviso, insisto y te digo cuando esté.', [

@@ -6,7 +6,7 @@ import {accionAsignar, accionMandar, accionRecordar, accionRetirar} from '@/app/
 import {Responder} from '@/app/panel/responder.tsx';
 import {Resolver} from '@/app/torre/resolver.tsx';
 import type {Alguien} from '@/nucleo/consultas.ts';
-import {loQueCambia} from '@/lib/textos.ts';
+import {cuantoHay, loQueCambia} from '@/lib/textos.ts';
 import {enNumero} from '@/nucleo/en-numero.ts';
 import type {Asunto} from '@/nucleo/parte.ts';
 import {CaretDownIcon, XIcon} from '../iconos.ts';
@@ -97,39 +97,49 @@ function Ficha({a, primera, dejar, gente, areas, zona, ahora, alLograr}: {a: Asu
 const DEJADO = 'torre:despues';
 const VUELVE_MS = 2 * 3_600_000;
 
-/** Lo que alguien dejó para después sale de su vista dos horas, solo en su equipo. Si sigue sin resolverse, vuelve. */
-function usarDespues() {
+/** Lo que espera una decisión. Lo que alguien dejó para después sale de su vista dos horas, solo en su equipo; si sigue sin resolverse, vuelve. */
+export function usarPendientes(asuntos: Asunto[]) {
   const [dejado, setDejado] = useState<Record<string, number>>({});
   useEffect(() => {
     try { setDejado(Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(DEJADO) ?? '{}') as Record<string, number>).filter(([, hasta]) => hasta > Date.now()))); } catch { /* sin memoria: se ve todo */ }
   }, []);
   const guardar = (d: Record<string, number>) => { setDejado(d); try { localStorage.setItem(DEJADO, JSON.stringify(d)); } catch { /* no se recuerda, pero funciona */ } };
-  return {esta: (clave: string) => clave in dejado, dejar: (clave: string) => guardar({...dejado, [clave]: Date.now() + VUELVE_MS}), traer: () => guardar({})};
+  const lista = asuntos.filter((a) => !(a.clave in dejado));
+  return {lista, dejados: asuntos.length - lista.length, dejar: (clave: string) => guardar({...dejado, [clave]: Date.now() + VUELVE_MS}), traer: () => guardar({})};
 }
 
-/** Lo que no avanza hasta que alguien decida, con la decisión a un toque. En el teléfono va pegado a la tarjeta de Torre: es lo que ella encontró. */
-export function Asuntos({asuntos, fijado, ...comun}: {asuntos: Asunto[]; /** De dónde sale todo lo que dice. */ fijado: [string, string][]} & Comun) {
+/** Está guardado hasta que alguien lo quiera ver: la pantalla dice cuánto hay y si algo no puede esperar. */
+export function Guardado({lista, abierto, alTocar, className = ''}: {lista: Asunto[]; abierto: boolean; alTocar: () => void; className?: string}) {
+  const urgentes = lista.filter((a) => a.nivel === 'naranja' || a.nivel === 'rojo').length;
+  return <button type="button" className={`guardado ${className}`} aria-expanded={abierto} onClick={alTocar}>{cuantoHay(lista.length, urgentes)}<CaretDownIcon size={14} aria-hidden /></button>;
+}
+
+/** Lo que no avanza hasta que alguien decida, con la decisión a un toque. Sale debajo de Torre cuando se pide. */
+export function Asuntos({pendientes: {lista, dejados, dejar, traer}, fijado, ...comun}: {pendientes: ReturnType<typeof usarPendientes>; /** De dónde sale todo lo que dice. */ fijado: [string, string][]} & Comun) {
   const [hasta, setHasta] = useState(POR_PAGINA);
-  const despues = usarDespues();
-  const lista = asuntos.filter((a) => !despues.esta(a.clave));
-  const dejados = asuntos.length - lista.length;
+  const deDonde = (
+    <>
+      <dl className="grid gap-1 pb-2 text-[0.8125rem]">{fijado.map(([que, cuanto]) => <div key={que} className="flex justify-between gap-4"><dt className="text-tinta-2">{que}</dt><dd className="text-right font-medium">{cuanto}</dd></div>)}</dl>
+      <p className="text-[0.8125rem] text-pretty text-tinta-2">Comparo la hora de cada tarea con quién respondió. Si no tengo el dato, no lo digo.</p>
+      <Movimiento className="my-1.5 -ml-1.5" />
+    </>
+  );
   return (
-    <section aria-label="Para decidir" className="order-2 border border-linea bg-papel max-lg:-mx-4 sm:max-lg:-mx-6 max-lg:border-x-0 max-lg:border-t-0 lg:mt-10 lg:rounded-2xl xl:mt-0">
-      <h2 className="flex items-baseline justify-between gap-2 border-b border-linea px-4 py-3.5 text-lg sm:px-5">Para decidir {lista.length > 0 && <span className="text-sm font-normal tracking-normal text-tinta-2">{lista.length}</span>}</h2>
-      {lista.length ? <ul className="divide-y divide-linea">{lista.slice(0, hasta).map((a, i) => <Ficha key={a.clave} a={a} primera={!i} dejar={() => despues.dejar(a.clave)} {...comun} />)}</ul>
-        : <p className="px-4 py-6 text-tinta-2 sm:px-5">{dejados ? 'Lo demás ya está resuelto.' : 'Nada espera por ti. Si algo te necesita, te lo digo aquí.'}</p>}
+    <section aria-label="Para decidir" className="entra order-2 border border-linea bg-papel max-lg:-mx-4 sm:max-lg:-mx-6 max-lg:border-x-0 max-lg:border-t-0 lg:mt-6 lg:rounded-2xl xl:mt-0 xl:mb-4">
+      {lista.length ? <ul className="divide-y divide-linea">{lista.slice(0, hasta).map((a, i) => <Ficha key={a.clave} a={a} primera={!i} dejar={() => dejar(a.clave)} {...comun} />)}</ul>
+        : <div className="px-4 pt-4 sm:px-5">{deDonde}</div>}
       {(lista.length > hasta || dejados > 0) && (
         <div className="grid gap-2 border-t border-linea px-4 py-3 sm:px-5">
           {lista.length > hasta && <button type="button" className="boton boton-2 boton-chico" onClick={() => setHasta(hasta + POR_PAGINA)}>Ver {Math.min(POR_PAGINA, lista.length - hasta)} más</button>}
-          {dejados > 0 && <button type="button" className="quieto justify-self-start" onClick={despues.traer}>Mostrar lo que dejé ({dejados})</button>}
+          {dejados > 0 && <button type="button" className="quieto justify-self-start" onClick={traer}>Mostrar lo que dejé ({dejados})</button>}
         </div>
       )}
-      <details className="group border-t border-linea px-4 sm:px-5">
-        <summary className="flex min-h-11 items-center gap-1.5 text-[0.875rem] font-medium text-tinta-2 hover:text-tinta">En qué me fijé <CaretDownIcon size={13} className="transition-transform duration-150 group-open:rotate-180" aria-hidden /></summary>
-        <dl className="grid gap-1 pb-2 text-[0.8125rem]">{fijado.map(([que, cuanto]) => <div key={que} className="flex justify-between gap-4"><dt className="text-tinta-2">{que}</dt><dd className="text-right font-medium">{cuanto}</dd></div>)}</dl>
-        <p className="text-[0.8125rem] text-pretty text-tinta-2">Comparo la hora de cada tarea con quién respondió. Si no tengo el dato, no lo digo.</p>
-        <Movimiento className="my-1.5 -ml-1.5" />
-      </details>
+      {lista.length > 0 && (
+        <details className="group border-t border-linea px-4 sm:px-5">
+          <summary className="flex min-h-11 items-center gap-1.5 text-[0.875rem] font-medium text-tinta-2 hover:text-tinta">En qué me fijé <CaretDownIcon size={13} className="transition-transform duration-150 group-open:rotate-180" aria-hidden /></summary>
+          {deDonde}
+        </details>
+      )}
     </section>
   );
 }

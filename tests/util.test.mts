@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {aCentavos, dinero} from '../lib/dinero.ts';
 import {aUtc, cuando, faltan, horario} from '../lib/fechas.ts';
+import {cuantoHay} from '../lib/textos.ts';
 import {HOY, INICIO, FIN, masHoras} from './ayuda.mts';
 
 const EC = 'America/Guayaquil';
@@ -33,4 +34,8 @@ test('las fechas se leen como las diría una persona', () => {
   assert.equal(faltan(masHoras(HOY, 0.5), HOY), 'en 30 min');
   assert.equal(faltan(masHoras(HOY, 1.9), HOY), 'en 1 h 54 min', 'cerca del momento, los minutos importan');
   assert.equal(faltan(masHoras(HOY, -3), HOY), 'hace 3 h');
+});
+
+test('el botón que guarda la lista dice cuánto hay y si algo no puede esperar', () => {
+  assert.deepEqual([cuantoHay(0, 0), cuantoHay(1, 0), cuantoHay(1, 1), cuantoHay(3, 3), cuantoHay(3, 1)], ['En qué me fijé', '1 pendiente', '1 pendiente urgente', '3 pendientes urgentes', '3 pendientes, 1 urgente']);
 });

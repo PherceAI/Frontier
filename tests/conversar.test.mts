@@ -7,7 +7,7 @@ import {conversar} from '../nucleo/conversar.ts';
 import {encargar} from '../nucleo/encargos.ts';
 import {entender, type Oido} from '../nucleo/entender.ts';
 import {fuentesDe, guardarPulsos, loMioEnOtras, sinPulsos, Pulsos} from '../nucleo/fuentes.ts';
-import {parte} from '../nucleo/parte.ts';
+import {cuantoEspera, parte} from '../nucleo/parte.ts';
 import {marcarTurno} from '../nucleo/personal.ts';
 import {cambiarPiloto, ponerDeFuentes} from '../nucleo/piloto.ts';
 import {reportar} from '../nucleo/tareas.ts';
@@ -103,7 +103,8 @@ test('el parte junta eventos, órdenes y aplicaciones, y propone a quién', asyn
   assert.equal(p.asuntos.find((x) => x.tipo === 'vencida')!.propuesta?.nombre, 'Ana', 'Pepe ya tiene algo entre manos');
   assert.equal(p.animo, 'atento');
   assert.match(p.saluda, /^Buen\S+ \S+, Gabriel$/);
-  assert.match(p.dice[0], /^\d+ cosas te necesitan/);
+  assert.match(p.dice[0], /^Bodega: no encuentro los platos\.$/, 'empieza por lo más urgente');
+  assert.match(cuantoEspera(p.asuntos)[0], /^\d+ cosas te necesitan/);
   assert.equal(p.cuenta.enTurno, 2);
   await encargar(a(gerencia, -70), {titulo: 'Lavar lo que queda', areaId: await areaDe('lavanderia'), venceEn: a(gerencia, -60).ahora, origen: 'lavanderia:por-lavar'});
   assert.deepEqual((await parte(a(gerencia, -69.95))).asuntos.filter((x) => x.tipo === 'fuente'), [], 'ya se encargó: no espera a nadie');

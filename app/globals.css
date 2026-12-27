@@ -200,6 +200,7 @@
   & .ser-luz { display: none; }
   & .ser-cabeza { box-shadow: 0 0 0 2px var(--color-marca-boton); }
   & .hoja { color: var(--color-tinta); }
+  & .guardado { background: var(--color-marca-boton); }
   & .boton-icono:not(dialog *) { color: inherit; }
   & :focus-visible:not(dialog *, .hoja *) { outline-color: currentColor; }
 }
@@ -250,14 +251,16 @@
   .pide[data-piensa] > .ser-aro { opacity: 1; }
   .pide[data-piensa]::after { box-shadow: none; }
 
-  /* Lo que dice desde la esquina. */
-  .globo { border: 1px solid var(--color-linea); border-radius: 14px 14px 4px 14px; background: var(--color-papel); box-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.22); animation: sube 400ms var(--ease-salida) both; }
+  /* Lo pendiente queda guardado: un botón dice cuánto es y la lista sale solo si se toca. */
+  .guardado { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2.75rem; padding: 0 0.75rem 0 0.875rem; border: 1px solid color-mix(in oklab, currentColor 42%, transparent); border-radius: 8px; font-size: 0.9375rem; font-weight: 500; }
+  .guardado:hover { border-color: currentColor; }
+  .guardado > svg { transition: rotate 180ms var(--ease-salida); }
+  .guardado[aria-expanded='true'] > svg { rotate: 180deg; }
   .llega { animation: llega 420ms var(--ease-salida) both; }
 }
 
 @keyframes gira { to { rotate: 1turn; } }
 @keyframes dicta { from { opacity: 0; filter: blur(3px); } }
-@keyframes sube { from { opacity: 0; translate: 0 6px; } }
 @keyframes llega { from { opacity: 0; translate: 0 -10px; } }
 @keyframes aparece { from { opacity: 0; } }
 /* Las barras se llenan una vez, al abrir la pantalla. */

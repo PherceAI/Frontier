@@ -30,7 +30,7 @@ test('el parte junta lo que espera una decisión, primero lo más grave, y propo
   assert.equal(ahora.cuenta.hechas, 3);
   assert.equal(ahora.cuenta.enTurno, 2);
   assert.notEqual(ahora.animo, 'calma', 'su cara dice lo mismo que los datos');
-  assert.match(ahora.dice[0], /te necesita/);
+  assert.equal(ahora.dice[0], 'Bodega: faltan 30 vasos.', 'empieza por lo más urgente');
   assert.deepEqual((await ver(d, 0)).asuntos.map((a) => a.clave), ahora.asuntos.map((a) => a.clave), 'Dirección ve lo mismo que Gerencia');
 
   const tarde = await ver(g, 46);

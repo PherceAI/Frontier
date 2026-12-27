@@ -26,10 +26,19 @@ Todas comparten la forma: la letra, los espacios, las piezas y el compañero. **
 
 | Quién | Su pregunta | Cómo se responde |
 |---|---|---|
-| Dueño y Gerencia (`/torre`) | ¿Cómo va el hotel y qué me necesita? | Torre lo dice en una frase; el mapa muestra cada área, y lo que espera una decisión se resuelve ahí mismo |
+| Dueño y Gerencia (`/torre`) | ¿Cómo va el hotel y qué me necesita? | Torre lo dice en una frase; el mapa muestra cada área, y lo que espera una decisión está guardado a un toque |
 | Gerencia (`/panel/ordenes`) | ¿Qué pedí y en qué quedó? | Órdenes abiertas, rutinas y terminadas, con buscador y páginas |
 | Gerencia (`/panel`) | ¿Cómo van los eventos? | Los próximos días, el recorrido de cada reserva y sus áreas |
 | Empleado (`/turno`) | ¿Qué hago ahora? | Una sola tarea a la vez, con su teclado, su cámara o un botón grande |
+
+## Lo pendiente está guardado
+Vale para todas las aplicaciones (27 de diciembre de 2026). **Al entrar se ve la pantalla limpia: ni listas debajo del saludo ni globos que salen solos.**
+- **Un botón** debajo de lo que dice (`guardado`) cuenta cuánto hay y si algo no puede esperar: «3 pendientes», «3 pendientes, 1 urgente», «1 pendiente urgente». Sin nada pendiente dice «En qué me fijé».
+- **La lista se abre solo si alguien lo toca**, justo debajo, y se guarda con el mismo botón. Cada vez que se entra está cerrada; solo sale abierta si se llega tocando «Ver las cosas urgentes».
+- «En qué me fijé» va al final de la lista. Si no hay nada pendiente, se ve de una vez.
+- La frase dice lo más importante; no recita la lista.
+- Lo que es trabajo de la persona no se guarda: sus tareas del turno, los turnos de hoy, la cuenta del día.
+- Las ideas para preguntarle salen al tocar el campo, no antes.
 
 ## Las cuatro ideas
 
@@ -59,7 +68,7 @@ Todas comparten la forma: la letra, los espacios, las piezas y el compañero. **
 Instrument Sans. El título de la pantalla en peso 400 y grande (27 px en el teléfono, 34 px en computadora); los de sección en 500 y los de cada cosa en 600. Los números llevan ancho fijo.
 
 ## Forma
-- Tarjetas blancas con una línea de 1 px y radio de 12 px, sin sombra. Solo lo que flota (diálogos, lo que comenta Torre) la lleva. Nunca una tarjeta dentro de otra.
+- Tarjetas blancas con una línea de 1 px y radio de 12 px, sin sombra. Solo lo que flota (los diálogos) la lleva. Nunca una tarjeta dentro de otra.
 - Botones, campos y opciones con radio de 8 px. Redondos, solo los puntos, los contadores, las personas, los interruptores y las áreas del mapa.
 - Cada decisión cabe en una línea: su botón, «¿Por qué?» y «Más».
 
@@ -71,13 +80,13 @@ Instrument Sans. El título de la pantalla en peso 400 y grande (27 px en el tel
 | `Dibujo`, `Dicho` | `ser.tsx`, luces en `lib/dibujo.ts` | El radar que acompaña lo que dice, sin cruzar el texto, y lo que dice, palabra por palabra |
 | `Cara`, `Dibujo`, `Campo` | `lib/puntos.ts` | El motor de puntos, el mismo en todas las aplicaciones: un solo reloj a 30 cuadros por segundo, y nada si no está a la vista. Los colores salen de los estilos |
 | `Mapa`, `Tablerito` | `sala/mapa.tsx` | Torre conectada a cada área. En el teléfono, las mismas áreas en dos columnas |
-| `Asuntos` | `sala/asuntos.tsx` | «Para decidir»: qué pasa, por qué y cómo resolverlo ahí mismo |
+| `Guardado`, `Asuntos` | `sala/asuntos.tsx` | El botón que dice cuánto espera, y lo que abre: qué pasa, por qué y cómo resolverlo ahí mismo |
 | `Juntas` | `sala/juntas.tsx` | Lo que ninguna aplicación ve sola: solo lo que cambió, con el paso a Números |
 | `TarjetaHallazgo` | `numeros/hallazgo.tsx` | Un hallazgo: qué es, el dibujo que lo muestra y cómo pedir que alguien lo revise |
 | `Barras`, `Dos`, `Mini`, `Tabla` | `numeros/barras.tsx` | Los gráficos |
 | `Consola` | `sala/voz.tsx` | Para preguntarle o pedirle algo |
 | `EnVivo` | `sala/envivo.tsx` | «Acaba de pasar», también en las otras aplicaciones |
-| `Acompana` | `acompana.tsx`, frases en `lib/compania.ts` | Torre en la esquina de las demás pantallas: comenta lo que hay en cada una |
+| `Acompana` | `acompana.tsx`, frases en `lib/compania.ts` | Torre en la esquina de las demás pantallas, callada: al tocarla dice lo que hay en cada una |
 | `Companero` | `turno/companero.tsx` | En qué puede ayudar Torre a quien está trabajando |
 | `Orden` | `orden.tsx` | Encargarle algo a alguien, o pedirlo a otra área |
 | `Luces`, `Barra` | `luces.tsx`, `medidor.tsx` | Un punto por tarea; el dinero recibido y lo cumplido |
@@ -103,7 +112,7 @@ En el mando todo está conectado: al elegir una reserva, el resto del tablero mu
 Torre es alguien que está ahí, no una función escondida.
 - **Su cara nunca miente:** sale del parte, no de la decoración. Si está en calma es porque no hay nada que resolver, y solo entonces se duerme (a los 90 segundos sin que nadie toque nada).
 - **Nunca hay dos caras a la vista.** Si se abre su panel, la de la esquina se va.
-- En las demás pantallas comenta una vez al entrar y se calla solo. Cada frase sale de los datos de esa pantalla; si no hay nada que decir, no dice nada.
+- **No interrumpe.** En las demás pantallas espera en la esquina, con el número de lo que no puede esperar. Lo que sabe de esa pantalla lo dice cuando se le toca, y sale de sus datos.
 - Lo que se hace en otra aplicación lo dice: qué cambia allá se lee antes de tocar el botón. Si no salió, Torre no celebra.
 - Siempre se puede saber por qué: «¿Por qué?» en cada decisión y «En qué me fijé» al final.
 - «Dejar para después» aparta algo dos horas, solo en ese equipo, y siempre se puede traer de vuelta.
