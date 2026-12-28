@@ -9,7 +9,7 @@ import type {Alguien} from '@/nucleo/consultas.ts';
 import {cuantoHay, loQueCambia} from '@/lib/textos.ts';
 import {enNumero} from '@/nucleo/en-numero.ts';
 import type {Asunto} from '@/nucleo/parte.ts';
-import {CaretDownIcon, XIcon} from '../iconos.ts';
+import {CaretDownIcon, CaretRightIcon, XIcon} from '../iconos.ts';
 import {Encargar, Revisar} from '../mando/encargar.tsx';
 import {Orden, type AreaElegible} from '../orden.tsx';
 import {Movimiento} from '../ser.tsx';
@@ -20,6 +20,7 @@ const POR_PAGINA = 4;
 
 /** Por qué se lo muestra: la regla que lo trajo hasta aquí, en palabras. */
 const REGLA: Record<Asunto['tipo'], string> = {
+  quien: 'Ya le pregunté a todos los que están en turno y nadie puede. A quien escojas le pregunto enseguida.',
   ayuda: 'Alguien pidió ayuda y su tarea está parada hasta que le contestes.',
   vencida: 'Ya pasó la hora y la tarea sigue abierta.',
   callada: 'Ya avisé y nadie contestó. Si nadie la toma, se atrasa.',
@@ -46,9 +47,9 @@ export function Ficha({a, primera, dejar, gente, areas, zona, ahora, alLograr}: 
     a.tipo === 'fuente' && deAlla && <button key="orden" type="button" className="quieto" aria-expanded={abierto === 'orden'} onClick={abrir('orden')}>Convertir en orden</button>,
     a.app?.url && <a key="abrir" href={a.app.url} target="_top" className="quieto">Abrir {a.app.nombre}</a>,
     a.operacionId && !a.suelta && a.tipo !== 'lugar' && <Link key="ver" href={`/panel/eventos/${a.operacionId}`} className="quieto">Ver expediente</Link>,
-    ((sinRespuesta && a.propuesta) || a.tipo === 'ayuda') && <button key="otra" type="button" className="quieto" aria-expanded={abierto === 'gente'} onClick={abrir('gente')}>{a.propuesta ? 'Encargar a otra persona' : 'Encargar a alguien'}</button>,
+    ((sinRespuesta && a.propuesta) || a.tipo === 'ayuda' || a.tipo === 'quien') && <button key="otra" type="button" className="quieto" aria-expanded={abierto === 'gente'} onClick={abrir('gente')}>{a.propuesta ? 'Encargar a otra persona' : a.tipo === 'quien' ? 'Otra persona' : 'Encargar a alguien'}</button>,
     sinRespuesta && <button key="preguntar" type="button" className="quieto" disabled={ocupado} onClick={() => correr(() => accionRecordar(a.operacionId!, 'area', a.areaClave!))}>Preguntar cómo va</button>,
-    a.suelta && <button key="retirar" type="button" className="quieto" disabled={ocupado} onClick={() => correr(() => accionRetirar(a.operacionId!))}>Ya no hace falta</button>,
+    a.suelta && a.tipo !== 'quien' && <button key="retirar" type="button" className="quieto" disabled={ocupado} onClick={() => correr(() => accionRetirar(a.operacionId!))}>Ya no hace falta</button>,
   ].filter(Boolean);
   const enFila = otras.length === 1 && !deAlla;
   /** Lo que cambia algo más que esto se dice antes de tocarlo. */
@@ -68,7 +69,23 @@ export function Ficha({a, primera, dejar, gente, areas, zona, ahora, alLograr}: 
       {a.tipo === 'excepcion' && <Resolver id={a.excepcionId!} />}
       {a.tipo === 'foto' && <Revisar id={a.tareaIds[0]} titulo={a.titulo} fotos={a.fotos} alLograr={alLograr} />}
 
+      {/* Quién va se decide tocando a la persona: al lado está lo que contestó. */}
+      {a.posibles.length > 0 && (
+        <ul className="mt-3 divide-y divide-linea overflow-hidden rounded-lg border border-linea-2" aria-label="A quién mando">
+          {a.posibles.map((p) => (
+            <li key={p.id}>
+              <button type="button" disabled={ocupado} onClick={() => correr(() => accionAsignar(a.tareaIds, p.id))} className="flex min-h-13 w-full items-center gap-3 px-3 py-2 text-left transition-colors duration-100 hover:bg-suave disabled:opacity-60">
+                <Avatar nombre={p.nombre} className="size-8 text-xs" />
+                <span className="min-w-0 flex-1"><span className="block leading-snug font-medium">{p.nombre}</span><span className="block text-[0.8125rem] text-tinta-2">{p.como}</span></span>
+                <CaretRightIcon size={15} className="text-tinta-3" aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
       <div className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 max-[23.75rem]:gap-x-0.5 [&>.boton+.quieto]:ml-1 [&>.quieto:first-child]:-ml-1.5">
+        {a.tipo === 'quien' && a.suelta && <button type="button" className="boton boton-2 boton-chico" disabled={ocupado} onClick={() => correr(() => accionRetirar(a.operacionId!))}>Hoy no se puede</button>}
         {a.tipo === 'ayuda' && <button type="button" className={principal} aria-expanded={abierto === 'responder'} onClick={abrir('responder')}>Responder</button>}
         {sinRespuesta && a.propuesta && <button type="button" className={`${principal} !pl-2`} disabled={ocupado} onClick={() => correr(() => accionAsignar(a.tareaIds, a.propuesta!.id))}><Avatar nombre={a.propuesta.nombre} className="size-5 !bg-white text-[0.5625rem]" />{ocupado ? 'Enviando…' : `Encargar a ${a.propuesta.nombre.split(' ')[0]}`}</button>}
         {sinRespuesta && !a.propuesta && <button type="button" className={principal} aria-expanded={abierto === 'gente'} onClick={abrir('gente')}>Encargar a alguien</button>}

@@ -6,15 +6,27 @@ Una sola regla: **la Torre pregunta y espera respuesta. Si no llega, insiste; si
 
 | Paso | Qué dice la Torre | A quién | Qué lo cierra |
 |---|---|---|---|
-| 1. Pregunta | «Contar vasos, hasta mañana, 18:00» | Al área en turno | «Yo me encargo» |
-| 2. Insiste | «¿Quién se encarga?» | Al área | «Yo me encargo» o «No puedo» |
+| 1. Pregunta | «Contar vasos, hasta mañana, 18:00» | Al área en turno; si es una orden, a una sola persona | «Yo voy» o «En un rato» |
+| 2. Insiste | «¿Quién se encarga?» | Al área | «Yo voy» o «No puedo» |
 | 3. Sube | «Nadie se ha hecho cargo en Bodega» | A Gerencia | Encargársela a alguien con un toque |
-| 4. Sigue | «¿Cómo vas?», en el último tercio del plazo | A quien se hizo cargo | «Voy bien», terminarla o pedir ayuda |
+| 4. Sigue | «¿Cómo vas?», en el último tercio del plazo | A quien se hizo cargo | «Todavía voy», «Sí, ya está» o «No pude» |
 | 5. Comprueba | Contar, confirmar cada punto o tomar una foto | A quien la hace | Las fotos las mira otra persona: «Está bien» o «Falta algo» |
 | 6. Releva | «Antes de salir, dejas 2 tareas» | A quien termina su turno | Pasa al área con una nota; si no hay nadie, a Gerencia |
 | 7. Pasa lista | «Todo listo» o «falta 1 cosa: … (Luis)» | A Gerencia y al Dueño | Cada cosa que falte |
 
 Gerencia también tiene que contestar. Si alguien pide ayuda y no hay respuesta, la Torre le insiste y luego avisa al Dueño. «Lo estoy viendo» da tiempo y se lo dice a quien espera, pero no apaga el aviso para siempre.
+
+## La ley: siempre hay un nombre
+
+**Quien dijo «Yo voy» la tiene hasta que otra persona diga «Yo voy».** «Le dije a fulanito» no libera a nadie. Vive en `nucleo/pasar.ts`; quién la tiene mientras se pregunta es `tareas.sigueCon`.
+
+- Una orden se le pregunta a **una sola persona**: la que está en turno en esa área con menos entre manos.
+- «No puedo» busca a otra, o a la que diga. A quien ya dijo que no, no se le vuelve a preguntar.
+- Si no contesta, Torre insiste una vez y pasa a otra.
+- Si dijo que va, le pregunta «¿Ya está?» a la hora que prometió, o a la mitad del plazo. Si calla, pregunta a otra, pero sigue siendo suya.
+- Si nadie puede, decide Gerencia con un toque: ve a cada persona y lo que contestó. A la mitad del plazo sin nadie seguro, Gerencia ya lo sabe.
+- Cuando dicen «ya está», a quien pidió se le pregunta si llegó. «No ha llegado» vuelve a la misma persona; a la segunda, va a Gerencia.
+- Límite: si alguien se echa para atrás en el último minuto, Gerencia se entera justo a la hora.
 
 ## Órdenes, rutinas y piloto
 

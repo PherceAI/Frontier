@@ -59,27 +59,39 @@ Cada nota se puede resolver ahí mismo: **Preguntar al área** o **Preguntar a G
 
 Lo que no puede esperar a que alguien abra la app sale como aviso: queda en la campana y, si la persona lo activó, suena en su teléfono.
 
-## Empleado: Mi Turno Hoy
+## Empleado: Mi turno
 
-**Al abrir:** «Hola, Pepe», un interruptor para el turno y **una sola tarea**, la más urgente. Arriba qué hacer y cuánto tiempo queda; abajo con qué responder: teclado grande, cámara o un botón. Con las flechas pasa a otra y con «1 de 8» ve la lista completa.
+**Al abrir:** la cara de Torre. Si no hay nada, saluda («Buenas tardes, Pepe. ¿Qué tal? Por ahora todo tranquilo»). Si hay algo, lo pregunta. **Nunca dos preguntas a la vez**: lo demás queda guardado en «Mi día» y en «Eventos».
 
-| Situación | Qué pasa |
+| Situación | Qué ve |
 |---|---|
-| Nadie la tiene | **Yo me encargo**, **No puedo** o **Ya está hecha**. Si son varias del mismo evento, se toman juntas |
-| Se la encargaron | «Gabriel te la encargó. Confirma para que sepa que cuenta contigo» |
-| La Torre pregunta cómo va | **Voy bien**, sin salir de la tarea |
-| Tarea de confirmación | Marca cada punto («Pilas nuevas puestas») y luego **Marcar como lista** |
+| Alguien necesita algo | «Carla necesita esto. ¿Vas tú?»: **Yo voy**, **En un rato** o **No puedo** |
+| En un rato | 10, 20 o 30 minutos, solo los que caben en el plazo. A quien pidió se le dice la hora |
+| No puedo | «No pasa nada. ¿Qué hacemos?»: **Busca a alguien más**, **Que vaya Nelly** o **No hay o está dañado** |
+| Dijo que no puede, y nadie más ha dicho que va | «Le pregunté a Nelly. Hasta que diga que sí, sigue contigo», con **Al final voy yo** |
+| Otra persona la tomó | «Nelly va por la cuna. Ya no tienes que ir» |
+| Ya dijo que va | **Ya está**, y **No puedo** |
+| Torre pregunta cómo va | **Sí, ya está**, **Todavía voy** o **No pude** |
+| Tarea con puntos | Marca cada uno y la cierra |
 | Tarea con número | Cuenta con el teclado o toca **Hay 150**. Si falta, el botón cambia a **Avisar que faltan 30** |
-| Tarea con foto | **Tomar foto** abre la cámara; al elegirla se envía y la mira Gerencia. Si falta algo, vuelve con lo que hay que corregir |
-| Necesito ayuda | Motivos rápidos (falta material, está dañado, no alcanzo) y una nota opcional |
+| Tarea con foto | **Tomar foto** abre la cámara; al elegirla se envía y la mira Gerencia |
+| Está con una cosa y le piden otra | Una línea arriba, «Carla te necesita en otra cosa». No le quita lo que está haciendo |
 | Gerencia destrabó | La tarea vuelve con el mensaje: «Gerencia: llegan 30 alquilados mañana a las 9» |
 | Termina su turno | Ve lo que deja y escribe una nota para quien sigue |
-| Otro la cerró antes | «Ya lo cerró Pepito a las 10:42» |
-| Sin tareas | «Todo al día. Lo próximo: Prueba de sonido, viernes 15:00» |
-| Sin señal | Fase 1: «No se guardó, revisa tu señal» y se conserva lo escrito. Fase 4: se guarda y se envía al volver |
 | Cambió el evento | La tarea vuelve con «Personas: 150 → 160» |
+| Sin señal | «No se guardó, revisa tu señal» y se conserva lo escrito. Fase 4: se guarda y se envía al volver |
 
-Las tareas futuras van en la lista, sin botones. Una prueba de sonido no se puede cerrar tres días antes.
+Las tareas futuras van en «Mi día», sin botones. Una prueba de sonido no se puede cerrar tres días antes.
+
+### Pedir algo
+
+Una pregunta por pantalla: **¿Qué necesitas?** (o lo que más pide), **¿A quién se lo pido?** (solo si no se entiende; aprende de lo que ya se pidió antes) y **¿Para cuándo?**. El último toque lo envía. Se le pide a un área y Torre escoge a quién preguntarle.
+
+Quien pidió ve en vivo quién lo tiene, y en «Todo lo que pasó», cada paso con su hora. Al final, «Pepe dice que ya está. ¿Llegó bien?»: **Sí, gracias** o **No ha llegado**.
+
+### Eventos
+
+`/turno/eventos` es el cuaderno para todo el equipo: qué toca hoy, qué viene y qué necesita cada evento, **sin un precio ni el teléfono del cliente**. Lo de hoy se ve completo, con lo que le toca a su área; lo de otros días, en una línea; el mes, detrás de un botón. Lo que no tiene anticipo dice «Sin confirmar». Al tocar un evento se abre su orden de pedido y, debajo, «Quién hace qué», área por área.
 
 ## Gerencia
 

@@ -325,7 +325,7 @@ CREATE TABLE documentos (
 
 -- Migración 0004: quién responde por cada tarea y si contestó.
 ALTER TABLE tareas ADD COLUMN puntos text[] NOT NULL DEFAULT '{}',   -- lo que se confirma uno por uno
-  ADD COLUMN tomada_en timestamptz, ADD COLUMN asignada_por uuid,    -- «Yo me encargo»; quién se la encargó
+  ADD COLUMN tomada_en timestamptz, ADD COLUMN asignada_por uuid,    -- «Yo voy»; quién se la encargó
   ADD COLUMN pregunta_en timestamptz, ADD COLUMN respuesta_en timestamptz,
   ADD COLUMN relevo text,                                            -- nota del turno anterior
   ADD COLUMN por_revisar boolean NOT NULL DEFAULT false, ADD COLUMN revisada_por uuid, ADD COLUMN revisada_en timestamptz,
@@ -342,6 +342,14 @@ CREATE TABLE numeros_dia (
   PRIMARY KEY (empresa_id, fuente, dia)
 );
 ALTER TABLE fuentes ADD COLUMN numeros jsonb;                        -- cómo se llama cada número y qué conviene
+
+-- Migración 0009: coordinarse. A quién se le pregunta (tomada_por sin tomada_en) y de quién es mientras tanto (sigue_con).
+ALTER TABLE tareas ADD COLUMN sigue_con uuid,                        -- dijo «yo voy» y luego «no puedo»: es suya hasta que otra persona diga que va
+  ADD COLUMN no_pueden uuid[] NOT NULL DEFAULT '{}',                 -- quienes ya dijeron que no, o no contestaron
+  ADD COLUMN promete_en timestamptz,                                 -- «en un rato»: la hora que prometió
+  ADD COLUMN reclamos integer NOT NULL DEFAULT 0,                    -- cuántas veces dijeron «no ha llegado»
+  ADD COLUMN recibida_en timestamptz;                                -- quien la pidió dijo que llegó
+ALTER TABLE bloqueos ADD COLUMN sin_quien boolean NOT NULL DEFAULT false;  -- no falta nada: falta quién vaya
 ```
 
 ## Configuración en JSON

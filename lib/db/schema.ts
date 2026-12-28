@@ -321,6 +321,12 @@ export const tareas = pgTable('tareas', {
   tomadaPor: uuid(),
   tomadaEn: hora(),
   asignadaPor: uuid(),
+  /** Dijo «yo voy» y ya no puede, o dejó de contestar: sigue siendo suya hasta que otra persona diga que va. */
+  sigueCon: uuid(),
+  /** Quienes ya dijeron que no pueden, o no contestaron. A ellos no se les vuelve a preguntar. */
+  noPueden: uuid().array().notNull().default(sql`'{}'::uuid[]`),
+  /** «En un rato»: a esta hora Torre pregunta si ya está. */
+  prometeEn: hora(),
   /** Toda pregunta espera respuesta: si la última pregunta es más nueva que la última respuesta, hay silencio. */
   preguntaEn: hora(),
   respuestaEn: hora(),
@@ -336,6 +342,10 @@ export const tareas = pgTable('tareas', {
   porRevisar: boolean().notNull().default(false),
   revisadaPor: uuid(),
   revisadaEn: hora(),
+  /** Veces que quien la pidió dijo que no había llegado. */
+  reclamos: integer().notNull().default(0),
+  /** Quien la pidió dijo que llegó bien. */
+  recibidaEn: hora(),
 }, (t) => [
   unique().on(t.operacionId, t.clave),
   unique().on(t.empresaId, t.id),
@@ -365,6 +375,8 @@ export const bloqueos = pgTable('bloqueos', {
   resueltoPor: uuid(),
   resueltoEn: hora(),
   solucion: text(),
+  /** No falta una cosa, falta quién vaya: se resuelve cuando alguien dice «yo voy». */
+  sinQuien: boolean().notNull().default(false),
 }, (t) => [aTarea(t), uniqueIndex('bloqueo_abierto').on(t.tareaId).where(sql`${t.resueltoEn} is null`)]);
 
 export const evidencias = pgTable('evidencias', {

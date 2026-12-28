@@ -1,6 +1,6 @@
-import {and, asc, eq, inArray, ne, or} from 'drizzle-orm';
-import {operacionVersiones, recursos, reservas, tareas, usuarioAreas, usuarios} from '../lib/db/schema.ts';
-import {ErrorNucleo, idActor, operacionDe, type Ctx} from './ctx.ts';
+import {and, asc, eq} from 'drizzle-orm';
+import {operacionVersiones, recursos, reservas, usuarios} from '../lib/db/schema.ts';
+import {ErrorNucleo, operacionDe, type Ctx} from './ctx.ts';
 import {esEncargo} from './reglas.ts';
 
 // La orden de pedido: la hoja que se pega en la cocina y se manda al grupo. Sale sola de lo que se cotizó.
@@ -29,14 +29,8 @@ export interface OrdenPedido {
 export async function ordenDe(ctx: Ctx, id: string): Promise<OrdenPedido> {
   const op = await operacionDe(ctx, id);
   if (esEncargo(op)) throw new ErrorNucleo('Ese expediente no existe.');
-  if (ctx.actor.perfil === 'empleado') {
-    // Quien tiene algo que hacer en ese evento, por su área o porque se lo encargaron.
-    const mias = await ctx.db.select({id: usuarioAreas.areaId}).from(usuarioAreas).where(eq(usuarioAreas.usuarioId, idActor(ctx)));
-    const [toca] = await ctx.db.select({id: tareas.id}).from(tareas).where(and(
-      eq(tareas.operacionId, id), ne(tareas.estado, 'cancelada'), or(eq(tareas.tomadaPor, idActor(ctx)), mias.length ? inArray(tareas.areaId, mias.map((a) => a.id)) : undefined),
-    )).limit(1);
-    if (!toca) throw new ErrorNucleo('Ese evento no está a tu cargo.');
-  }
+  // La lee cualquiera del equipo: quien no tiene nada que hacer ahí también pregunta qué hay. Lo que venció sin confirmar ya no es un evento.
+  if (ctx.actor.perfil === 'empleado' && op.estado === 'expirada') throw new ErrorNucleo('Ese evento ya no va.');
   const [[{datos}], lugares, [responde]] = await Promise.all([
     ctx.db.select({datos: operacionVersiones.datos}).from(operacionVersiones).where(and(eq(operacionVersiones.operacionId, id), eq(operacionVersiones.version, op.versionActual))),
     ctx.db.select({nombre: recursos.nombre}).from(reservas).innerJoin(recursos, eq(recursos.id, reservas.recursoId)).where(eq(reservas.operacionId, id)).orderBy(asc(recursos.orden)),

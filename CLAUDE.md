@@ -11,10 +11,16 @@ Lee `README.md`, `PRODUCT.md` y `DESIGN.md`. El plan completo está en `docs/05-
   - El total lo suma el servidor con los precios de cada línea (`exigirCuadre`); solo se escribe a mano si no hay precios. En una estadía, las habitaciones y la comida se cobran por noche o por día (`veces`, y `repite` en el rubro). La lista de menús y precios (`carta`) se llena sola al cotizar.
   - El cliente acepta **una versión exacta** en `/c/…`, un enlace firmado y sin cuenta (`lib/auth/enlace-cliente.ts`). Si después cambia algo, hay que mandarle la nueva.
   - Un pago se guarda una sola vez aunque se toque dos, con su medio y la foto. No se borra: se anula y queda el rastro.
-  - La orden de pedido (`/orden/[id]`) sale de lo cotizado, **sin un solo precio**. La ven Gerencia, Dirección y quien tenga una tarea en ese evento.
+  - La orden de pedido (`/orden/[id]`) sale de lo cotizado, **sin un solo precio**. La ve todo el equipo.
   - Los detalles que se confunden (el color de los listones) son datos con nombre, no notas: van en la orden, en la tarea de quien monta y en lo que acepta el cliente.
   - `lib/evento.ts` dice qué sigue en cada evento: una frase y un solo botón.
   - Supuestos por confirmar: 50 % de anticipo, 48 horas de apartado y que solo Gerencia y Dirección cotizan.
+- **El equipo se coordina** (28 de diciembre de 2026, **publicado ese mismo día**; falta verlo en teléfonos reales). `/turno` abre con la cara: saluda, o hace una sola pregunta («Carla necesita esto. ¿Vas tú?»: Yo voy, En un rato, No puedo).
+  - **La ley: quien dijo «Yo voy» la tiene hasta que otra persona diga que va.** Siempre hay un nombre. Las reglas están en `nucleo/pasar.ts` y contadas en `docs/06`.
+  - Quien pide lo hace paso a paso (`app/turno/pedir.tsx`), ve en vivo quién lo tiene (`lib/pedido.ts`) y dice si llegó. Las frases de Torre van en `lib/guia.ts` y `lib/pedido.ts`, nunca en la pantalla.
+  - Si nadie puede, en `/torre` sale «¿Quién va por…?» con lo que contestó cada persona (`parte.ts`, tipo `quien`).
+  - **Calendario para todo el equipo** (`/turno/eventos`, `nucleo/agenda.ts`): sin precios ni teléfonos. En la orden de pedido, el empleado ve «Quién hace qué».
+  - «Mi turno» se actualiza cada 3 segundos (`Vivo`).
 - Comunicación y cumplimiento (`nucleo/cumplimiento.ts`, `nucleo/vigilante.ts`): la Torre pregunta, espera respuesta, insiste y sube. Lee `docs/06-ciclo-de-cumplimiento.md` antes de tocar avisos o tareas.
 - Sigue, cuando la persona lo pida: marcar en la orden lo que cambió y que cocina diga «recibido», horario de la semana, subir la orden en Excel y el cierre del evento. Órdenes de compra: sin empezar.
 - Las proporciones del hotel (1 camarero por 15 personas, 2 toallas por huésped), los `puntos` de cada tarea y los tiempos de espera son supuestos: la persona los confirmará.

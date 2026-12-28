@@ -126,7 +126,22 @@ function buscarPersona(t: string, personas: Oido['personas']) {
 }
 
 /** Todas las formas de nombrar un área, la más larga primero: «audio y video» antes que «audio». */
-const nombresDeArea = (o: Oido) => o.areas.flatMap((a) => [llano(a.nombre), ...(o.alias[a.clave] ?? [])].map((n) => ({n, a}))).sort((x, y) => y.n.length - x.n.length);
+const nombresDeArea = (o: Pick<Oido, 'areas' | 'alias'>) => o.areas.flatMap((a) => [llano(a.nombre), ...(o.alias[a.clave] ?? [])].map((n) => ({n, a}))).sort((x, y) => y.n.length - x.n.length);
+
+const VACIAS = new Set(['para', 'con', 'una', 'uno', 'unos', 'unas', 'los', 'las', 'del', 'que', 'por', 'favor', 'habitacion', 'cuarto', 'piso', 'necesito', 'llevar', 'traer', 'subir', 'poner']);
+const claves = (s: string) => llano(s).split(/[^a-z0-9]+/).filter((x) => x.length > 2 && !VACIAS.has(x) && !/^\d+$/.test(x)).map((x) => x.replace(/(?<=[a-z]{3})e?s$/, ''));
+
+/** «Una cuna para la 704, a las 5»: qué, a qué área y para cuándo. Lo que no se entiende queda en nulo y se pregunta. `antes`: lo que ya se ha pedido, lo último primero; de ahí aprende quién hace cada cosa. */
+export function entenderPedido(texto: string, o: Pick<Oido, 'areas' | 'alias' | 'ahora' | 'zona'>, antes: {titulo: string; areaId: string}[] = []): {titulo: string; areaId: string | null; venceEn: Date | null} {
+  const r = new Resto(texto.replace(/[¿?¡!]/g, ' '));
+  const venceEn = leerCuando(r, o.ahora, o.zona);
+  r.sacar(/^(?:(?:torre|oye|hola|por favor|porfa|necesito|quiero|que|me|pide|pidele)[, ]+)+/);
+  const de = nombresDeArea(o).find(({n}) => palabra(n).test(r.llano))?.a.id ?? null;
+  for (const {n} of nombresDeArea(o)) if (r.sacar(new RegExp(`^(?:a |al )(?:los |las |la |el )?${n.replace(/ +/g, ' +')}(?=[ ,:]|$)[ ,:]*(?:que )?`))) break;
+  const titulo = conMayuscula(enInfinitivo(r.texto.replace(/^[,.:; ]+|[,.:; ]+$/g, '').replace(/\s+([,.])/g, '$1'))).slice(0, 120);
+  const dice = claves(titulo);
+  return {titulo, venceEn, areaId: de ?? antes.find((a) => claves(a.titulo).some((x) => dice.includes(x)))?.areaId ?? null};
+}
 
 export function entender(texto: string, o: Oido): Entendido {
   const r = new Resto(texto.replace(/[¿?¡!]/g, ' '));

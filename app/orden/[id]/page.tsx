@@ -5,10 +5,12 @@ import {empresaActual, requerir} from '@/lib/auth/cookies.ts';
 import {cuantoDe} from '@/lib/cotizar.ts';
 import {fechaLarga, horaLocal, horario, variosDias} from '@/lib/fechas.ts';
 import {cuantosSon, numeroDe, textoDeOrden} from '@/lib/orden.ts';
+import {quienHaceQue} from '@/nucleo/agenda.ts';
 import {ErrorNucleo} from '@/nucleo/ctx.ts';
 import {ordenDe} from '@/nucleo/orden.ts';
 import {cotizaDe} from '@/rubros/index.ts';
 import {Barra} from './barra.tsx';
+import {QuienHaceQue} from './quien.tsx';
 
 export const metadata: Metadata = {title: 'Orden de pedido'};
 export const viewport: Viewport = {themeColor: '#ffffff'};
@@ -17,8 +19,8 @@ const Fila = ({nombre, children}: {nombre: string; children: React.ReactNode}) =
 const Parte = ({titulo, children}: {titulo: string; children: React.ReactNode}) => <section className="border-t border-tinta pt-3 pb-4"><h2 className="text-lg font-semibold">{titulo}</h2>{children}</section>;
 
 /** La hoja que se pega en la cocina: letra grande, el orden de siempre y ni un precio. */
-export default async function Orden({params}: {params: Promise<{id: string}>}) {
-  const {id} = await params;
+export default async function Orden({params, searchParams}: {params: Promise<{id: string}>; searchParams: Promise<{de?: string}>}) {
+  const [{id}, {de}] = await Promise.all([params, searchParams]);
   const ctx = await requerir('gerencia', 'dueno', 'empleado');
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const [e, o] = await Promise.all([empresaActual(), ordenDe(ctx, id).catch((err) => { if (err instanceof ErrorNucleo) return null; throw err; })]);
@@ -27,10 +29,12 @@ export default async function Orden({params}: {params: Promise<{id: string}>}) {
   const menu = cotizaDe(e.rubro).menu.categoria;
   const [comida, otros] = [o.items.filter((i) => i.categoria === menu), o.items.filter((i) => i.categoria !== menu)];
   const empleado = ctx.actor.perfil === 'empleado';
+  // Quien coordina ya lo ve en el expediente.
+  const hacen = empleado ? await quienHaceQue(ctx, id) : [];
   return (
     <main className="mx-auto max-w-2xl px-4 pt-3 pb-10 sm:pt-6">
       <Refrescar segundos={30} />
-      <Barra volver={empleado ? '/turno' : `/panel/eventos/${id}`} texto={textoDeOrden(o, {zona, menu})} />
+      <Barra volver={!empleado ? `/panel/eventos/${id}` : de === 'eventos' ? '/turno/eventos' : '/turno'} texto={textoDeOrden(o, {zona, menu})} />
       <article className="hoja papel px-5 text-[1.0625rem] sm:px-8">
         <header className="py-5">
           <p className="text-tinta-2">Orden de pedido {numeroDe(o.numero)}{o.version > 1 && `, versión ${o.version}`}</p>
@@ -52,6 +56,7 @@ export default async function Orden({params}: {params: Promise<{id: string}>}) {
         {o.notas && <Parte titulo="No olvidar"><p className="mt-1 whitespace-pre-line">{o.notas}</p></Parte>}
         <footer className="border-t border-tinta py-4 text-tinta-2">Responde <span className="font-semibold text-tinta">{o.responde ?? 'Gerencia'}</span></footer>
       </article>
+      <QuienHaceQue areas={hacen} ahora={ctx.ahora} zona={zona} />
     </main>
   );
 }

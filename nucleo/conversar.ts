@@ -72,7 +72,7 @@ async function contestar(ctx: Ctx, e: Entendido, p: Parte, lasAreas: {id: string
   const deFuente = (f: Fuente): Linea[] => (f.estado !== 'viva' ? [] : f.pulso!.pendientes.map((x) => ({texto: x.texto, detalle: x.monto === undefined ? f.nombre : `${enNumero(x.monto, '$')}, ${f.nombre}`, nivel: x.nivel === 'urgente' ? 'naranja' as const : x.nivel === 'atencion' ? 'amarillo' as const : 'verde' as const})));
   const deLuces = (luces: Parte['areas'][number]['luces']): Linea[] => [...luces].sort((a, b) => a.venceEn.getTime() - b.venceEn.getTime()).map((l) => ({
     texto: l.titulo, areaClave: l.areaClave, nivel: l.nivel,
-    detalle: `${l.quien ? (l.confirmada ? l.quien : `${corto(l.quien)} no confirma`) : 'Sin dueño'}, ${l.venceEn < ahora ? `se atrasó ${faltan(l.venceEn, ahora).replace('hace ', '')}` : `vence ${faltan(l.venceEn, ahora)}`}`,
+    detalle: `${l.sinQuien ? 'Nadie puede ahora' : l.quien ? (l.confirmada ? l.quien : `${corto(l.quien)} no confirma`) : 'Sin dueño'}, ${l.venceEn < ahora ? `se atrasó ${faltan(l.venceEn, ahora).replace('hace ', '')}` : `vence ${faltan(l.venceEn, ahora)}`}`,
   }));
 
   switch (e.tipo) {
@@ -103,7 +103,7 @@ async function contestar(ctx: Ctx, e: Entendido, p: Parte, lasAreas: {id: string
       const a = area!;
       const fuente = p.fuentes.find((f) => f.areaClave === a.clave && f.estado === 'viva');
       const tarde = a.luces.filter((l) => l.venceEn < ahora).length;
-      return di(`${a.enTurno.length ? `En ${a.nombre} ${a.enTurno.length === 1 ? 'está' : 'están'} ${juntar(a.enTurno)}` : `${a.nombre} no tiene a nadie en turno`}. ${a.luces.length ? `${n(a.luces.length, 'cosa abierta', 'cosas abiertas')}${tarde ? `, ${n(tarde, 'atrasada', 'atrasadas')}` : ', todas a tiempo'}` : 'Sin nada abierto'}.${fuente ? ` ${fuente.pulso!.frase}` : ''}`, [...deLuces(a.luces), ...(fuente ? deFuente(fuente) : [])]);
+      return di(`${a.enTurno.length ? `En ${a.nombre} ${a.enTurno.length === 1 ? 'está' : 'están'} ${juntar(a.enTurno)}` : `${a.nombre} no tiene a nadie en turno`}. ${a.luces.length ? `${n(a.luces.length, 'cosa abierta', 'cosas abiertas')}${tarde ? `, ${n(tarde, 'atrasada', 'atrasadas')}` : a.luces.length === 1 ? ', a tiempo' : ', todas a tiempo'}` : 'Sin nada abierto'}.${fuente ? ` ${fuente.pulso!.frase}` : ''}`, [...deLuces(a.luces), ...(fuente ? deFuente(fuente) : [])]);
     }
     case 'fuente': {
       const f = p.fuentes.find((x) => x.clave === e.clave)!;

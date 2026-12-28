@@ -1,19 +1,20 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {and, eq} from 'drizzle-orm';
+import {and, eq, like} from 'drizzle-orm';
 import {areas, avisos, operaciones, rutinas, tareas, usuarios} from '../lib/db/schema.ts';
 import {verificarBitacora} from '../nucleo/bitacora.ts';
 import {actividad, encargosAbiertos, franjas, miTurno, porCobrar} from '../nucleo/consultas.ts';
 import {loQueHayEntre} from '../nucleo/cuaderno.ts';
 import type {Ctx} from '../nucleo/ctx.ts';
-import {encargar, encargosCerrados, guardarRutina, misPedidos, pausarRutina, quienPuede, retirar, rutinasDe} from '../nucleo/encargos.ts';
+import {encargar, encargosCerrados, guardarRutina, misPedidos, pausarRutina, retirar, rutinasDe} from '../nucleo/encargos.ts';
 import {guardarPulsos} from '../nucleo/fuentes.ts';
 import {marcarTurno} from '../nucleo/personal.ts';
+import {quienPuede} from '../nucleo/pasar.ts';
 import {cambiarPiloto} from '../nucleo/piloto.ts';
 import {reservar} from '../nucleo/reservas.ts';
 import {aprobar, cerrar, devolver, reportar, responder, tomar} from '../nucleo/tareas.ts';
 import {revisar} from '../nucleo/vigilante.ts';
-import {en, evento, HOY, masHoras, montar} from './ayuda.mts';
+import {en, evento, HOY, listo, masHoras, montar} from './ayuda.mts';
 
 // HOY es lunes a las 10:00.
 async function casa() {
@@ -46,7 +47,8 @@ test('una orden se confirma, se pregunta, se termina y se le avisa a quien la pi
   assert.deepEqual(await pasa(1), ['1 Rosa: Gabriel espera que confirmes']);
   await tomar(a(rosa, 1.1), o.tareaId);
   assert.equal((await t(o.tareaId)).estado, 'en_proceso');
-  assert.deepEqual(await pasa(4), ['1 Rosa: ¿Cómo vas con «Cambiar el foco de la 204»?']);
+  assert.deepEqual(await pasa(2), [], 'recién dijo que va: no se le pregunta a cada rato');
+  assert.deepEqual(await pasa(4), ['1 Rosa: ¿Ya está «Cambiar el foco de la 204»?']);
   await responder(a(rosa, 4.1), o.tareaId);
   await cerrar(a(rosa, 4.5), o.tareaId, {});
   assert.deepEqual(await pasa(4.6), ['1 Gabriel: Listo: «Cambiar el foco de la 204»']);
@@ -76,9 +78,9 @@ test('si nadie contesta sube; el plazo corto se espera corto', async () => {
   const {gerencia, rosa, area, pasa} = await casa();
   await marcarTurno(rosa, true);
   await encargar(gerencia, {titulo: 'Secar el piso del lobby', areaId: area('limpieza'), venceEn: masHoras(HOY, 1), critica: true});
-  assert.deepEqual(await pasa(0), ['1 Rosa: Secar el piso del lobby']);
-  assert.deepEqual(await pasa(0.2), ['1 Rosa: ¿Quién se encarga?'], 'a los 12 minutos, un quinto del plazo');
-  assert.deepEqual(await pasa(0.4), ['2 Gabriel: Nadie se ha hecho cargo en Limpieza']);
+  assert.deepEqual(await pasa(0), ['1 Rosa: Gabriel necesita «Secar el piso del lobby»'], 'se le pregunta a una persona, no al área');
+  assert.deepEqual(await pasa(0.2), ['1 Rosa: Torre espera que confirmes'], 'a los 12 minutos, un quinto del plazo');
+  assert.deepEqual(await pasa(0.4), ['2 Gabriel: Rosa no ha confirmado'], 'no hay nadie más a quien preguntarle');
   assert.deepEqual((await pasa(1.02)).filter((x) => x.startsWith('3')), ['3 Dora: Limpieza no ha confirmado 1 tarea', '3 Gabriel: Limpieza no ha confirmado 1 tarea'], 'es urgente: también lo sabe Dirección');
 });
 
@@ -89,24 +91,29 @@ test('lo que no es urgente no despierta a Dirección', async () => {
   for (const h of [0, 0.5, 1, 2.1, 6]) for (const x of await pasa(h)) assert.doesNotMatch(x, /^3|Dora/);
 });
 
-test('con el piloto encendido, la Torre se lo encarga a quien está en turno con menos trabajo', async () => {
-  const {gerencia, rosa, luis, area, a, pasa, t, db, empresaId} = await casa();
-  await marcarTurno(rosa, true);
-  await marcarTurno(luis, true);
-  const suya = await encargar(gerencia, {titulo: 'Limpiar vidrios', areaId: area('limpieza'), venceEn: masHoras(HOY, 8)});
-  await tomar(rosa, suya.tareaId);
-  await assert.rejects(cambiarPiloto(rosa, true), /permiso/);
+test('con el piloto encendido, lo de un evento que nadie toma se lo encarga a quien está en turno con menos trabajo', async () => {
+  const {gerencia, pepe, ana, a, t, db, empresaId} = await listo();
+  const [bodega] = await db.select().from(areas).where(and(eq(areas.empresaId, empresaId), eq(areas.clave, 'bodega')));
+  await marcarTurno(a(pepe, -72), true);
+  await marcarTurno(a(ana, -72), true);
+  const suya = await encargar(a(gerencia, -72), {titulo: 'Barrer la bodega', areaId: bodega.id, usuarioId: pepe.actor.id, venceEn: a(gerencia, -60).ahora});
+  await tomar(a(pepe, -72), suya.tareaId);
+  await assert.rejects(cambiarPiloto(pepe, true), /permiso/);
   await cambiarPiloto(gerencia, true);
-  assert.equal(await quienPuede(gerencia, area('limpieza')), luis.actor.id, 'Rosa ya tiene algo');
-  const o = await encargar(gerencia, {titulo: 'Reponer jabón', areaId: area('limpieza'), venceEn: masHoras(HOY, 5)});
-  await pasa(0); await pasa(1);
-  assert.deepEqual(await pasa(2), ['1 Luis: Torre te encargó «Reponer jabón»'], 'a Gerencia no se la molesta');
-  assert.equal((await t(o.tareaId)).tomadaPor, luis.actor.id);
-  await pasa(3);
-  assert.ok((await pasa(4)).includes('2 Gabriel: Luis no ha confirmado'), 'si tampoco contesta, sube');
-  const reciente = await actividad(a(gerencia, 4), 40);
-  assert.ok(reciente.some((x) => x.accion === 'tarea_asignada' && x.solo));
-  await cambiarPiloto(a(gerencia, 4), false);
+  assert.equal(await quienPuede(gerencia, bodega.id), ana.actor.id, 'Pepe ya tiene algo');
+  for (const h of [-72, -71, -70]) await revisar(a(gerencia, h));
+  const vasos = await t('menaje.vasos');
+  assert.equal(vasos.tomadaPor, ana.actor.id);
+  assert.equal(vasos.tomadaEn, null, 'todavía tiene que decir que va');
+  const deQuien = async (clave: string) => (await db.select({nombre: usuarios.nombre}).from(avisos).innerJoin(usuarios, eq(usuarios.id, avisos.usuarioId)).where(and(eq(avisos.empresaId, empresaId), like(avisos.clave, `${clave}%`)))).map((x) => x.nombre);
+  assert.deepEqual(await deQuien('silencio:'), [], 'a Gerencia no se la molesta');
+  assert.ok((await actividad(a(gerencia, -70), 40)).some((x) => x.accion === 'tarea_asignada' && x.solo));
+  for (const h of [-69, -68]) await revisar(a(gerencia, h));
+  assert.equal((await t('menaje.vasos')).tomadaPor, pepe.actor.id, 'si no contesta, sigue con otra persona');
+  // De noche no se despierta a Gerencia: se entera en la mañana.
+  for (const h of [-67, -66, -58]) await revisar(a(gerencia, h));
+  assert.ok((await deQuien('silencio:')).includes('Gabriel'), 'y si tampoco, sube');
+  await cambiarPiloto(a(gerencia, -66), false);
   assert.ok((await verificarBitacora({db, empresaId} as Ctx)).ok);
 });
 

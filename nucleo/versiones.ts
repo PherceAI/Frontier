@@ -165,7 +165,7 @@ export async function publicarVersion(ctx: Ctx, id: string, n: NuevaOperacion, m
       const soltar = (solucion: string) => tx.db.update(bloqueos).set({resueltoPor: idActor(tx), resueltoEn: tx.ahora, solucion}).where(and(eq(bloqueos.tareaId, t!.id), isNull(bloqueos.resueltoEn)));
       const poner = (cambio: Partial<Tarea>) => tx.db.update(tareas).set({versionOperacion: version, ...cambio}).where(eq(tareas.id, t!.id));
       // Lo que cambió vuelve a preguntarse: la respuesta anterior era para otra cosa.
-      const suelta = {tomadaPor: null, tomadaEn: null, asignadaPor: null, preguntaEn: null, respuestaEn: null, cerradaPor: null, cerradaEn: null, porRevisar: false, revisadaPor: null, revisadaEn: null, nota: null, relevo: null};
+      const suelta = {tomadaPor: null, tomadaEn: null, asignadaPor: null, preguntaEn: null, respuestaEn: null, cerradaPor: null, cerradaEn: null, porRevisar: false, revisadaPor: null, revisadaEn: null, nota: null, relevo: null, sigueCon: null, noPueden: [], prometeEn: null};
       const limpia = {...suelta, estado: 'pendiente' as EstadoTarea, cantidadContada: null, cambio: null};
       if (paso.accion === 'cancelar') { await soltar('Ya no hace falta'); await poner({estado: 'cancelada', porRevisar: false}); continue; }
 

@@ -138,7 +138,7 @@ export async function repartir(db: Db, enviar: Enviar, ahora: Date, porOtro?: En
 // ---------- lo de cada persona ----------
 
 export function misAvisos(ctx: Ctx) {
-  return ctx.db.select({id: avisos.id, nivel: avisos.nivel, titulo: avisos.titulo, texto: avisos.texto, operacionId: avisos.operacionId, en: avisos.creadoEn, leidoEn: avisos.leidoEn}).from(avisos)
+  return ctx.db.select({id: avisos.id, clave: avisos.clave, nivel: avisos.nivel, titulo: avisos.titulo, texto: avisos.texto, operacionId: avisos.operacionId, en: avisos.creadoEn, leidoEn: avisos.leidoEn}).from(avisos)
     .where(and(eq(avisos.empresaId, ctx.empresaId), eq(avisos.usuarioId, idActor(ctx)))).orderBy(desc(avisos.creadoEn)).limit(25);
 }
 

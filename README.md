@@ -1,6 +1,6 @@
 # Torre de Control
 
-Avisa antes de que un evento falle. Al confirmar un evento o un grupo, cada área recibe sola sus tareas con hora y prueba de cumplimiento. El empleado las cierra o pide ayuda, Gerencia cotiza, cobra y sigue cada evento en un solo cuaderno, y el Dueño ve si puede estar tranquilo.
+Avisa antes de que un evento falle. Al confirmar un evento o un grupo, cada área recibe sola sus tareas con hora y prueba de cumplimiento. El equipo se las reparte («Yo voy», «En un rato», «No puedo»), se pide cosas entre áreas y ve el calendario de eventos; Gerencia cotiza, cobra y sigue cada evento en un solo cuaderno, y el Dueño ve si puede estar tranquilo.
 
 ## Arrancar
 

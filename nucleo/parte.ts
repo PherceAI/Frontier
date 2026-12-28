@@ -16,7 +16,7 @@ const HORA = 3_600_000;
 /** Algo que no avanza hasta que alguien decida. */
 export interface Asunto {
   clave: string;
-  tipo: 'ayuda' | 'callada' | 'vencida' | 'foto' | 'excepcion' | 'lugar' | 'fuente';
+  tipo: 'ayuda' | 'quien' | 'callada' | 'vencida' | 'foto' | 'excepcion' | 'lugar' | 'fuente';
   nivel: Nivel;
   titulo: string;
   porque: string;
@@ -28,6 +28,8 @@ export interface Asunto {
   suelta: boolean;
   /** A quién le daría la Torre lo que no tiene dueño, y por qué. */
   propuesta: {id: string; nombre: string; porque: string} | null;
+  /** Solo en «quien»: a quién se puede mandar y qué contestó cada persona. */
+  posibles: {id: string; nombre: string; como: string}[];
   /** Solo en «ayuda»: lo que falta y si alguien ya dijo que lo está viendo. */
   faltante: number | null;
   atendida: boolean;
@@ -74,13 +76,17 @@ export async function parte(ctx: Ctx) {
   const nombreDe = new Map(areas.map((a) => [a.clave, a.nombre]));
 
   const asuntos: Asunto[] = [];
-  const nada = {area: null, areaClave: null, tareaIds: [], operacionId: null, suelta: false, propuesta: null, faltante: null, atendida: false, excepcionId: null, origen: null, acciones: [], app: null, monto: null, fotos: [] as string[]};
+  const nada = {area: null, areaClave: null, tareaIds: [], operacionId: null, suelta: false, propuesta: null, posibles: [], faltante: null, atendida: false, excepcionId: null, origen: null, acciones: [], app: null, monto: null, fotos: [] as string[]};
   const deLuz = (f: Franja, l: Luz) => {
     const suelta = esEncargo(f);
     const comun = {...nada, area: l.area, areaClave: l.areaClave, tareaIds: [l.id], operacionId: f.id, suelta, nivel: l.nivel};
     const para = suelta ? `Era para ${cuando(l.venceEn, ctx.ahora, zona)}` : `Para «${f.titulo}», ${f.inicio > ctx.ahora ? `empieza ${faltan(f.inicio, ctx.ahora)}` : f.fin > ctx.ahora ? 'que está en curso' : 'que ya terminó'}`;
     if (l.porRevisar) return asuntos.push({...comun, clave: `foto:${l.id}`, tipo: 'foto', nivel: 'amarillo', titulo: `Mira la foto de «${l.titulo}»`, porque: `${l.quien ?? l.area} la mandó${suelta ? '' : `, para «${f.titulo}»`}.`});
     if (l.estado === 'verificada' || l.activaEn > ctx.ahora) return;
+    if (l.estado === 'bloqueada' && l.sinQuien) return asuntos.push({
+      ...comun, clave: `quien:${l.id}`, tipo: 'quien', titulo: `¿Quién va por «${l.titulo}»?`, atendida: l.atendida,
+      porque: `${l.motivo}. ${suelta ? `Lo espera ${corto(f.cliente)}, para ${cuando(l.venceEn, ctx.ahora, zona)}` : para}.`,
+    });
     if (l.estado === 'bloqueada') return asuntos.push({
       ...comun, clave: `ayuda:${l.id}`, tipo: 'ayuda', titulo: `${l.area}: ${(l.motivo ?? 'pidió ayuda').toLowerCase()}`, atendida: l.atendida, faltante: l.contada !== null && l.requerida !== null ? l.requerida - l.contada : null,
       porque: `${l.quien ?? l.area} espera respuesta en «${l.titulo}». ${suelta ? `Es para ${cuando(l.venceEn, ctx.ahora, zona)}` : para}.`,
@@ -98,6 +104,16 @@ export async function parte(ctx: Ctx) {
   if (porVer.length) {
     const fotos = await ctx.db.select({id: evidencias.id, tareaId: evidencias.tareaId}).from(evidencias).where(and(eq(evidencias.empresaId, ctx.empresaId), inArray(evidencias.tareaId, porVer.flatMap((a) => a.tareaIds)))).orderBy(desc(evidencias.subidaEn));
     for (const a of porVer) a.fotos = fotos.filter((f) => a.tareaIds.includes(f.tareaId)).map((f) => f.id);
+  }
+  const sinQuien = asuntos.filter((a) => a.tipo === 'quien');
+  if (sinQuien.length) {
+    const dijeron = await ctx.db.select({tareaId: bitacora.tareaId, accion: bitacora.accion, actorId: bitacora.actorId, detalle: bitacora.detalle}).from(bitacora)
+      .where(and(eq(bitacora.empresaId, ctx.empresaId), inArray(bitacora.tareaId, sinQuien.flatMap((a) => a.tareaIds)), inArray(bitacora.accion, ['tarea_pasada', 'tarea_callada', 'tarea_verificada']))).orderBy(desc(bitacora.id));
+    const COMO: Record<string, string> = {tarea_pasada: 'Dijo que no puede ahora', tarea_callada: 'No contestó', tarea_verificada: 'Dijo que ya estaba'};
+    for (const a of sinQuien) a.posibles = personas.filter((p) => p.enTurno && p.areas.includes(a.areaClave!)).map((p) => {
+      const d = dijeron.find((x) => a.tareaIds.includes(x.tareaId!) && (x.accion === 'tarea_callada' ? (x.detalle as {a?: string}).a === p.nombre : x.actorId === p.id));
+      return {id: p.id, nombre: p.nombre, como: d ? COMO[d.accion] : 'No le he preguntado'};
+    });
   }
   for (const x of excepciones) asuntos.push({...nada, clave: `excepcion:${x.id}`, tipo: 'excepcion', nivel: 'naranja', titulo: `¿Confirmamos «${x.titulo}» sin anticipo?`, porque: `${x.por}: ${x.motivo}`, operacionId: x.operacionId, excepcionId: x.id});
   const pedidas = new Set(excepciones.map((x) => x.operacionId));
@@ -119,7 +135,7 @@ export async function parte(ctx: Ctx) {
     });
   }
   // Lo más grave primero; a igual gravedad, donde alguien está esperando respuesta.
-  const ORDEN: Asunto['tipo'][] = ['ayuda', 'excepcion', 'vencida', 'callada', 'fuente', 'lugar', 'foto'];
+  const ORDEN: Asunto['tipo'][] = ['quien', 'ayuda', 'excepcion', 'vencida', 'callada', 'fuente', 'lugar', 'foto'];
   asuntos.sort((a, b) => NIVELES.indexOf(b.nivel) - NIVELES.indexOf(a.nivel) || ORDEN.indexOf(a.tipo) - ORDEN.indexOf(b.tipo));
 
   const luces = areas.flatMap((a) => a.luces);

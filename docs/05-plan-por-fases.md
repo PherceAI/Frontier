@@ -40,12 +40,20 @@ Todas las áreas del hotel y del restaurante, coordinadas.
 
 La Torre pregunta, espera respuesta, insiste y sube. El ciclo completo está en [06-ciclo-de-cumplimiento.md](06-ciclo-de-cumplimiento.md).
 
-- ✅ Toda tarea tiene una persona que dijo «Yo me encargo», o Gerencia sabe que falta.
+- ✅ Toda tarea tiene una persona que dijo «Yo voy», o Gerencia sabe que falta.
 - ✅ Ninguna tarea sin respuesta vence sin que Gerencia lo haya sabido antes.
 - ✅ Lo crítico se comprueba punto por punto y las fotos las mira una segunda persona.
 - ✅ Cambio de turno con relevo, y lista final una hora antes.
 - ✅ Dos eventos completos simulados minuto a minuto (`tests/jornada.test.mts`).
 - ⏳ Tiempos de espera y puntos de cada tarea: los confirma la persona.
+
+### Coordinarse entre todos (28 de diciembre de 2026, publicado)
+
+- ✅ «Yo voy», «En un rato» y «No puedo», con una regla: quien dijo que va la tiene hasta que otra persona diga que va.
+- ✅ Quien pidió ve en vivo quién lo tiene, y dice si llegó.
+- ✅ Si nadie puede, Gerencia ve qué contestó cada persona y decide con un toque.
+- ✅ Calendario de eventos para todo el equipo, sin precios.
+- ⏳ Probarlo con gente de verdad en sus teléfonos.
 
 ## Fase 2d. De la cotización al cobro
 

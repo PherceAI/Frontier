@@ -5,8 +5,9 @@ import {cuando, faltan, fechaLocal, horaLocal} from '../lib/fechas.ts';
 import {avisar, directorio, saleEn, type Persona} from './avisos.ts';
 import {registrar} from './bitacora.ts';
 import {comoTorre, empresaDe, enTransaccion, ErrorNucleo, exigirPerfil, type Ctx} from './ctx.ts';
-import {antesDeLaNoche, enSilencio, esperaMin, respondida, silencio, ultimoTercio} from './cumplimiento.ts';
-import {ponerRutinas, quienPuede} from './encargos.ts';
+import {antesDeLaNoche, enSilencio, esperaMin, preguntaSiYa, respondida, silencio, sinNadieSeguro, ultimoTercio} from './cumplimiento.ts';
+import {ponerRutinas} from './encargos.ts';
+import {buscar, noContesta, otraRonda, porGerencia, quienPuede} from './pasar.ts';
 import {ponerDeFuentes} from './piloto.ts';
 import {ENCARGO, esEncargo} from './reglas.ts';
 import {liberarVencidas} from './reservas.ts';
@@ -138,6 +139,9 @@ export async function revisar(ctx: Ctx): Promise<void> {
     await ponerDeFuentes(tx);
     const {politicas, zonaHoraria: zona, pilotoPor} = await empresaDe(tx);
     const quien = await directorio(tx);
+    // Una orden suelta no se pregunta al aire: siempre a una persona. Las tareas de un evento sí, a toda el área.
+    const solas_ = (await abiertas(tx)).filter((x) => esEncargo(x.op) && !x.t.tomadaPor && !x.b);
+    for (const x of solas_) await buscar(tx, x.t, x.op);
     const todas = await abiertas(tx);
     const roja = (x: Abierta) => nivelTarea(x.t, x.op.inicio, ahora, zonaDe(x.op, x.t.critica, politicas.zonaCriticaHoras)) === 'rojo';
     const para = (critico: boolean) => (critico ? quien.jefes('gerencia', 'dueno') : quien.jefes('gerencia'));
@@ -168,6 +172,8 @@ export async function revisar(ctx: Ctx): Promise<void> {
         if (lleva >= ATENDIDO * espera(x)) await avisar(tx, {...comun, clave: `ayuda:${b.id}:abierta`, a: quien.una(b.atendidoPor!), titulo: `Sigue abierto: ${b.motivo.toLowerCase()}`, texto: `Dijiste que lo estabas viendo. ${x.por} todavía espera la solución para «${x.op.titulo}».`});
       } else {
         if (lleva >= espera(x)) await avisar(tx, {...comun, clave: `ayuda:${b.id}:insiste`, a: quien.jefes('gerencia'), titulo: `${corto(x.por!)} sigue esperando tu respuesta`, texto: que});
+        // Mientras Gerencia no decide, alguien pudo haberse desocupado: Torre vuelve a preguntarles.
+        if (b.sinQuien && lleva >= 2 * espera(x) && await otraRonda(tx, x.t, x.op)) continue;
         if (lleva >= 2 * espera(x) && nivel !== 3) await avisar(tx, {...comun, clave: `ayuda:${b.id}:dueno`, a: quien.jefes('dueno'), titulo: `Gerencia no ha respondido a ${x.area}`, texto: que});
       }
     }
@@ -216,7 +222,11 @@ export async function revisar(ctx: Ctx): Promise<void> {
     }
     for (const g of agrupar(vencidas, (x) => `${porDueno(x)}:${x.t.venceEn.toISOString()}`)) {
       const [x] = g;
-      if (await decir(g, `tarde:${porArea(x)}:${x.t.venceEn.toISOString()}`, `Se pasó la hora de ${una(g)}`, `${paraCual(g)}Si ya está, ciérra${la(g)}. Si algo te frena, avisa y te ayudamos.`)) await preguntar(tx, g, zona, x.a);
+      if (await decir(g, `tarde:${porArea(x)}:${x.t.venceEn.toISOString()}`, `Se pasó la hora de ${una(g)}`, `${paraCual(g)}Si ya está, ciérra${la(g)}. Si algo te frena, avisa y te ayudamos.`)) {
+        // A quien ya se le había preguntado y calla no se le empieza a contar de nuevo.
+        const contestaron = g.filter((y) => !y.t.preguntaEn || respondida(y.t));
+        if (contestaron.length) await preguntar(tx, contestaron, zona, x.a);
+      }
     }
 
     // Todavía hay tiempo: se pregunta al activarse.
@@ -236,9 +246,14 @@ export async function revisar(ctx: Ctx): Promise<void> {
       const encarga = x.dueno && !x.t.tomadaEn && x.t.asignadaPor ? quien.una(x.t.asignadaPor)[0] : null;
       const titulo = !x.dueno ? '¿Quién se encarga?' : x.t.tomadaEn ? `¿Sigues con ${una(g)}?` : `${encarga ? corto(encarga.nombre) : 'Torre'} espera que confirmes`;
       await decir(g, `insiste:${x.t.areaId}:${x.dueno?.id ?? ''}:${ultima(g)}`, titulo,
-        `${x.dueno && x.t.tomadaEn ? paraCual(g) : `${paraQue(g)}. `}${!x.dueno ? `Nadie ${la(g)} ha tomado todavía. Si puedes, toca «Yo me encargo».` : x.t.tomadaEn ? 'Dinos con un toque si vas bien o si te ayudamos.' : `Ábre${la(g)} y toca «Yo me encargo».`}`);
+        `${x.dueno && x.t.tomadaEn ? paraCual(g) : `${paraQue(g)}. `}${!x.dueno ? `Nadie ${la(g)} ha tomado todavía. Si puedes, toca «Yo voy».` : x.t.tomadaEn ? 'Dinos con un toque cómo va.' : `Ábre${la(g)} y toca «Yo voy», o dime si no puedes.`}`);
     }
-    for (const g of noche ? [] : callan(2, vigentes)) {
+    const pasadas = new Set<string>();
+    for (const callaron of callan(2, libres)) {
+      // Quien no contesta no la detiene: Torre le pregunta a otra persona del área. Si ya había dicho que iba, sigue siendo suya hasta que otra diga que sí.
+      for (const y of callaron) if (y.dueno?.perfil === 'empleado' && !porGerencia(quien, y.t) && await noContesta(tx, y.t, y.op, y.dueno)) pasadas.add(y.t.id);
+      const g = callaron.filter((y) => !pasadas.has(y.t.id) && y.t.venceEn >= ahora);
+      if (noche || !g.length) continue;
       const [x] = g;
       const cubierta = quien.cubierta(x.t.areaId);
       // Con el piloto encendido, la Torre misma la pone en manos de alguien antes de molestar a Gerencia. Si esa persona tampoco contesta, sube.
@@ -253,13 +268,28 @@ export async function revisar(ctx: Ctx): Promise<void> {
       });
     }
 
-    // Queda un tercio del plazo: a quien se hizo cargo se le pregunta cómo va; al área se le recuerda.
-    const tercio = vigentes.filter((x) => ultimoTercio(x.t, ahora));
     const enMarcha = (x: Libre) => Boolean(x.dueno && x.t.tomadaEn);
-    for (const g of agrupar(tercio.filter((x) => enMarcha(x) && respondida(x.t) && ahora.getTime() - x.t.respuestaEn!.getTime() >= espera(x) * MIN), (x) => `${porDueno(x)}:${plazo(x)}`)) {
+    // Alguien va: a la hora que dijo, o a mitad de lo que queda, se le pregunta si ya está. Así nadie cree que ya se hizo.
+    for (const x of libres.filter((y) => esEncargo(y.op) && enMarcha(y) && !pasadas.has(y.t.id))) {
+      const hora = preguntaSiYa(x.t, espera(x));
+      if (!hora || ahora < hora) continue;
+      if (await decir([x], `yaesta:${x.t.id}:${hora.toISOString()}`, `¿Ya está «${x.t.titulo}»?`, `${pide(x)} ${cuando(x.t.venceEn, ahora, zona)}. Dime con un toque.`)) await preguntar(tx, [x], zona, x.a);
+    }
+    // Se va la mitad del plazo y nadie ha dicho que va. Torre sigue buscando, pero Gerencia ya lo sabe.
+    for (const x of noche ? [] : vigentes.filter((y) => esEncargo(y.op) && sinNadieSeguro(y.t, ahora))) {
+      const [ahora_] = (await tx.db.select({nombre: usuarios.nombre}).from(tareas).innerJoin(usuarios, eq(usuarios.id, tareas.tomadaPor)).where(eq(tareas.id, x.t.id)));
+      await avisar(tx, {
+        clave: `buscando:${x.t.id}:${x.t.reclamos}`, nivel: 2, operacionId: x.op.id, tareaIds: [x.t.id], a: quien.jefes('gerencia'), titulo: `Busco quién vaya por «${x.t.titulo}»`,
+        texto: `No ha podido ${enumerar(x.t.noPueden.flatMap(quien.una).map((p) => corto(p.nombre)))}.${ahora_ ? ` Le estoy preguntando a ${corto(ahora_.nombre)}.` : ''} Es para ${cuando(x.t.venceEn, ahora, zona)}.`,
+      });
+    }
+
+    // Queda un tercio del plazo: a quien se hizo cargo se le pregunta cómo va; al área se le recuerda.
+    const tercio = vigentes.filter((x) => ultimoTercio(x.t, ahora) && !pasadas.has(x.t.id));
+    for (const g of agrupar(tercio.filter((x) => !esEncargo(x.op) && enMarcha(x) && respondida(x.t) && ahora.getTime() - x.t.respuestaEn!.getTime() >= espera(x) * MIN), (x) => `${porDueno(x)}:${plazo(x)}`)) {
       const [x] = g;
       if (recien(x)) continue;
-      if (await decir(g, `seguimiento:${porDueno(x)}:${plazo(x)}`, `¿Cómo vas con ${una(g)}?`, `${resta(x.t.venceEn)}${paraEventos(g)}. Dinos con un toque si vas bien o si te ayudamos.`)) await preguntar(tx, g, zona, x.a);
+      if (await decir(g, `seguimiento:${porDueno(x)}:${plazo(x)}`, `¿Cómo vas con ${una(g)}?`, `${resta(x.t.venceEn)}${paraEventos(g)}. Dinos con un toque cómo va.`)) await preguntar(tx, g, zona, x.a);
     }
     for (const g of agrupar(tercio.filter((x) => !enMarcha(x)), (x) => `${porDueno(x)}:${plazo(x)}`)) {
       const [x] = g;

@@ -93,7 +93,7 @@ test('el parte junta eventos, órdenes y aplicaciones, y propone a quién', asyn
   await marcarTurno(a(pepe, -72), true);
   await marcarTurno(a(ana, -72), true);
   await reportar(a(pepe, -71), (await t('menaje.platos')).id, 'No encuentro los platos');
-  await encargar(a(gerencia, -72), {titulo: 'Barrer la bodega', areaId: await areaDe('bodega'), venceEn: masHoras(a(gerencia, -72).ahora, 0.5)});
+  await encargar(a(gerencia, -72), {titulo: 'Barrer la bodega', areaId: await areaDe('bodega'), usuarioId: pepe.actor.id, venceEn: masHoras(a(gerencia, -72).ahora, 0.5)});
   await guardarPulsos(a(gerencia, -70), Pulsos.parse({aplicaciones: [pulso()]}), (x) => x);
   const p = await parte(a(gerencia, -70));
   const de = (tipo: string) => p.asuntos.filter((x) => x.tipo === tipo).map((x) => x.titulo);

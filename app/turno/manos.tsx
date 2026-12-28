@@ -1,15 +1,17 @@
 'use client';
 
 import {useState} from 'react';
-import {accionCerrar, accionReportar, accionResponder, accionTomar, type Respuesta} from '@/app/acciones.ts';
+import {accionCerrar, accionPasar, accionReportar, accionResponder, accionTomar, type Respuesta} from '@/app/acciones.ts';
 import {BackspaceIcon, CameraIcon, CheckIcon, HandPalmIcon, LifebuoyIcon} from '@/componentes/iconos.ts';
-import {Aviso} from '@/componentes/ui.tsx';
+import {Avatar, Aviso} from '@/componentes/ui.tsx';
 import {usarAccion} from '@/componentes/usar-accion.ts';
 import {achicar} from '@/lib/achicar.ts';
-import {guiaConteo, guiaPuntos} from '@/lib/guia.ts';
+import {horaLocal} from '@/lib/fechas.ts';
+import {guiaConteo, guiaPuntos, ratos, type TareaGuiada} from '@/lib/guia.ts';
 import type {Medida} from '@/lib/puntos.ts';
+import {Hoja, Respuesta as Opcion} from './hoja.tsx';
 
-export interface DatosTarea {
+export interface DatosTarea extends TareaGuiada {
   id: string;
   titulo: string;
   detalle: string | null;
@@ -18,56 +20,44 @@ export interface DatosTarea {
   orden: string | null;
   empieza: string;
   plazo: string;
-  venceEn: Date;
   areaClave: string;
-  vencida: boolean;
   margenCorto: boolean;
-  evidencia: 'confirmacion' | 'numero' | 'foto';
   requerida: number | null;
   unidad: string | null;
   contada: number | null;
-  bloqueo: string | null;
   nota: string | null;
-  cambio: string | null;
   /** Mismo evento y misma área: se pueden tomar juntas. */
   grupo: string;
   area: string;
-  /** Lo que hay que confirmar uno por uno. */
-  puntos: string[];
   /** Lo que dejó dicho quien salió de turno. */
   relevo: string | null;
-  /** Gerencia miró la prueba y pidió corregir algo. */
-  devuelta: boolean;
-  tomadaPor: string | null;
-  /** Ya dije «yo me encargo». */
-  esMia: boolean;
-  deOtro: boolean;
-  /** Quién me la encargó, si todavía no confirmo. */
-  encargo: string | null;
-  /** Me preguntaron cómo voy y no he contestado. */
-  pregunta: boolean;
+  /** Me la preguntaron a mí y espera mi respuesta. */
+  esperaMi: boolean;
   /** Qué pasa con la ayuda que pedí. */
   ayuda: string | null;
+  /** Quienes están en turno y podrían ir en mi lugar. */
+  pueden: {id: string; nombre: string}[];
 }
 
-const MOTIVOS = ['Falta material', 'Algo está dañado', 'No alcanzo a tiempo'];
+/** Cuántas personas se ofrecen con su nombre al decir «no puedo». Las demás las busca Torre. */
+const POR_NOMBRE = 3;
 
-/** Lo que la persona toca. Primero dice que se encarga; después cuenta, toma la foto, confirma cada punto o pide ayuda. */
-export function Manos({t, juntas, alGuardar, alAvanzar}: {t: DatosTarea; juntas: string[]; alGuardar: (texto: string, bien: boolean) => void; /** Torre comenta lo que la persona va haciendo. Nulo: vuelve a lo suyo. */ alAvanzar: (texto: string | null, medida?: Medida | null) => void}) {
+/** Lo que la persona toca. Primero dice si va; después cuenta, toma la foto, confirma cada punto o dice que no puede. */
+export function Manos({t, juntas, zona, alGuardar, alAvanzar}: {t: DatosTarea; juntas: string[]; zona: string; /** Torre lo dice en grande y sigue con lo que viene. */ alGuardar: (texto: string, bien: boolean, sigue?: string) => void; /** Torre comenta lo que la persona va haciendo. Nulo: vuelve a lo suyo. */ alAvanzar: (texto: string | null, medida?: Medida | null) => void}) {
   const [cantidad, setCantidad] = useState('');
-  const [ayuda, setAyuda] = useState(false);
+  const [pregunta, setPregunta] = useState<'rato' | 'no' | 'falta' | null>(null);
   const [motivo, setMotivo] = useState('');
   const [listos, setListos] = useState<string[]>([]);
-  /** Con la tarea en mano se muestra con qué cerrarla. Si no es suya, antes se decide quién la lleva. */
-  const [hacer, setHacer] = useState(t.esMia || t.bloqueo !== null);
+  /** Con la tarea en mano se muestra con qué cerrarla. Si no es suya, antes se decide quién va. */
+  const [hacer, setHacer] = useState((t.esMia && !t.preguntando) || (t.bloqueo !== null && !t.sinQuien));
   // Lo que sale bien lo dice Torre arriba; aquí abajo solo aparece lo que falló.
   const {ocupado, aviso, correr} = usarAccion(() => {});
 
   const numero = t.evidencia === 'numero';
   const n = Number(cantidad);
-  const falta = numero && cantidad ? Math.max(0, t.requerida! - n) : 0;
+  const faltan = numero && cantidad ? Math.max(0, t.requerida! - n) : 0;
   /** Ya se avisó este mismo conteo: no hace falta repetirlo. */
-  const repetido = t.bloqueo !== null && falta > 0 && n === t.contada;
+  const repetido = t.bloqueo !== null && faltan > 0 && n === t.contada;
   const contar = (c: string) => { setCantidad(c); alAvanzar(c ? guiaConteo(Number(c), t.requerida!) : null, c ? {n: Math.min(1, Number(c) / t.requerida!), poco: Number(c) < t.requerida!} : null); };
   const teclear = (k: string) => contar(k === 'borrar' ? cantidad.slice(0, -1) : String(Number(cantidad + k)).slice(0, 6));
   const marcar = (p: string, si: boolean) => { const l = si ? [...listos, p] : listos.filter((x) => x !== p); setListos(l); alAvanzar(l.length ? guiaPuntos(l.length, t.puntos.length) : null, l.length ? {n: l.length / t.puntos.length, poco: false} : null); };
@@ -80,28 +70,51 @@ export function Manos({t, juntas, alGuardar, alAvanzar}: {t: DatosTarea; juntas:
       for (const p of listos) f.append('punto', p);
       if (foto) f.set('foto', await achicar(foto), 'evidencia.jpg');
       const r = await accionCerrar(f);
-      if (r.ok) alGuardar(r.datos?.faltante ? `Gerencia ya sabe que faltan ${r.datos.faltante}` : 'Tarea registrada', !r.datos?.faltante);
+      if (r.ok) alGuardar(r.datos?.faltante ? `Gerencia ya sabe que faltan ${r.datos.faltante}` : '', !r.datos?.faltante);
       return r;
     });
   }
 
-  if (ayuda && !t.bloqueo) {
-    return (
-      <div className="entra flex flex-1 flex-col">
-        <h2 className="text-lg">¿Qué pasa?</h2>
-        <div className="mt-3 grid gap-2">
-          {MOTIVOS.map((m) => <button key={m} aria-pressed={motivo === m} className="pildora min-h-13 px-4 text-left text-base" onClick={() => setMotivo(m)}>{m}</button>)}
-          <label className="sr-only" htmlFor={`m-${t.id}`}>Cuéntanos más</label>
-          <input id={`m-${t.id}`} className="campo min-h-12 px-4" placeholder="O escríbelo con tus palabras" value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} />
-        </div>
-        <div className="mt-auto grid gap-2.5 pt-6">
+  const cerrar = () => { setPregunta(null); setMotivo(''); };
+  const voy = (enMin: number | null = null, ids = [t.id]) => correr(() => accionTomar(ids, enMin), cerrar);
+  const paso = (a: string | null) => correr(() => accionPasar(t.id, a), (r) => {
+    const quien = r?.pregunta?.split(' ')[0];
+    if (!quien) alGuardar('No hay problema', false, 'Gerencia decide quién va.');
+    else if (r!.sigue) alGuardar(`Le pregunté a ${quien}`, false, 'Hasta que diga que sí, sigue contigo.');
+    else alGuardar('No hay problema', false, `Ya le pregunté a ${quien}.`);
+  });
+  const falta = (que: string) => correr(() => accionReportar(t.id, que), () => alGuardar('Gracias por avisar', false, 'Gerencia lo resuelve y te responde.'));
+  const ahora = new Date();
+  const sube = (
+    <>
+      {pregunta === 'rato' && (
+        <Hoja titulo="¿En cuánto puedes?" alCerrar={cerrar}>
+          {ratos(t.venceEn, ahora).map((n) => <Opcion key={n} ocupado={ocupado} texto={`En ${n} minutos`} detalle={`A las ${horaLocal(new Date(ahora.getTime() + n * 60_000), zona)}${t.pide ? `. Se lo digo a ${t.pide}` : ''}`} alTocar={() => voy(n)} />)}
           <Aviso aviso={aviso} />
-          <button className="boton boton-marca boton-grande" disabled={ocupado || !motivo.trim()} onClick={() => correr(() => accionReportar(t.id, motivo), () => alGuardar('Gerencia ya lo sabe y te responderá', false))}>{ocupado ? 'Avisando…' : 'Avisar a Gerencia'}</button>
-          <button className="quieto justify-center" onClick={() => setAyuda(false)}>Volver</button>
-        </div>
-      </div>
-    );
-  }
+        </Hoja>
+      )}
+      {pregunta === 'no' && (
+        <Hoja titulo="No pasa nada. ¿Qué hacemos?" alCerrar={cerrar}>
+          <Opcion ocupado={ocupado} texto={t.pueden.length ? 'Busca a alguien más' : 'Que Gerencia decida quién va'} detalle={t.pueden.length ? 'Yo me encargo de preguntar' : `Ahora no hay nadie más en ${t.area}`} alTocar={() => paso(null)} />
+          {t.pueden.slice(0, POR_NOMBRE).map((p) => <Opcion key={p.id} ocupado={ocupado} texto={`Que vaya ${p.nombre.split(' ')[0]}`} detalle="Le pregunto y te digo si puede" icono={<Avatar nombre={p.nombre} className="size-9 text-xs" />} alTocar={() => paso(p.id)} />)}
+          <Opcion ocupado={ocupado} texto="No hay o está dañado" detalle="Le aviso a Gerencia" alTocar={() => setPregunta('falta')} />
+          <Aviso aviso={aviso} />
+        </Hoja>
+      )}
+      {pregunta === 'falta' && (
+        <Hoja titulo="¿Qué pasa?" alCerrar={cerrar} alVolver={() => setPregunta('no')}>
+          <Opcion ocupado={ocupado} texto="No hay" alTocar={() => falta('No hay')} />
+          <Opcion ocupado={ocupado} texto="Está dañado" alTocar={() => falta('Está dañado')} />
+          <form className="mt-1 grid gap-2.5" onSubmit={(e) => { e.preventDefault(); if (motivo.trim()) falta(motivo); }}>
+            <label className="sr-only" htmlFor={`m-${t.id}`}>Cuéntalo con tus palabras</label>
+            <input id={`m-${t.id}`} className="campo min-h-13" placeholder="O cuéntalo con tus palabras" value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} />
+            {motivo.trim() && <button className="boton boton-marca boton-grande" disabled={ocupado}>{ocupado ? 'Avisando…' : 'Avisar a Gerencia'}</button>}
+          </form>
+          <Aviso aviso={aviso} />
+        </Hoja>
+      )}
+    </>
+  );
 
   const mensajes = (
     <div className="grid gap-3 empty:hidden">
@@ -109,7 +122,7 @@ export function Manos({t, juntas, alGuardar, alAvanzar}: {t: DatosTarea; juntas:
       {t.devuelta && <p className="rounded-lg bg-amarillo-suave px-3.5 py-2.5 text-amarillo-tinta"><b className="block">{t.encargo ?? 'Gerencia'} miró la foto y falta un detalle</b>{t.nota}</p>}
       {t.nota && !t.bloqueo && !t.devuelta && <p className="rounded-lg bg-verde-suave px-3.5 py-2.5 text-verde-tinta"><b className="block">Gerencia respondió</b>{t.nota}</p>}
       {t.relevo && !t.bloqueo && <p className="rounded-lg bg-gris/70 px-3.5 py-2.5"><b className="block">Del turno anterior</b>{t.relevo}</p>}
-      {t.bloqueo && <p className="rounded-lg bg-amarillo-suave px-3.5 py-2.5 text-amarillo-tinta"><b className="block">{t.bloqueo}</b>{t.ayuda}. Si se arregla, {numero ? 'cuenta otra vez' : 'márcala lista'}.</p>}
+      {t.bloqueo && !t.sinQuien && <p className="rounded-lg bg-amarillo-suave px-3.5 py-2.5 text-amarillo-tinta"><b className="block">{t.bloqueo}</b>{t.ayuda}. Si se arregla, {numero ? 'cuenta otra vez' : 'márcala lista'}.</p>}
     </div>
   );
   const detalle = t.detalle && <p className="hoja px-4 py-3.5 text-base leading-snug">{t.detalle}</p>;
@@ -118,8 +131,6 @@ export function Manos({t, juntas, alGuardar, alAvanzar}: {t: DatosTarea; juntas:
     return (
       <div className="flex flex-1 flex-col">
         <div className="grid gap-3">
-          {t.encargo && !t.devuelta && <p className="rounded-lg bg-gris/70 px-3.5 py-2.5"><b>{t.encargo} te la encargó.</b> Confirma para que sepa que cuenta contigo.</p>}
-          {t.deOtro && <p className="hoja px-4 py-3.5 text-base">{t.tomadaPor} se encarga de esta.</p>}
           {mensajes}
           {detalle}
           {numero && !t.detalle && <p className="hoja px-4 py-3.5 text-base">Se necesitan <b>{t.requerida} {t.unidad}</b></p>}
@@ -127,14 +138,21 @@ export function Manos({t, juntas, alGuardar, alAvanzar}: {t: DatosTarea; juntas:
           {t.margenCorto && !t.vencida && !t.cambio && <p className="px-1 text-tinta-2">Se confirmó hace poco, por eso el tiempo es corto.</p>}
         </div>
         <div className="mt-auto grid gap-2.5 pt-4">
-          <Aviso aviso={aviso} />
-          {!t.deOtro && <button className="boton boton-marca boton-grande" disabled={ocupado} onClick={() => correr(() => accionTomar([t.id]))}><HandPalmIcon size={19} aria-hidden /> {ocupado ? 'Guardando…' : 'Yo me encargo'}</button>}
-          {juntas.length > 1 && <button className="boton boton-2 boton-grande" disabled={ocupado} onClick={() => correr(() => accionTomar(juntas))}>Me encargo de las {juntas.length} de {t.area}</button>}
-          <div className="flex gap-2.5">
-            {!t.deOtro && <button className="boton boton-2 flex-1 px-2" onClick={() => setAyuda(true)}>No puedo</button>}
-            <button className="boton boton-2 flex-1 px-2" onClick={() => setHacer(true)}>Ya está hecha</button>
-          </div>
+          {!pregunta && <Aviso aviso={aviso} />}
+          {/* Quien ya dijo que no, o ve que la tiene otra persona, todavía puede decir «voy yo». */}
+          {!(t.deOtro && t.confirmada) && <button className={`boton boton-grande ${t.preguntando || t.sinQuien || t.deOtro ? 'boton-2' : 'boton-marca'}`} disabled={ocupado} onClick={() => voy()}><HandPalmIcon size={19} aria-hidden /> {ocupado && !pregunta ? 'Un momento…' : t.preguntando ? 'Al final voy yo' : t.sinQuien || t.deOtro ? 'Voy yo' : 'Yo voy'}</button>}
+          {!t.preguntando && !t.sinQuien && !t.deOtro && (
+            <>
+              {juntas.length > 1 && <button className="boton boton-2 boton-grande" disabled={ocupado} onClick={() => voy(null, juntas)}>Voy por las {juntas.length} de {t.area}</button>}
+              <div className="grid grid-cols-2 gap-2.5">
+                <button className="boton boton-2 boton-grande px-2" disabled={ocupado} onClick={() => setPregunta('rato')}>En un rato</button>
+                <button className="boton boton-2 boton-grande px-2" disabled={ocupado} onClick={() => setPregunta('no')}>No puedo</button>
+              </div>
+            </>
+          )}
+          {t.deOtro && t.confirmada && <button className="boton boton-2 boton-grande" onClick={() => setHacer(true)}>Ya la hice yo</button>}
         </div>
+        {sube}
       </div>
     );
   }
@@ -143,12 +161,6 @@ export function Manos({t, juntas, alGuardar, alAvanzar}: {t: DatosTarea; juntas:
   return (
     <div className="flex flex-1 flex-col">
       <div className="grid gap-3 empty:hidden">
-        {t.pregunta && !t.bloqueo && (
-          <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="¿Cómo vas?">
-            <button className="boton min-h-12" disabled={ocupado} onClick={() => correr(() => accionResponder(t.id), () => alAvanzar('Gracias. Sigamos, aquí estoy.'))}>Voy bien</button>
-            <button className="boton boton-2 min-h-12" onClick={() => setAyuda(true)}>Necesito ayuda</button>
-          </div>
-        )}
         {mensajes}
         {!numero && detalle}
         {t.puntos.length > 0 && (
@@ -167,7 +179,7 @@ export function Manos({t, juntas, alGuardar, alAvanzar}: {t: DatosTarea; juntas:
         <div className="flex flex-1 flex-col justify-end">
           <div className="pb-3 text-center">
             <output className={`block text-[3.5rem] leading-none tracking-[-0.05em] ${cantidad ? '' : 'text-apagado'}`} aria-label="Cantidad contada">{cantidad || (t.contada ?? 0)}</output>
-            <p className={`mt-1 font-medium ${falta ? 'text-naranja-tinta' : cantidad ? 'text-verde-tinta' : 'text-tinta-2'}`} aria-live="polite">{!cantidad ? `Se necesitan ${t.requerida} ${t.unidad}` : falta ? `Faltan ${falta} para los ${t.requerida}` : `Alcanza para los ${t.requerida}`}</p>
+            <p className={`mt-1 font-medium ${faltan ? 'text-naranja-tinta' : cantidad ? 'text-verde-tinta' : 'text-tinta-2'}`} aria-live="polite">{!cantidad ? `Se necesitan ${t.requerida} ${t.unidad}` : faltan ? `Faltan ${faltan} para los ${t.requerida}` : `Alcanza para los ${t.requerida}`}</p>
           </div>
           <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Teclado">
             {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'todo', '0', 'borrar'].map((k) => (
@@ -181,7 +193,7 @@ export function Manos({t, juntas, alGuardar, alAvanzar}: {t: DatosTarea; juntas:
       )}
 
       <div className="mt-auto grid gap-2.5 pt-3">
-        <Aviso aviso={aviso} />
+        {!pregunta && <Aviso aviso={aviso} />}
         {t.evidencia === 'foto' ? (
           <label className={`flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl bg-marca-boton font-semibold text-sobre focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-marca ${ocupado ? 'pointer-events-none opacity-60' : ''}`}>
             <CameraIcon size={26} aria-hidden />
@@ -190,17 +202,18 @@ export function Manos({t, juntas, alGuardar, alAvanzar}: {t: DatosTarea; juntas:
           </label>
         ) : (
           <button className="boton boton-marca boton-grande" disabled={ocupado || repetido || (numero && !cantidad) || faltanPuntos > 0} onClick={() => enviar()}>
-            {falta && !repetido ? <LifebuoyIcon size={18} aria-hidden /> : <CheckIcon size={17} weight="bold" aria-hidden />}
-            {ocupado ? 'Guardando…' : repetido ? 'Ya avisaste' : falta ? `Avisar que faltan ${falta}` : faltanPuntos > 0 ? `Confirma ${faltanPuntos === 1 ? '1 punto más' : `${faltanPuntos} puntos`}` : 'Marcar como lista'}
+            {faltan && !repetido ? <LifebuoyIcon size={18} aria-hidden /> : <CheckIcon size={17} weight="bold" aria-hidden />}
+            {ocupado ? 'Guardando…' : repetido ? 'Ya avisaste' : faltan ? `Avisar que faltan ${faltan}` : faltanPuntos > 0 ? `Confirma ${faltanPuntos === 1 ? '1 punto más' : `${faltanPuntos} puntos`}` : t.pregunta ? 'Sí, ya está' : 'Ya está'}
           </button>
         )}
-        {!t.bloqueo && !(t.pregunta && t.esMia) && (
-          <div className="flex gap-2.5">
-            <button className="boton boton-2 flex-1 px-2" onClick={() => setAyuda(true)}>Necesito ayuda</button>
-            {!t.esMia && <button className="boton boton-2 flex-1 px-2" onClick={() => setHacer(false)}>Volver</button>}
+        {!t.bloqueo && (
+          <div className="grid grid-flow-col auto-cols-fr gap-2.5">
+            {t.pregunta && t.esMia && <button className="boton boton-2 boton-grande px-2" disabled={ocupado} onClick={() => correr(() => accionResponder(t.id), () => alAvanzar(t.pide ? `Gracias. Se lo digo a ${t.pide}.` : 'Gracias. Sigamos, aquí estoy.'))}>Todavía voy</button>}
+            {t.esMia ? <button className="boton boton-2 boton-grande px-2" disabled={ocupado} onClick={() => setPregunta('no')}>{t.pregunta ? 'No pude' : 'No puedo'}</button> : <button className="boton boton-2 boton-grande px-2" onClick={() => setHacer(false)}>Volver</button>}
           </div>
         )}
       </div>
+      {sube}
     </div>
   );
 }

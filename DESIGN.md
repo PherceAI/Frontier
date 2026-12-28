@@ -34,7 +34,8 @@ Todas comparten la forma: la letra, los espacios, las piezas y el compañero. **
 | Gerencia (`/panel/eventos/…`) | ¿Qué hago ahora con este evento? | Una frase y un botón. Lo demás, guardado |
 | Cliente (`/c/…`) | ¿Qué estoy aceptando? | La cotización completa y un botón. Sin cuenta y sin nada de Torre |
 | Cocina y salones (`/orden/…`) | ¿Qué preparo? | La hoja de siempre, con letra grande y sin precios. Se imprime tal cual |
-| Empleado (`/turno`) | ¿Qué hago ahora? | Una sola tarea a la vez, con su teclado, su cámara o un botón grande |
+| Empleado (`/turno`) | ¿Qué hago ahora? | Sin nada, la cara saluda. Con algo, una sola pregunta y sus respuestas grandes |
+| Empleado (`/turno/eventos`) | ¿Qué hay hoy y qué viene? | Lo de hoy completo, lo demás en una línea y el mes detrás de un botón. Sin precios |
 
 ## Lo pendiente está guardado
 Vale para todas las aplicaciones (27 de diciembre de 2026). **Al entrar se ve la pantalla limpia: ni listas debajo del saludo ni globos que salen solos.**
@@ -102,7 +103,9 @@ Instrument Sans. El título de la pantalla en peso 400 y grande (27 px en el tel
 | `EnVivo` | `sala/envivo.tsx` | «Acaba de pasar», también en las otras aplicaciones |
 | `Acompana` | `acompana.tsx`, frases en `lib/compania.ts` | Torre en la esquina de las demás pantallas, callada: al tocarla dice lo que hay en cada una |
 | `Companero` | `turno/companero.tsx` | En qué puede ayudar Torre a quien está trabajando |
-| `Orden` | `orden.tsx` | Encargarle algo a alguien, o pedirlo a otra área |
+| `Hoja` | `turno/hoja.tsx` | Una pregunta que sube desde abajo, con respuestas grandes. Una a la vez |
+| `Pedir`, `Pedidos` | `turno/pedir.tsx`, `turno/pedidos.tsx` | Pedirle algo a otra área en tres preguntas, y ver en vivo quién lo tiene |
+| `Orden` | `orden.tsx` | La orden de quien coordina: a qué área o persona, para cuándo y con qué prueba |
 | `Luces`, `Barra` | `luces.tsx`, `medidor.tsx` | Un punto por tarea; el dinero recibido y lo cumplido |
 | `Etapas` | `mando/etapas.tsx` | El recorrido Apartado → Cobrado de un evento |
 | `Renglon`, `Mes` | `renglon.tsx`, `mes.tsx` | Un evento en el cuaderno; el mes, con un punto en los días que tienen algo |

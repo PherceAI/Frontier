@@ -114,11 +114,10 @@ test('un pago anulado deja de sumar en todas partes', async () => {
 
 test('la orden de pedido sale de lo cotizado y nunca lleva precios', async () => {
   const {id, gerencia, rosa, luis, persona} = await lista();
-  await assert.rejects(ordenDe(rosa, id), /a tu cargo/, 'sin confirmar nadie tiene tareas');
+  assert.equal((await ordenDe(rosa, id)).cantidad, 45, 'todo el equipo puede leer qué hay apuntado');
   await registrarPago(gerencia, id, 28_000, null);
   const marta = await persona('Marta', 'empleado', 'lavanderia');
-  await assert.rejects(ordenDe(marta, id), /a tu cargo/);
-  await ordenDe(luis, id);
+  assert.deepEqual(await ordenDe(marta, id), await ordenDe(luis, id), 'también quien no tiene tareas en el evento');
   const o = await ordenDe(rosa, id);
   assert.equal(JSON.stringify(o).match(/centavos|1250|56000|991234567/i), null, 'ni precios ni el teléfono del cliente');
   assert.deepEqual([o.cantidad, o.ninos, o.recursos, o.responde], [45, 5, ['Salón Cóndor'], 'Gabriel']);

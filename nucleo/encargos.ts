@@ -1,16 +1,20 @@
-import {and, asc, desc, eq, inArray, isNull, min, ne, sql} from 'drizzle-orm';
-import {areas, bloqueos, operaciones, operacionVersiones, rutinas, tareas, usuarioAreas, usuarios, type Evidencia} from '../lib/db/schema.ts';
+import {and, asc, desc, eq, gt, inArray, isNull, min, ne, or, sql} from 'drizzle-orm';
+import {alias} from 'drizzle-orm/pg-core';
+import {areas, bitacora, bloqueos, operaciones, operacionVersiones, rutinas, tareas, usuarios, type Evidencia} from '../lib/db/schema.ts';
 import {aUtc, diaSemana, fechaLocal, horaLocal, sumarDias} from '../lib/fechas.ts';
 import {avisar, directorio} from './avisos.ts';
 import {registrar} from './bitacora.ts';
 import {empresaDe, enTransaccion, ErrorNucleo, exigirPerfil, idActor, type Ctx} from './ctx.ts';
 import {ENCARGO} from './reglas.ts';
+import {ofrecer} from './pasar.ts';
 import {dar} from './tareas.ts';
 
 // Órdenes sueltas y rutinas: lo del día a día que no nace de un evento. Una orden es una operación de una sola tarea,
 // así que se toma, se pregunta, se insiste, se comprueba y pasa al relevo igual que todo lo demás.
 
 const HORA = 3_600_000;
+const sigue = alias(usuarios, 'sigue');
+const cierra = alias(usuarios, 'cierra');
 /** Una orden no se da por perdida al vencer: sigue a la vista hasta que alguien la termine o la retire. */
 const A_LA_VISTA_H = 90 * 24;
 const TITULO = 120;
@@ -81,7 +85,7 @@ export async function crearEncargo(tx: Ctx, n: NuevoEncargo, creadoPor: string, 
     if (!p || p.perfil !== 'empleado') throw new ErrorNucleo('Esa persona no está en el equipo.');
     await dar(tx, [t], p);
     a = p.nombre;
-  }
+  } else if (activaEn <= tx.ahora) a = (await ofrecer(tx, t, op))?.nombre ?? null;
   return {id: op.id, tareaId: t.id, a};
 }
 
@@ -91,23 +95,46 @@ export async function encargar(ctx: Ctx, n: NuevoEncargo): Promise<{id: string; 
   return enTransaccion(ctx, (tx) => crearEncargo(tx, n, idActor(tx), tx.actor.nombre));
 }
 
+/** Lo que se ha pedido en la casa, lo último primero: así Torre sabe a quién se le pide cada cosa. */
+export const yaPedido = (ctx: Ctx) => ctx.db.select({titulo: operaciones.titulo, areaId: tareas.areaId, por: operaciones.creadoPor}).from(operaciones).innerJoin(tareas, eq(tareas.operacionId, operaciones.id)).innerJoin(areas, and(eq(areas.id, tareas.areaId), eq(areas.activa, true)))
+  .where(and(eq(operaciones.empresaId, ctx.empresaId), eq(operaciones.clase, ENCARGO), isNull(operaciones.origen))).orderBy(desc(operaciones.creadoEn)).limit(300);
+
+/** Lo que esta persona más pide, para pedirlo otra vez con un toque. */
+export async function loQueMasPide(ctx: Ctx, cuantas = 4): Promise<{titulo: string; areaId: string}[]> {
+  const yo = idActor(ctx);
+  const veces = new Map<string, {titulo: string; areaId: string; n: number}>();
+  for (const p of await yaPedido(ctx)) {
+    if (p.por !== yo) continue;
+    const llave = p.titulo.toLowerCase();
+    const v = veces.get(llave);
+    if (v) v.n += 1; else veces.set(llave, {titulo: p.titulo, areaId: p.areaId, n: 1});
+  }
+  return [...veces.values()].sort((a, b) => b.n - a.n).slice(0, cuantas).map(({titulo, areaId}) => ({titulo, areaId}));
+}
+
 /** Ya no hace falta. La retira quien la pidió o quien manda. */
 export async function retirar(ctx: Ctx, operacionId: string): Promise<void> {
   await enTransaccion(ctx, async (tx) => {
     const [x] = await tx.db.select({op: operaciones, t: tareas}).from(operaciones).innerJoin(tareas, eq(tareas.operacionId, operaciones.id))
       .where(and(eq(operaciones.empresaId, tx.empresaId), eq(operaciones.id, operacionId), eq(operaciones.clase, ENCARGO)));
     if (!x) throw new ErrorNucleo('Esa orden no existe.');
-    if (tx.actor.perfil === 'empleado' && x.op.creadoPor !== idActor(tx)) throw new ErrorNucleo('Solo la retira quien la pidió.');
+    const suya = x.op.creadoPor === idActor(tx);
+    if (tx.actor.perfil === 'empleado' && !suya) throw new ErrorNucleo('Solo la retira quien la pidió.');
     if (x.op.estado !== 'confirmada') throw new ErrorNucleo('Esa orden ya está cerrada.');
     await tx.db.update(operaciones).set({estado: 'cancelada'}).where(eq(operaciones.id, operacionId));
-    await tx.db.update(tareas).set({estado: 'cancelada', porRevisar: false}).where(eq(tareas.id, x.t.id));
+    await tx.db.update(tareas).set({estado: 'cancelada', porRevisar: false, recibidaEn: suya ? tx.ahora : null}).where(eq(tareas.id, x.t.id));
     await tx.db.update(bloqueos).set({resueltoPor: idActor(tx), resueltoEn: tx.ahora, solucion: 'Ya no hace falta'}).where(and(eq(bloqueos.tareaId, x.t.id), isNull(bloqueos.resueltoEn)));
     await registrar(tx, {accion: 'encargo_retirado', operacionId, tareaId: x.t.id, detalle: {titulo: x.op.titulo}});
-    if (x.t.activaEn > tx.ahora) return;
     const quien = await directorio(tx);
+    // Quien la pidió no se entera por el silencio.
+    if (!suya && !x.op.origen?.startsWith('rutina:')) await avisar(tx, {
+      clave: `nosepuede:${operacionId}`, nivel: 1, operacionId, titulo: `Hoy no se puede: «${x.op.titulo}»`, texto: `Lo decidió ${tx.actor.nombre}. Avísale a quien lo espera.`, a: quien.una(x.op.creadoPor),
+    });
+    if (x.t.activaEn > tx.ahora) return;
+    const tienen = [...new Set([x.t.tomadaPor, x.t.sigueCon])].filter((p) => p !== null);
     await avisar(tx, {
       clave: `retirado:${operacionId}`, nivel: 1, operacionId, titulo: `Ya no hace falta «${x.op.titulo}»`, texto: `${tx.actor.nombre.split(' ')[0]} la retiró. Gracias.`,
-      a: x.t.tomadaPor ? quien.una(x.t.tomadaPor) : quien.area(x.t.areaId),
+      a: (tienen.length ? tienen.flatMap(quien.una) : quien.area(x.t.areaId)).filter((p) => p.id !== x.op.creadoPor),
     });
   });
 }
@@ -204,23 +231,24 @@ export function encargosCerrados(ctx: Ctx, cuantos = 200) {
     .orderBy(desc(sql`coalesce(${tareas.cerradaEn}, ${operaciones.creadoEn})`)).limit(cuantos);
 }
 
-/** Lo que alguien del equipo pidió a otras áreas y sigue abierto. */
-export async function misPedidos(ctx: Ctx) {
-  return ctx.db.select({id: operaciones.id, titulo: operaciones.titulo, area: areas.nombre, areaClave: areas.clave, venceEn: tareas.venceEn, estado: tareas.estado, quien: usuarios.nombre, confirmada: sql<boolean>`${tareas.tomadaEn} is not null`})
-    .from(operaciones).innerJoin(tareas, eq(tareas.operacionId, operaciones.id)).innerJoin(areas, eq(areas.id, tareas.areaId)).leftJoin(usuarios, eq(usuarios.id, tareas.tomadaPor))
-    .where(and(eq(operaciones.empresaId, ctx.empresaId), eq(operaciones.clase, ENCARGO), eq(operaciones.creadoPor, idActor(ctx)), eq(operaciones.estado, 'confirmada'))).orderBy(asc(tareas.venceEn));
-}
+/** Lo terminado se queda a la vista hasta que quien lo pidió diga que llegó, o hasta que pase este rato. */
+const POR_RECIBIR_H = 12;
+const EN_CAMINO = ['encargo_creado', 'tarea_asignada', 'tarea_tomada', 'tarea_pasada', 'tarea_callada', 'tarea_sin_quien', 'tarea_sigue', 'tarea_bloqueada', 'tarea_destrabada', 'tarea_verificada', 'tarea_reclamada', 'tarea_relevo', 'encargo_retirado'];
 
-/** Quién cubre cada área, para cuando hay que decidir sin preguntar: en turno y con menos cosas entre manos. */
-export async function quienPuede(tx: Ctx, areaId: string): Promise<string | null> {
-  const quien = await directorio(tx);
-  const dentro = quien.area(areaId).filter((p) => p.enTurno && p.perfil === 'empleado');
-  if (!dentro.length) return null;
-  const carga = await tx.db.select({id: tareas.tomadaPor, n: sql<number>`count(*)::int`}).from(tareas)
-    .where(and(eq(tareas.empresaId, tx.empresaId), inArray(tareas.tomadaPor, dentro.map((p) => p.id)), inArray(tareas.estado, ['pendiente', 'en_proceso', 'reconfirmar', 'bloqueada']))).groupBy(tareas.tomadaPor);
-  const de = (id: string) => carga.find((c) => c.id === id)?.n ?? 0;
-  // Antes quien es de esa área nada más: a quien cubre varias se le necesita en las otras.
-  const cubre = await tx.db.select({id: usuarioAreas.usuarioId, n: sql<number>`count(*)::int`}).from(usuarioAreas).where(inArray(usuarioAreas.usuarioId, dentro.map((p) => p.id))).groupBy(usuarioAreas.usuarioId);
-  const varias = (id: string) => cubre.find((c) => c.id === id)?.n ?? 1;
-  return [...dentro].sort((a, b) => de(a.id) - de(b.id) || varias(a.id) - varias(b.id) || a.nombre.localeCompare(b.nombre))[0].id;
+/** Lo que alguien del equipo pidió a otras áreas: quién lo tiene, para cuándo y todo lo que ha pasado. */
+export async function misPedidos(ctx: Ctx) {
+  const yo = idActor(ctx);
+  const filas = await ctx.db.select({
+    id: operaciones.id, tareaId: tareas.id, titulo: operaciones.titulo, area: areas.nombre, areaClave: areas.clave, venceEn: tareas.venceEn, creadoEn: operaciones.creadoEn, estado: tareas.estado, porRevisar: tareas.porRevisar, prometeEn: tareas.prometeEn,
+    confirmada: sql<boolean>`${tareas.tomadaEn} is not null`, quien: usuarios.nombre, sigue: sigue.nombre, cerro: cierra.nombre, sinQuien: bloqueos.sinQuien, motivo: bloqueos.motivo,
+  }).from(operaciones).innerJoin(tareas, eq(tareas.operacionId, operaciones.id)).innerJoin(areas, eq(areas.id, tareas.areaId)).leftJoin(usuarios, eq(usuarios.id, tareas.tomadaPor))
+    .leftJoin(sigue, eq(sigue.id, tareas.sigueCon)).leftJoin(cierra, eq(cierra.id, tareas.cerradaPor)).leftJoin(bloqueos, and(eq(bloqueos.tareaId, tareas.id), isNull(bloqueos.resueltoEn)))
+    .where(and(eq(operaciones.empresaId, ctx.empresaId), eq(operaciones.clase, ENCARGO), eq(operaciones.creadoPor, yo), sql`coalesce(${operaciones.origen}, '') not like 'rutina:%'`,
+      or(eq(operaciones.estado, 'confirmada'), and(isNull(tareas.recibidaEn), gt(tareas.venceEn, new Date(ctx.ahora.getTime() - POR_RECIBIR_H * HORA))))))
+    .orderBy(asc(tareas.venceEn));
+  if (!filas.length) return [];
+  const pasos = await ctx.db.select({operacionId: bitacora.operacionId, actorId: bitacora.actorId, actor: bitacora.actorNombre, jefe: sql<boolean>`coalesce(${usuarios.perfil} in ('gerencia', 'dueno'), false)`, accion: bitacora.accion, detalle: bitacora.detalle, en: bitacora.en}).from(bitacora).leftJoin(usuarios, eq(usuarios.id, bitacora.actorId))
+    .where(and(eq(bitacora.empresaId, ctx.empresaId), inArray(bitacora.operacionId, filas.map((f) => f.id)), inArray(bitacora.accion, EN_CAMINO))).orderBy(asc(bitacora.id));
+  return filas.map((f) => ({...f, pasos: pasos.filter((p) => p.operacionId === f.id).map((p) => ({accion: p.accion, quien: p.actorId === yo ? null : p.actor, jefe: p.jefe, detalle: p.detalle as Record<string, unknown>, en: p.en}))}));
 }
+export type Pedido = Awaited<ReturnType<typeof misPedidos>>[number];

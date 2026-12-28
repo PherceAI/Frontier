@@ -12,8 +12,10 @@ import {Menu} from './menu.tsx';
 import {Salir} from './salir.tsx';
 import {Avatar, Logo} from './ui.tsx';
 
+/** Durante este rato, «ya no tienes que ir» se le dice de frente a quien iba. */
+const RELEVA_MS = 5 * 60_000;
 export const avisosDe = async (ctx: Ctx) => (await misAvisos(ctx)).map((a) => ({
-  id: a.id, nivel: a.nivel, titulo: a.titulo, texto: a.texto, operacionId: a.operacionId, nuevo: !a.leidoEn, hace: ctx.ahora.getTime() - a.en.getTime() < 60_000 ? 'Ahora mismo' : faltan(a.en, ctx.ahora).replace('hace', 'Hace'),
+  id: a.id, nivel: a.nivel, titulo: a.titulo, texto: a.texto, operacionId: a.operacionId, nuevo: !a.leidoEn, releva: !a.leidoEn && a.clave.startsWith('releva:') && ctx.ahora.getTime() - a.en.getTime() < RELEVA_MS, hace: ctx.ahora.getTime() - a.en.getTime() < 60_000 ? 'Ahora mismo' : faltan(a.en, ctx.ahora).replace('hace', 'Hace'),
 }));
 
 export const viewport: Viewport = {themeColor: '#ffffff'};

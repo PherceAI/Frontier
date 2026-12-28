@@ -26,6 +26,8 @@ Un solo lugar coordina a todas las áreas a la vez y responde quién hace qué, 
 
 Lo grande va por dentro. Quien la usa ve una pregunta a la vez y un solo botón: si una pantalla marea, nadie la adopta, por bueno que sea el código.
 
+El equipo se coordina en ella: alguien pide, a una sola persona se le pregunta, y siempre hay un nombre. Todos ven el calendario de eventos, sin precios.
+
 Es el **ente central** de una empresa que trabaja con aplicaciones pequeñas, una por área. Cada aplicación hace bien lo suyo y le cuenta a Torre cómo va; Torre junta todo, lo muestra al momento y lo convierte en órdenes con responsable. Quien manda siente que está en la sala de control; quien trabaja, que tiene a alguien al lado.
 
 ## Operating Context

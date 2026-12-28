@@ -40,9 +40,14 @@ export function hecho(accion: string, d: Record<string, any>): string {
     case 'excepcion_solicitada': return `pidió una excepción${entre(d.motivo)}`;
     case 'excepcion_aprobada': return `aprobó la excepción${entre(d.motivo)}`;
     case 'excepcion_rechazada': return 'rechazó la excepción';
-    case 'tarea_tomada': return `se encargó de «${d.titulo}»`;
+    case 'tarea_tomada': return `dijo que va por «${d.titulo}»`;
+    case 'tarea_pasada': return `no puede con «${d.titulo}»${d.a ? ` y propuso a ${d.a}` : ''}`;
+    case 'tarea_callada': return `no encontró a ${d.a} para «${d.titulo}»`;
+    case 'tarea_sin_quien': return `pidió a Gerencia que decida quién va por «${d.titulo}»`;
+    case 'tarea_reclamada': return `avisó que no ha llegado «${d.titulo}»`;
+    case 'pedido_recibido': return `recibió «${d.titulo}»`;
     case 'tarea_asignada': return `le encargó «${d.titulo}» a ${d.a}`;
-    case 'tarea_sigue': return `dijo que va bien con «${d.titulo}»`;
+    case 'tarea_sigue': return `dijo que sigue con «${d.titulo}»`;
     case 'tarea_relevo': return `salió de turno y dejó «${d.titulo}» al relevo${entre(d.nota)}`;
     case 'tarea_revisada': return `revisó la foto de «${d.titulo}» y está bien`;
     case 'tarea_devuelta': return `pidió corregir «${d.titulo}»${entre(d.motivo)}`;

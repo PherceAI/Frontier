@@ -17,7 +17,10 @@ import {aUtc, fechaLocal, horario, sumarDias} from '@/lib/fechas.ts';
 import {borrarFoto, guardarFoto} from '@/lib/fotos.ts';
 import {oir, vuelta} from '@/lib/vigilante.ts';
 import {conversar, type Contesta} from '@/nucleo/conversar.ts';
-import {encargar, guardarRutina, pausarRutina, retirar} from '@/nucleo/encargos.ts';
+import {encargar, guardarRutina, pausarRutina, retirar, yaPedido} from '@/nucleo/encargos.ts';
+import {entenderPedido} from '@/nucleo/entender.ts';
+import {noLlego, pasar, recibir} from '@/nucleo/pasar.ts';
+import {catalogo} from '@/nucleo/consultas.ts';
 import {mandar} from '@/nucleo/mandar.ts';
 import {cambiarPiloto} from '@/nucleo/piloto.ts';
 import {crucesDe, oidoDe} from '@/rubros/index.ts';
@@ -259,17 +262,32 @@ const TODOS: Perfil[] = ['empleado', 'gerencia', 'dueno'];
 
 const Ids = z.array(Id).min(1).max(50);
 
-export async function accionTomar(ids: string[]): Promise<Respuesta> {
+/** «Yo voy», ahora o en un rato. */
+export async function accionTomar(ids: string[], enMin: number | null = null): Promise<Respuesta> {
   return con(TODOS, async (ctx) => {
-    await tomar(ctx, Ids.parse(ids));
+    await tomar(ctx, Ids.parse(ids), z.number().int().nullable().parse(enMin));
     return {};
   });
+}
+
+/** «No puedo»: que vaya esta persona, o que Torre busque a otra. */
+export async function accionPasar(id: string, a: string | null = null): Promise<Respuesta<{pregunta: string | null; sigue: boolean}>> {
+  return con(['empleado'], async (ctx) => ({datos: await pasar(ctx, Id.parse(id), Id.nullable().parse(a))}));
+}
+
+/** Quien lo pidió dice que llegó, o que ya se enteró de que no se puede. */
+export async function accionRecibir(operacionId: string): Promise<Respuesta> {
+  return con(['empleado'], async (ctx) => { await recibir(ctx, Id.parse(operacionId)); return {}; });
+}
+
+export async function accionNoLlego(operacionId: string): Promise<Respuesta> {
+  return con(['empleado'], async (ctx) => { await noLlego(ctx, Id.parse(operacionId)); return {}; });
 }
 
 export async function accionResponder(id: string): Promise<Respuesta> {
   return con(TODOS, async (ctx) => {
     await responder(ctx, Id.parse(id));
-    return {mensaje: 'Gracias. Ya lo saben.'};
+    return {};
   });
 }
 
@@ -369,18 +387,37 @@ const FormularioEncargo = z.object({
 export type FormularioEncargo = z.infer<typeof FormularioEncargo>;
 
 export async function accionEncargar(entrada: FormularioEncargo): Promise<Respuesta<{id: string}>> {
-  return con(TODOS, async (ctx) => {
+  return con(JEFES, async (ctx) => {
     const {fecha, hora, ...f} = FormularioEncargo.parse(entrada);
     const venceEn = aUtc(fecha, hora, (await empresaDe(ctx)).zonaHoraria);
     if (!venceEn) throw new ErrorNucleo('Revisa el día y la hora.');
-    const jefe = ctx.actor.perfil !== 'empleado';
-    const r = await encargar(ctx, {...f, venceEn, unidad: f.unidad || null, origen: jefe ? f.origen : null});
+    const r = await encargar(ctx, {...f, venceEn, unidad: f.unidad || null});
     return {mensaje: r.a ? `Enviado a ${r.a}. Te diré si no confirma.` : 'Enviado. Busco quién lo haga y te digo cuando esté.', datos: {id: r.id}};
   });
 }
 
+/** Qué pidió, a qué área y para cuándo. Lo que no se entiende queda en nulo y se pregunta. No guarda nada. */
+export async function accionEntender(texto: string): Promise<Respuesta<{titulo: string; areaId: string | null; venceEn: Date | null}>> {
+  const ctx = await requerir('empleado');
+  try {
+    const [{rubro, zonaHoraria}, {areas}, antes] = await Promise.all([empresaDe(ctx), catalogo(ctx), yaPedido(ctx)]);
+    return {ok: true, datos: entenderPedido(Texto.max(200).parse(texto), {areas, alias: oidoDe(rubro), ahora: ctx.ahora, zona: zonaHoraria}, antes)};
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+/** Alguien del equipo le pide algo a otra área. Torre escoge a quién preguntarle. */
+export async function accionPedir(titulo: string, areaId: string, para: {enMin: number} | {venceEn: Date}): Promise<Respuesta<{a: string | null}>> {
+  return con(['empleado'], async (ctx) => {
+    const p = z.union([z.object({enMin: z.number().int().min(5).max(24 * 60)}), z.object({venceEn: z.date()})]).parse(para);
+    const {a} = await encargar(ctx, {titulo: Texto.parse(titulo), areaId: Id.parse(areaId), venceEn: 'enMin' in p ? new Date(ctx.ahora.getTime() + p.enMin * 60_000) : p.venceEn});
+    return {datos: {a}};
+  });
+}
+
 export async function accionRetirar(id: string): Promise<Respuesta> {
-  return con(TODOS, async (ctx) => { await retirar(ctx, Id.parse(id)); return {mensaje: 'Retirada.'}; });
+  return con(TODOS, async (ctx) => { await retirar(ctx, Id.parse(id)); return {mensaje: 'Listo, ya no hace falta.'}; });
 }
 
 const FormularioRutina = z.object({

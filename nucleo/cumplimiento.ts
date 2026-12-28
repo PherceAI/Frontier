@@ -58,6 +58,19 @@ export const ultimoTercio = (t: Pick<Seguida, 'activaEn' | 'venceEn'>, ahora: Da
 export const RELEVO_H = 12;
 export const pasaAlRelevo = (t: Pick<Seguida, 'venceEn'>, ahora: Date, horas = RELEVO_H) => t.venceEn.getTime() - ahora.getTime() <= horas * 60 * MIN;
 
+/** Con prisa se vuelve a preguntar a los pocos minutos; con tiempo, a mitad de lo que queda. */
+const POCO_MIN = 10;
+/** Una orden suelta que alguien ya tiene: cuándo preguntarle «¿ya está?». A la hora que prometió o, si no dijo, a mitad de lo que queda. */
+export function preguntaSiYa(t: Seguida & {prometeEn: Date | null}, espera: number): Date | null {
+  if (!t.respuestaEn || !respondida(t)) return null;
+  if (t.prometeEn && t.prometeEn > t.respuestaEn) return t.prometeEn;
+  return new Date(t.respuestaEn.getTime() + Math.max(Math.min(POCO_MIN, espera) * MIN, (t.venceEn.getTime() - t.respuestaEn.getTime()) / 2));
+}
+
+/** Ya se fue la mitad del plazo, alguien dijo que no podía y todavía nadie dice que va: Gerencia tiene que saberlo antes de que se pase la hora. */
+export const sinNadieSeguro = (t: Pick<Seguida, 'activaEn' | 'venceEn'> & {tomadaEn: Date | null; noPueden: string[]}, ahora: Date) =>
+  !t.tomadaEn && t.noPueden.length > 0 && ahora.getTime() >= (t.activaEn.getTime() + t.venceEn.getTime()) / 2;
+
 export const respondida = (t: Pick<Seguida, 'preguntaEn' | 'respuestaEn'>) => t.respuestaEn !== null && (!t.preguntaEn || t.respuestaEn >= t.preguntaEn);
 
 /**

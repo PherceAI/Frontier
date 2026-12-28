@@ -64,6 +64,13 @@
       "when": 1798466477834,
       "tag": "0008_cotizacion",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798493153129,
+      "tag": "0009_coordinacion",
+      "breakpoints": true
     }
   ]
 }

@@ -37,9 +37,9 @@ export function Pasos({puntos, cambiar, id}: {puntos: string[]; cambiar: (p: str
   );
 }
 
-/** Pedir algo: qué, a quién y para cuándo. Lo demás es opcional. Quien no manda elige el área y Torre busca quién lo hace. */
-export function Orden({inicial = {}, resumida = false, areas, gente, zona, ahora, jefe = true, alLograr, alCerrar, id = 'orden'}: {
-  inicial?: Inicial; /** Si ya está todo dicho, se confirma con un toque en vez de repasar el formulario. */ resumida?: boolean; areas: AreaElegible[]; gente: Alguien[]; zona: string; ahora: Date; jefe?: boolean; alLograr: (texto: string) => void; alCerrar?: () => void; id?: string;
+/** Una orden de quien coordina: qué, a quién y para cuándo. Lo demás es opcional. El equipo pide paso a paso (app/turno/pedir.tsx). */
+export function Orden({inicial = {}, resumida = false, areas, gente, zona, ahora, alLograr, alCerrar, id = 'orden'}: {
+  inicial?: Inicial; /** Si ya está todo dicho, se confirma con un toque en vez de repasar el formulario. */ resumida?: boolean; areas: AreaElegible[]; gente: Alguien[]; zona: string; ahora: Date; alLograr: (texto: string) => void; alCerrar?: () => void; id?: string;
 }) {
   const plazo = inicial.venceEn ?? new Date(ahora.getTime() + 2 * 3_600_000);
   const [titulo, setTitulo] = useState(inicial.titulo ?? '');
@@ -97,13 +97,13 @@ export function Orden({inicial = {}, resumida = false, areas, gente, zona, ahora
         <input id={`${id}-que`} className="campo" value={titulo} maxLength={120} placeholder="Cambiar el foco de la 204" onChange={(e) => setTitulo(e.target.value)} required />
       </div>
       <div>
-        <label className="etiqueta" htmlFor={`${id}-area`}>{jefe ? 'A qué área' : 'A qué área se lo pides'}</label>
+        <label className="etiqueta" htmlFor={`${id}-area`}>A qué área</label>
         <select id={`${id}-area`} className="campo" value={areaId} onChange={(e) => { setAreaId(e.target.value); const c = areas.find((a) => a.id === e.target.value)?.clave; if (usuarioId && !gente.find((p) => p.id === usuarioId)?.areas.includes(c ?? '')) setUsuarioId(null); }} required>
           <option value="" disabled>Elige un área</option>
           {areas.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
         </select>
       </div>
-      {jefe && clave && (
+      {clave && (
         <fieldset>
           <legend className="etiqueta">A quién</legend>
           <div className="flex flex-wrap gap-1.5">
