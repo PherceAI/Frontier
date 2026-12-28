@@ -1,7 +1,7 @@
 import {ferreteria} from './ferreteria.ts';
 import {hotelEventos} from './hotel-eventos.ts';
 import type {Cruce} from '../nucleo/cruces.ts';
-import type {Cotiza, Rubro} from './tipos.ts';
+import type {Cotiza, EnElMapa, Rubro} from './tipos.ts';
 
 export const RUBROS: Record<string, Rubro> = {[hotelEventos.clave]: hotelEventos, [ferreteria.clave]: ferreteria};
 
@@ -20,3 +20,4 @@ export const crucesDe = (rubro: string): Cruce[] => RUBROS[rubro]?.cruces ?? [];
 /** Un negocio que no dijo cómo cotiza también puede: escribe qué es y elige de su carta. */
 export const cotizaDe = (rubro: string): Cotiza => RUBROS[rubro]?.cotiza ?? {motivos: [], menu: {categoria: '', pregunta: ''}, horas: [], montajes: [], detalles: [], repite: {}};
 export const rutinasDeEjemplo = (rubro: string): NonNullable<Rubro['rutinas']> => RUBROS[rubro]?.rutinas ?? [];
+export const mapaDe = (rubro: string): EnElMapa => RUBROS[rubro]?.mapa ?? {areas: {}, objetos: {}, montajes: {}, lazos: {detalle: '', colores: {}}};

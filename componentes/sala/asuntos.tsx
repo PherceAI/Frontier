@@ -31,7 +31,7 @@ const REGLA: Record<Asunto['tipo'], string> = {
 
 interface Comun {gente: Alguien[]; areas: AreaElegible[]; zona: string; ahora: Date; alLograr: (texto: string) => void}
 
-function Ficha({a, primera, dejar, gente, areas, zona, ahora, alLograr}: {a: Asunto; /** Lo más grave lleva el único botón naranja. */ primera: boolean; dejar: () => void} & Comun) {
+export function Ficha({a, primera, dejar, gente, areas, zona, ahora, alLograr}: {a: Asunto; /** Lo más grave lleva el único botón naranja. */ primera: boolean; dejar: () => void} & Comun) {
   const [abierto, setAbierto] = useState<'gente' | 'orden' | 'responder' | null>(null);
   const [porque, setPorque] = useState(false);
   const [mas, setMas] = useState(false);

@@ -18,6 +18,12 @@ import type {Db} from './index.ts';
 import {areas, empresas, recursos, tareas, usuarioAreas, usuarios, type Perfil} from './schema.ts';
 
 // Hotel ficticio para probar en local. Estas claves son públicas: nunca se cargan en un servidor real.
+/** El hotel inventado, en metros. Así se ve el mapa sin escribir el plano de nadie. */
+export const PLANO_DEMO = `
+  Terraza = terraza @ 6: 0 11 0 13; Cuartos = cuartos @ 1-5: 0 11 0 13;
+  Recepción = recepcion @ 0: 0 6 6 13; Restaurante = restaurante @ 0: 6 14 6 13; Quinde = salon @ 0: 0 8 0 6; Cocina = cocina @ 0: 8 14 0 6;
+  Cóndor = salon @ 0: 14 24 0 13; Lavandería = lavanderia @ -1: 0 7 2 9; Bodega = bodega @ -1: 7 14 2 9`;
+
 export const DEMO = {
   empresa: 'mirador',
   dueno: 'dueno@mirador.demo',

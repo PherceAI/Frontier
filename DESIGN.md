@@ -27,6 +27,7 @@ Todas comparten la forma: la letra, los espacios, las piezas y el compañero. **
 | Quién | Su pregunta | Cómo se responde |
 |---|---|---|
 | Dueño y Gerencia (`/torre`) | ¿Cómo va el hotel y qué me necesita? | Torre lo dice en una frase; el mapa muestra cada área, y lo que espera una decisión está guardado a un toque |
+| Dueño y Gerencia (`/torre/mapa`) | ¿Qué falta, dónde, y quién está en eso? | El edificio con sus zonas: lo que falta se ve en su sitio y se encarga tocándolo |
 | Gerencia (`/panel/ordenes`) | ¿Qué pedí y en qué quedó? | Órdenes abiertas, rutinas y terminadas, con buscador y páginas |
 | Gerencia (`/panel`, el Cuaderno) | ¿Qué hay y qué día? | Los eventos por día, cada uno con una sola etiqueta: sin confirmar, debe tanto o pagado |
 | Gerencia (`/panel/cotizar`) | Una por pantalla: qué es, quién, qué día… | Botones grandes con las respuestas de siempre. Escribir es la excepción |
@@ -92,6 +93,7 @@ Instrument Sans. El título de la pantalla en peso 400 y grande (27 px en el tel
 | `Dibujo`, `Dicho` | `ser.tsx`, luces en `lib/dibujo.ts` | El radar que acompaña lo que dice, sin cruzar el texto, y lo que dice, palabra por palabra |
 | `Cara`, `Dibujo`, `Campo` | `lib/puntos.ts` | El motor de puntos, el mismo en todas las aplicaciones: un solo reloj a 30 cuadros por segundo, y nada si no está a la vista. Los colores salen de los estilos |
 | `Mapa`, `Tablerito` | `sala/mapa.tsx` | Torre conectada a cada área. En el teléfono, las mismas áreas en dos columnas |
+| `Casa`, `Zona`, `Lista` | `mapa/casa.tsx`, `mapa/panel.tsx` | El edificio por dentro. Al lado, la zona donde se está: qué falta, quién lo tiene y «Pedir algo aquí» |
 | `Guardado`, `Asuntos` | `sala/asuntos.tsx` | El botón que dice cuánto espera, y lo que abre: qué pasa, por qué y cómo resolverlo ahí mismo |
 | `Juntas` | `sala/juntas.tsx` | Lo que ninguna aplicación ve sola: solo lo que cambió, con el paso a Números |
 | `TarjetaHallazgo` | `numeros/hallazgo.tsx` | Un hallazgo: qué es, el dibujo que lo muestra y cómo pedir que alguien lo revise |
@@ -105,6 +107,15 @@ Instrument Sans. El título de la pantalla en peso 400 y grande (27 px en el tel
 | `Etapas` | `mando/etapas.tsx` | El recorrido Apartado → Cobrado de un evento |
 | `Renglon`, `Mes` | `renglon.tsx`, `mes.tsx` | Un evento en el cuaderno; el mes, con un punto en los días que tienen algo |
 | `Contador`, `FichaCarta` | `contador.tsx`, `ficha-carta.tsx` | Cuántos, con más y menos; un menú o un extra con su precio y lo que trae |
+
+## La casa por dentro
+La parte operativa de la Torre: se entra desde la sala, y va en **dorado**, no en naranja, porque es la casa entera y no una sola área. Se ve como un tablero de logística (maqueta clara, paredes cortadas, un solo acento, líneas en el piso), nunca como un dibujo animado.
+- **Nada se mueve de adorno.** Una cosa aparece en su sitio porque alguien terminó su tarea, y una persona cambia de zona porque tomó otra. Si nadie hizo nada, la imagen está quieta.
+- **Lo que está, está pintado; lo que falta es solo su contorno.** Rojo: nadie lo tiene, o hay un problema. Dorado: alguien está en eso. Gris: todavía no toca. Siempre con su frase al lado.
+- **La línea dorada del piso** va de la persona a lo que tiene entre manos. A la gente se la ubica por su tarea o su área, no por dónde camina, y la pantalla lo dice.
+- El número de una zona por fuera es el de cosas en rojo que se ven al entrar. Sin cifras de dinero.
+- **El edificio no se dibuja a mano:** sale del plano (`lib/plano.ts`) y de lo que cada rubro pone en su mapa (`Rubro.mapa`). Una zona nueva es una línea; un objeto nuevo, una entrada en `objetos` y su pieza en `salon.ts`.
+- Si el aparato no puede dibujarlo, la lista de zonas hace lo mismo sin el dibujo. Quien quitó el movimiento lo ve ya abierto y sin paseos.
 
 ## Gráficos
 - Primero la frase, después el dibujo. El gráfico muestra lo que la frase ya dijo.

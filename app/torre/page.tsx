@@ -2,6 +2,7 @@ import type {Metadata} from 'next';
 import Link from 'next/link';
 import {Revision} from '@/componentes/cuenta.tsx';
 import {Pases} from '@/componentes/pase.tsx';
+import {BuildingsIcon} from '@/componentes/iconos.ts';
 import {EnVivo} from '@/componentes/sala/envivo.tsx';
 import {Juntas} from '@/componentes/sala/juntas.tsx';
 import {Piloto} from '@/componentes/sala/piloto.tsx';
@@ -12,6 +13,7 @@ import {Vivo} from '@/componentes/vivo.tsx';
 import {empresaActual, parteActual, requerir} from '@/lib/auth/cookies.ts';
 import {dinero} from '@/lib/dinero.ts';
 import {dia, fechaLarga} from '@/lib/fechas.ts';
+import {planoDeLaCasa} from '@/lib/plano.ts';
 import {porCobrar} from '@/nucleo/consultas.ts';
 import {cruzar, enFrase} from '@/nucleo/cruces.ts';
 import {clasesDe} from '@/nucleo/reglas.ts';
@@ -39,6 +41,7 @@ export default async function Torre() {
     </dl>
   );
   const cuando = <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.8125rem] text-tinta-2"><span className="first-letter:uppercase">{fechaLarga(ctx.ahora, zona)}</span><Revision en={e.revisadaEn} ahora={ctx.ahora} /></p>;
+  const entrar = planoDeLaCasa().length > 0 && <Link href="/torre/mapa" className="boton boton-2"><BuildingsIcon size={17} aria-hidden /> Entrar a {e.nombre}</Link>;
   const oye = p.fuentes.filter((f) => f.estado === 'viva').length;
   const fijado: [string, string][] = [
     [e.vocabulario.operaciones, String(vienen.length)], ['Órdenes abiertas', String(p.ordenes.length)], ['Personas en turno', `${c.enTurno} de ${c.equipo}`],
@@ -47,8 +50,8 @@ export default async function Torre() {
   return (
     <div data-ancho>
       <Vivo />
-      <div className="mb-3 flex items-center justify-between gap-x-6 max-lg:hidden">{cuando}{deCifras}</div>
-      <Sala zona={zona} cifras={<div className="grid gap-4">{deCifras}{cuando}</div>} p={{saluda: p.saluda, dice: conCalma ? [...p.dice, enFrase(conCalma)] : p.dice, fijado, animo: p.animo, areas: p.areas, personas: p.personas, asuntos: p.asuntos, ahora: p.ahora, movimientos: p.reciente.slice(0, 14).map((r) => ({id: r.id, areaClave: r.areaClave, solo: r.solo}))}}
+      <div className="mb-3 flex items-center justify-between gap-x-6 max-lg:hidden">{cuando}<div className="flex items-center gap-7">{deCifras}{entrar}</div></div>
+      <Sala zona={zona} cifras={<div className="grid gap-4">{entrar}{deCifras}{cuando}</div>} p={{saluda: p.saluda, dice: conCalma ? [...p.dice, enFrase(conCalma)] : p.dice, fijado, animo: p.animo, areas: p.areas, personas: p.personas, asuntos: p.asuntos, ahora: p.ahora, movimientos: p.reciente.slice(0, 14).map((r) => ({id: r.id, areaClave: r.areaClave, solo: r.solo}))}}
         partes={{
           aplicaciones: <><Sentidos fuentes={p.fuentes} ahora={ctx.ahora} /><Juntas hallazgos={hallazgos} /></>,
           vivo: <div className="grid grid-cols-1 gap-4"><Piloto piloto={p.piloto} sola={p.sola} /><EnVivo reciente={p.reciente} fuentes={p.fuentes} ahora={ctx.ahora} /></div>,

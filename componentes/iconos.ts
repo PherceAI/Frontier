@@ -6,6 +6,7 @@ export {BackspaceIcon} from '@phosphor-icons/react/dist/ssr/Backspace';
 export {BedIcon} from '@phosphor-icons/react/dist/ssr/Bed';
 export {BellIcon} from '@phosphor-icons/react/dist/ssr/Bell';
 export {BellRingingIcon} from '@phosphor-icons/react/dist/ssr/BellRinging';
+export {BuildingsIcon} from '@phosphor-icons/react/dist/ssr/Buildings';
 export {BroadcastIcon} from '@phosphor-icons/react/dist/ssr/Broadcast';
 export {BroomIcon} from '@phosphor-icons/react/dist/ssr/Broom';
 export {CalendarBlankIcon} from '@phosphor-icons/react/dist/ssr/CalendarBlank';

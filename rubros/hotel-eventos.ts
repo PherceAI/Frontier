@@ -76,6 +76,22 @@ export const hotelEventos: Rubro = {
     detalles: [{nombre: 'Color de listones', opciones: ['Blanco', 'Dorado', 'Amarillo', 'Azul', 'Rojo', 'Vino', 'Verde', 'Rosado', 'Negro']}],
     repite: {hospedaje: 'noches', alimentacion: 'días'},
   },
+  mapa: {
+    areas: {
+      recepcion: ['recepcion', 'cobranza'], restaurante: ['restaurante'], cocina: ['cocina'], lavanderia: ['lavanderia'], bodega: ['bodega'], cuartos: ['habitaciones', 'limpieza'],
+    },
+    objetos: {
+      'menaje.sillas': {objeto: 'sillas', nombre: 'Sillas'}, 'menaje.vasos': {objeto: 'vasos', nombre: 'Vasos'}, 'menaje.platos': {objeto: 'platos', nombre: 'Platos'},
+      'menaje.cubiertos': {objeto: 'cubiertos', nombre: 'Cubiertos'}, 'manteleria.lavar': {objeto: 'manteles', nombre: 'Manteles'}, 'audio.prueba': {objeto: 'sonido', nombre: 'Prueba de sonido'},
+      'audio.pilas': {objeto: 'microfono', nombre: 'Micrófono'}, 'video.equipo': {objeto: 'pantalla', nombre: 'Pantalla y proyector'}, 'salon.montaje': {objeto: 'adornos', nombre: 'Montaje final'},
+      'cocina.servicio': {objeto: 'comida', nombre: 'Comida'},
+    },
+    montajes: {'Mesas redondas': 'redondas', Banquete: 'redondas', 'En U': 'u', Auditorio: 'auditorio', Escuela: 'escuela', 'Mesa imperial': 'imperial', 'De pie': 'pie'},
+    lazos: {
+      detalle: 'Color de listones',
+      colores: {Blanco: '#ffffff', Dorado: '#d9a034', Amarillo: '#f2c230', Azul: '#2f5fc4', Rojo: '#c22f2f', Vino: '#7a1f35', Verde: '#3f7d4e', Rosado: '#e59ab0', Negro: '#26241f'},
+    },
+  },
   puestos: {
     Recepcionista: ['recepcion'], Botones: ['recepcion'], Cocina: ['cocina'], 'Despacho de alimentos': ['cocina'], Mesero: ['restaurante'], Bar: ['restaurante'],
     'Camarera de pisos': ['habitaciones'], 'Limpieza de áreas': ['limpieza'], Lavandería: ['lavanderia'], Bodeguero: ['bodega'], 'Pagos y proveedores': ['cobranza'], Mantenimiento: ['mantenimiento'],

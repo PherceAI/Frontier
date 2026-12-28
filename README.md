@@ -45,6 +45,7 @@ La empresa se crea sola la primera vez, con lo que digan las variables: así nin
 |---|---|
 | `EMPRESA_NOMBRE` | El nombre. Sin ella no se crea nada |
 | `EMPRESA_RECURSOS` | Los espacios y su capacidad: `Salón Uno: 80; Patio`. Después se cambian en Cuaderno → Salones |
+| `EMPRESA_PLANO` | Dónde queda cada zona, en metros: `Terraza = terraza @ 3: 0 10 0 14; Recepción = recepcion @ 0: 0 6 7 14`. Sin ella no hay mapa del edificio. El formato, en `lib/plano.ts` |
 | `EMPRESA_AREAS` | Qué áreas existen: `recepcion, cocina, bodega`. Si falta una, quién hace lo suyo: `audio>mantenimiento` |
 | `CENTRAL_URL` | La app central desde la que se entra. Sin ella, la Torre funciona sola |
 | `CENTRAL_NOMBRE`, `CENTRAL_MODO` | Cómo la conoce la gente, y si las dos entradas conviven (`convivir`, `avisar` o `solo`) |

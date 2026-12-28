@@ -5,7 +5,8 @@ export async function register() {
     const db = await getDb();
     // El hotel demo solo en desarrollo, o en un servidor de pruebas con DEMO=1.
     if (process.env.NODE_ENV !== 'production' || process.env.DEMO === '1') {
-      const {oirDemo, sembrarDemo} = await import('./lib/db/demo.ts');
+      const {oirDemo, PLANO_DEMO, sembrarDemo} = await import('./lib/db/demo.ts');
+      process.env.EMPRESA_PLANO ||= PLANO_DEMO;
       await sembrarDemo(db);
       if (!process.env.CENTRAL_URL) setInterval(() => void oirDemo(db).catch(() => {}), 60_000);
     }

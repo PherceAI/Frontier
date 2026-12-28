@@ -15,6 +15,18 @@ export interface Cotiza {
   repite: Record<string, string>;
 }
 
+/** Cómo se ve la casa por dentro: qué áreas trabajan en cada clase de zona y qué cosa aparece en un salón cuando su tarea está lista. */
+export interface EnElMapa {
+  /** Por tipo de zona, las áreas que trabajan ahí. */
+  areas: Record<string, string[]>;
+  /** Por `regla.tarea`: el objeto que se dibuja y cómo se llama en corto. */
+  objetos: Record<string, {objeto: string; nombre: string}>;
+  /** Cómo se acomoda cada montaje: «redondas», «u», «auditorio», «escuela», «imperial», «pie». */
+  montajes: Record<string, string>;
+  /** El detalle del evento que da el color de los lazos, y cada color. */
+  lazos: {detalle: string; colores: Record<string, string>};
+}
+
 export interface Rubro {
   clave: string;
   vocabulario: Vocabulario;
@@ -32,6 +44,7 @@ export interface Rubro {
   /** Otras formas de nombrar un área al hablarle a la Torre: «los cuartos» es Habitaciones. */
   oido?: Record<string, string[]>;
   cotiza?: Cotiza;
+  mapa?: EnElMapa;
   /** Rutinas para empezar con un toque. Ninguna se crea sola. `dias`: 0 es domingo. */
   rutinas?: {titulo: string; area: string; evidencia: 'confirmacion' | 'foto'; puntos: string[]; dias: number[]; desde: string; hasta: string}[];
 }
