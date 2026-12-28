@@ -2,20 +2,25 @@
 
 import Link from 'next/link';
 import {usePathname} from 'next/navigation';
-import {BroadcastIcon, CalendarBlankIcon, ListChecksIcon, SquaresFourIcon, PlusIcon, UsersThreeIcon} from './iconos.ts';
+import {BroadcastIcon, ListChecksIcon, NotebookIcon, PlusIcon, UsersThreeIcon} from './iconos.ts';
+
+/** Todo lo que se abre desde el cuaderno. */
+const DEL_CUADERNO = /^\/panel\/(cotizar|eventos|precios|espacios)/;
+/** Aquí se responde una pregunta a la vez: el menú de abajo estorba y taparía el botón de seguir. */
+export const conCalma = (ruta: string) => /^\/panel\/(cotizar|eventos\/[^/]+\/cambiar)$/.test(ruta);
 
 /** En computadora va junto al nombre; en el teléfono, fijo abajo. */
 export function Menu({abajo = false}: {abajo?: boolean}) {
   const ruta = usePathname();
-  const esta = (href: string) => (ruta === href || (href === '/torre' && ruta.startsWith('/torre/')) ? 'page' : undefined);
+  const esta = (href: string) => (ruta === href || (href === '/torre' && ruta.startsWith('/torre/')) || (href === '/panel' && DEL_CUADERNO.test(ruta)) ? 'page' : undefined);
   const paginas = [
     {href: '/torre', texto: 'Torre', Icono: BroadcastIcon},
+    {href: '/panel', texto: 'Cuaderno', Icono: NotebookIcon},
     {href: '/panel/ordenes', texto: 'Órdenes', Icono: ListChecksIcon},
-    {href: '/panel', texto: 'Eventos', Icono: SquaresFourIcon},
-    {href: '/panel/calendario', texto: 'Calendario', Icono: CalendarBlankIcon},
     {href: '/panel/equipo', texto: 'Equipo', Icono: UsersThreeIcon},
   ];
   if (abajo) {
+    if (conCalma(ruta)) return null;
     return (
       <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-20 flex border-t border-linea bg-papel pb-[env(safe-area-inset-bottom)] lg:hidden">
         {paginas.map(({href, texto, Icono}) => (
@@ -34,7 +39,7 @@ export function Menu({abajo = false}: {abajo?: boolean}) {
             className="flex h-full items-center border-y-2 border-transparent font-medium text-tinta-2 transition-colors duration-150 hover:text-tinta aria-[current]:border-b-marca aria-[current]:text-tinta">{texto}</Link>
         ))}
       </nav>
-      <Link href="/panel/nuevo" className="boton order-last ml-2 max-lg:hidden"><PlusIcon size={15} weight="bold" aria-hidden /> Crear reserva</Link>
+      {!conCalma(ruta) && <Link href="/panel/cotizar" className={`boton order-last ml-2 max-lg:hidden ${ruta === '/panel' ? 'boton-marca' : ''}`}><PlusIcon size={15} weight="bold" aria-hidden /> Cotizar</Link>}
     </>
   );
 }

@@ -122,7 +122,7 @@ async function contestar(ctx: Ctx, e: Entendido, p: Parte, lasAreas: {id: string
       const hasta = aUtc(sumarDias(hoy, e.desde + e.dias), '00:00', p.zona)!;
       const vienen = p.eventos.filter((f) => f.fin > (e.desde ? desde : ahora) && f.inicio < hasta);
       const lapsoDicho = e.dias === 1 ? (e.desde === 2 ? 'pasado mañana' : e.desde ? 'mañana' : 'hoy') : e.dias === 7 ? 'en los próximos 7 días' : 'en los próximos 31 días';
-      if (!vienen.length) return di(`No hay nada en el calendario ${lapsoDicho}.`);
+      if (!vienen.length) return di(`No hay nada en el cuaderno ${lapsoDicho}.`);
       return di(`${vienen.length === 1 ? 'Hay 1 reserva' : `Hay ${vienen.length} reservas`} ${lapsoDicho}.`, vienen.map((f) => ({
         texto: f.titulo, nivel: f.nivel, ruta: `/panel/eventos/${f.id}`,
         detalle: `${lapso(f.inicio, f.fin, ahora, p.zona)}. ${f.estado === 'tentativa' ? 'Sin confirmar' : f.luces.length ? `${f.luces.filter((l) => l.estado === 'verificada').length} de ${f.luces.length} listas` : 'Confirmado'}`,

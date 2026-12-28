@@ -2,12 +2,21 @@
 
 Lee `README.md`, `PRODUCT.md` y `DESIGN.md`. El plan completo está en `docs/05-plan-por-fases.md`.
 
-## Estado (26 de diciembre de 2026)
+## Estado (28 de diciembre de 2026)
 - Fases 1 y 2 publicadas. El código está en GitHub: `PherceAI/Frontier`, rama `main` (repositorio público: nada de datos reales ni claves). El nombre, los espacios y las áreas de la empresa viven en las variables del servidor (`lib/db/empresa.ts`).
 - **Conectada a la app central de la empresa** (`lib/central.ts`, `nucleo/central.ts`, `/api/central/…`): una sola puerta desde la que se decide quién entra y con qué perfil. Falta verla en teléfonos reales, con avisos de verdad.
-- Centro de mando rehecho en `/panel`: eventos y grupos que se hospedan (`clase`), 11 áreas, recorrido por etapas y de lo acordado a las tareas (`nucleo/mando.ts`, `nucleo/etapas.ts`).
+- **Cuaderno, cotización, pagos y orden de pedido** (28 de diciembre de 2026, **hecho en local, sin publicar**). Reemplaza al centro de mando y al calendario, que mostraban casi lo mismo: el menú de Gerencia queda en Torre, Cuaderno, Órdenes y Equipo.
+  - **La regla de la persona: la fuerza va por dentro; en la pantalla, una sola pregunta a la vez.** El personal ya tiene pantallas que lo marean. Antes de agregar algo a una pantalla, buscar qué quitar.
+  - Cotizar (`app/panel/cotizar`) es una pregunta por pantalla y el mismo recorrido sirve para cambiar. Las cuentas y los pasos son puros y viven en `lib/cotizar.ts`: una pantalla no importa nada de `nucleo/`.
+  - El total lo suma el servidor con los precios de cada línea (`exigirCuadre`); solo se escribe a mano si no hay precios. En una estadía, las habitaciones y la comida se cobran por noche o por día (`veces`, y `repite` en el rubro). La lista de menús y precios (`carta`) se llena sola al cotizar.
+  - El cliente acepta **una versión exacta** en `/c/…`, un enlace firmado y sin cuenta (`lib/auth/enlace-cliente.ts`). Si después cambia algo, hay que mandarle la nueva.
+  - Un pago se guarda una sola vez aunque se toque dos, con su medio y la foto. No se borra: se anula y queda el rastro.
+  - La orden de pedido (`/orden/[id]`) sale de lo cotizado, **sin un solo precio**. La ven Gerencia, Dirección y quien tenga una tarea en ese evento.
+  - Los detalles que se confunden (el color de los listones) son datos con nombre, no notas: van en la orden, en la tarea de quien monta y en lo que acepta el cliente.
+  - `lib/evento.ts` dice qué sigue en cada evento: una frase y un solo botón.
+  - Supuestos por confirmar: 50 % de anticipo, 48 horas de apartado y que solo Gerencia y Dirección cotizan.
 - Comunicación y cumplimiento (`nucleo/cumplimiento.ts`, `nucleo/vigilante.ts`): la Torre pregunta, espera respuesta, insiste y sube. Lee `docs/06-ciclo-de-cumplimiento.md` antes de tocar avisos o tareas.
-- Órdenes de compra: sin empezar. Esperan los ejemplos de la persona.
+- Sigue, cuando la persona lo pida: marcar en la orden lo que cambió y que cocina diga «recibido», horario de la semana, subir la orden en Excel y el cierre del evento. Órdenes de compra: sin empezar.
 - Las proporciones del hotel (1 camarero por 15 personas, 2 toallas por huésped), los `puntos` de cada tarea y los tiempos de espera son supuestos: la persona los confirmará.
 - **Torre es el ente central** (publicado el 24 de diciembre de 2026). `/torre` es la sala de control de Gerencia y Dirección: el personaje (`componentes/ser.tsx`), el mapa vivo, lo que espera una decisión (guardado en un botón), lo que pasa en este momento y las otras aplicaciones. Lo arma `nucleo/parte.ts`, que solo lee.
 - **Órdenes y rutinas** (`nucleo/encargos.ts`): cualquier cosa se le encarga a un área o a una persona. Es una `operacion` con `clase='encargo'`, así que hereda todo el ciclo de cumplimiento. El personal también puede pedirle algo a otra área.
@@ -23,7 +32,7 @@ Lee `README.md`, `PRODUCT.md` y `DESIGN.md`. El plan completo está en `docs/05-
 
 - **Diseño claro y compañero en cada pantalla** (24 de diciembre de 2026): reemplaza el verde oscuro. La cara, el dibujo y el mapa se hacen con puntos (`lib/puntos.ts`). En las demás pantallas Torre espera callada en la esquina y, al tocarla, dice lo que hay en cada una (`componentes/acompana.tsx`, frases en `lib/compania.ts`). **Lo pendiente está guardado en un botón y nada sale solo** (27 de diciembre de 2026; la regla está en `DESIGN.md`). Cambiar una frase es cambiar su regla, nunca escribirla en la pantalla.
 - **Cada aplicación tiene su color** (27 de diciembre de 2026): el de Torre es el naranja. Los de todas, y dónde va el color, están en `DESIGN.md`. Dentro de la app central el teléfono no repite la cabecera: `app/layout.tsx` marca `data-dentro` y los estilos la esconden.
-- Pendiente: en el expediente, muy de vez en cuando React avisa que la página no coincidió (error 418) cuando el compañero tarda en llegar. Se repara solo y ya pasaba antes del rediseño.
+- Pendiente: en la página de un evento, muy de vez en cuando React avisa que la página no coincidió (error 418) cuando el compañero tarda en llegar. Se repara solo y ya pasaba antes del rediseño.
 
 ## La puerta única
 - Con `CENTRAL_URL`, **quién entra se decide allá**, no aquí: Equipo no agrega, no da PIN ni da de baja (las acciones también se niegan en el servidor). Aquí se organiza: qué áreas cubre cada quien.

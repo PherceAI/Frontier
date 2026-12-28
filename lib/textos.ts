@@ -29,6 +29,12 @@ export function hecho(accion: string, d: Record<string, any>): string {
     case 'reserva_expirada': return 'liberó la reserva porque nadie la confirmó a tiempo';
     case 'reserva_reabierta': return 'reabrió la reserva vencida';
     case 'pago_registrado': return `registró un pago de ${dinero(d.montoCentavos)}${d.referencia ? ` (${d.referencia})` : ''}`;
+    case 'pago_anulado': return `anuló un pago de ${dinero(d.montoCentavos)}`;
+    case 'cotizacion_aceptada': return `aceptó la cotización${d.version > 1 ? `, versión ${d.version}` : ''}`;
+    case 'responsable_cambiado': return `dejó a cargo a ${d.nombre}`;
+    case 'carta_agregada': return `agregó «${d.nombre}» a la lista de precios`;
+    case 'carta_cambiada': return `cambió «${d.nombre}» en la lista de precios`;
+    case 'carta_quitada': return `quitó «${d.nombre}» de la lista de precios`;
     case 'operacion_confirmada': return `confirmó ${d.via === 'excepcion' ? 'por excepción' : 'con anticipo'}; se crearon ${d.tareas} tareas`;
     case 'operacion_cancelada': return `canceló${entre(d.motivo)}`;
     case 'excepcion_solicitada': return `pidió una excepción${entre(d.motivo)}`;

@@ -26,7 +26,27 @@ export type EstadoTarea = (typeof ESTADOS_TAREA)[number];
 export const EVIDENCIAS = ['confirmacion', 'numero', 'foto'] as const;
 export type Evidencia = (typeof EVIDENCIAS)[number];
 
+export const MEDIOS = ['efectivo', 'transferencia', 'tarjeta'] as const;
+export type Medio = (typeof MEDIOS)[number];
+
 const enLista = (valores: readonly string[]) => sql.raw(`(${valores.map((v) => `'${v}'`).join(',')})`);
+
+/** Una línea de lo acordado. Con precio, su valor es `cantidad × precioCentavos`, por cada una de sus `veces`. */
+export interface ItemVersion {
+  descripcion: string;
+  cantidad: number;
+  categoria: string | null;
+  /** Falta en lo que se anotó sin cotizar. */
+  precioCentavos?: number;
+  /** La cantidad es la de personas: si vienen más, sube sola. */
+  porPersona?: boolean;
+  /** De qué se compone, línea por línea: la entrada, el fuerte, la bebida. */
+  incluye?: string[];
+  /** A qué hora se sirve o se entrega, «13:30». */
+  hora?: string;
+  /** En una estadía se repite: «2 noches», «3 días». Falta si es una sola vez. */
+  veces?: {n: number; de: string};
+}
 
 /** Lo que guarda cada versión del expediente. */
 export interface DatosVersion {
@@ -38,11 +58,17 @@ export interface DatosVersion {
   inicio: string;
   fin: string;
   cantidad: number;
+  /** Cuántos de los que vienen son niños. */
+  ninos?: number;
   totalCentavos: number;
+  /** Descuento (negativo) o recargo sobre la suma de las líneas. */
+  ajusteCentavos?: number;
   recursos: string[];
   montaje: string | null;
+  /** Lo que hay que respetar al montar: «Color de los listones: Amarillo». */
+  detalles?: {nombre: string; valor: string}[];
   notas: string | null;
-  items: {descripcion: string; cantidad: number; categoria: string | null}[];
+  items: ItemVersion[];
 }
 
 export const empresas = pgTable('empresas', {
@@ -171,6 +197,11 @@ export const operaciones = pgTable('operaciones', {
   confirmadaVia: text().$type<'anticipo' | 'excepcion'>(),
   /** De dónde salió una orden: «rutina:…» o «lavanderia:por-lavar». Así lo mismo no se encarga dos veces. */
   origen: text(),
+  /** Quién responde por ella, de la cotización al cobro. Falta en las que se crearon antes de que existiera. */
+  responsableId: uuid(),
+  /** El cliente la aceptó desde su enlace. Si la versión cambió después, falta que acepte la nueva. */
+  aceptadaVersion: integer(),
+  aceptadaEn: hora(),
   creadoPor: uuid().notNull(),
   creadoEn: hora().notNull().defaultNow(),
 }, (t) => [
@@ -179,6 +210,7 @@ export const operaciones = pgTable('operaciones', {
   index('operaciones_por_fecha').on(t.empresaId, t.inicio),
   index('operaciones_por_origen').on(t.empresaId, t.origen),
   foreignKey({columns: [t.empresaId, t.creadoPor], foreignColumns: [usuarios.empresaId, usuarios.id]}),
+  foreignKey({columns: [t.empresaId, t.responsableId], foreignColumns: [usuarios.empresaId, usuarios.id]}),
   check('operaciones_estado', sql`${t.estado} in ${enLista(ESTADOS_OPERACION)}`),
   check('operaciones_horario', sql`${t.fin} > ${t.inicio}`),
   check('operaciones_cantidad', sql`${t.cantidad} > 0`),
@@ -219,9 +251,34 @@ export const pagos = pgTable('pagos', {
   operacionId: uuid().notNull(),
   montoCentavos: integer().notNull(),
   referencia: text(),
+  medio: text().$type<Medio>(),
+  /** La foto del comprobante, guardada junto a las evidencias. */
+  comprobante: text(),
+  comprobanteTipo: text(),
   registradoPor: uuid().notNull(),
   registradoEn: hora().notNull(),
-}, (t) => [aOperacion(t), check('pagos_monto', sql`${t.montoCentavos} > 0`)]);
+  /** Un pago mal anotado no se borra: se anula y deja de sumar. */
+  anuladoPor: uuid(),
+  anuladoEn: hora(),
+}, (t) => [
+  aOperacion(t),
+  index('pagos_de_operacion').on(t.operacionId),
+  check('pagos_monto', sql`${t.montoCentavos} > 0`),
+  check('pagos_medio', sql`${t.medio} in ${enLista(MEDIOS)}`),
+]);
+
+/** Lo que se ofrece y cuánto vale. Cotizar toma de aquí el precio; lo ya cotizado conserva el suyo. */
+export const carta = pgTable('carta', {
+  id: id(),
+  empresaId: uuid().notNull().references(() => empresas.id),
+  nombre: text().notNull(),
+  categoria: text(),
+  precioCentavos: integer().notNull(),
+  porPersona: boolean().notNull().default(false),
+  incluye: text().array().notNull().default(sql`'{}'::text[]`),
+  orden: integer().notNull().default(0),
+  activo: boolean().notNull().default(true),
+}, (t) => [unique().on(t.empresaId, t.nombre), check('carta_precio', sql`${t.precioCentavos} >= 0`)]);
 
 export const excepciones = pgTable('excepciones', {
   id: id(),

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {and, eq} from 'drizzle-orm';
 import {areas, avisos, operaciones, rutinas, tareas, usuarios} from '../lib/db/schema.ts';
 import {verificarBitacora} from '../nucleo/bitacora.ts';
-import {actividad, encargosAbiertos, estadias, franjas, miTurno, porCobrar} from '../nucleo/consultas.ts';
+import {actividad, encargosAbiertos, franjas, miTurno, porCobrar} from '../nucleo/consultas.ts';
+import {loQueHayEntre} from '../nucleo/cuaderno.ts';
 import type {Ctx} from '../nucleo/ctx.ts';
 import {encargar, encargosCerrados, guardarRutina, misPedidos, pausarRutina, quienPuede, retirar, rutinasDe} from '../nucleo/encargos.ts';
 import {guardarPulsos} from '../nucleo/fuentes.ts';
@@ -63,7 +64,7 @@ test('una orden no se mezcla con los eventos: ni calendario, ni cobros, ni su nu
   assert.equal((await op(o.id)).numero, -1);
   assert.deepEqual((await franjas(gerencia)).map((f) => f.titulo), ['Congreso Andino']);
   assert.deepEqual((await encargosAbiertos(gerencia)).map((f) => f.titulo), ['Regar las plantas']);
-  assert.equal((await estadias(gerencia, HOY, masHoras(HOY, 24))).length, 0);
+  assert.equal((await loQueHayEntre(gerencia, HOY, masHoras(HOY, 24))).length, 0);
   assert.equal((await porCobrar(gerencia)).length, 0);
   // Pasa su hora: sigue siendo una orden abierta, no un evento que empezó.
   await pasa(4);

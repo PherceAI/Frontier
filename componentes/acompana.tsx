@@ -5,6 +5,7 @@ import {useRef, useState} from 'react';
 import {fraseDe, type compania} from '@/lib/compania.ts';
 import type {Parte} from '@/nucleo/parte.ts';
 import {XIcon} from './iconos.ts';
+import {conCalma} from './menu.tsx';
 import {Consola, Habla, Respuesta, usarVoz} from './sala/voz.tsx';
 import {Dibujo, Ser} from './ser.tsx';
 
@@ -13,9 +14,12 @@ export function Acompana({dice, animo, cuantos, comenta, areas, personas, zona, 
   const dialogo = useRef<HTMLDialogElement>(null);
   const [abierto, setAbierto] = useState(false);
   const voz = usarVoz(animo);
-  const comentario = fraseDe(usePathname(), comenta);
+  const ruta = usePathname();
+  const comentario = fraseDe(ruta, comenta);
   const deEntrada = comentario ? [comentario] : dice;
   const cerrar = () => dialogo.current?.close();
+  // Mientras alguien responde pregunta por pregunta, no se le pone delante.
+  if (conCalma(ruta)) return null;
   return (
     <>
       {/* Nunca hay dos caras: con su panel abierto, la de la esquina se va. */}

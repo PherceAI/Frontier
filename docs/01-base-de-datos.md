@@ -14,7 +14,8 @@ Postgres 14 o superior. Todas las horas son `timestamptz`; todo el dinero va en 
 | `reglas` | Configurable | 1 | Causa → tareas derivadas |
 | `operaciones`, `operacion_versiones` | Fijo | 1 | El expediente y sus versiones V1, V2… |
 | `reservas` | Fijo | 1 | Calendario único, con bloqueo de choques |
-| `pagos`, `excepciones` | Fijo | 1 | Las dos vías para confirmar |
+| `pagos`, `excepciones` | Fijo | 1 | Las dos vías para confirmar. Un pago no se borra: se anula |
+| `carta` | Configurable | 2 | Los menús y extras con su precio. Cambiarla no toca lo ya cotizado |
 | `tareas`, `bloqueos`, `evidencias` | Fijo | 1 | Ejecución y prueba de vida |
 | `bitacora` | Fijo, inmutable | 1 | Rastro verificable |
 | `push_suscripciones`, `avisos` | Fijo | 2 | Cola de notificaciones |
@@ -195,6 +196,8 @@ CREATE TABLE operaciones (
   version_actual int NOT NULL DEFAULT 1,
   expira_en timestamptz,
   confirmada_en timestamptz, confirmada_via text CHECK (confirmada_via IN ('anticipo','excepcion')),
+  responsable_id uuid,                    -- quien responde por el evento, de la cotización al cobro
+  aceptada_version int, aceptada_en timestamptz, -- el cliente acepta una versión exacta
   creado_por uuid NOT NULL, creado_en timestamptz NOT NULL DEFAULT now(),
   CHECK (fin > inicio),
   UNIQUE (empresa_id, numero), UNIQUE (empresa_id, id)
@@ -203,7 +206,7 @@ CREATE TABLE operaciones (
 CREATE TABLE operacion_versiones (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   empresa_id uuid NOT NULL, operacion_id uuid NOT NULL, version int NOT NULL,
-  datos jsonb NOT NULL,                   -- foto completa del expediente: ítems, montaje, notas
+  datos jsonb NOT NULL,                   -- foto completa del expediente: ítems con precio y lo que traen, montaje, detalles, notas
   motivo text, creado_por uuid NOT NULL, creado_en timestamptz NOT NULL DEFAULT now(),
   UNIQUE (operacion_id, version),
   FOREIGN KEY (empresa_id, operacion_id) REFERENCES operaciones (empresa_id, id)
@@ -222,7 +225,9 @@ CREATE TABLE pagos (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   empresa_id uuid NOT NULL, operacion_id uuid NOT NULL,
   monto_centavos int NOT NULL CHECK (monto_centavos > 0), referencia text,
+  medio text, comprobante text, comprobante_tipo text, -- cómo pagó y su foto
   registrado_por uuid NOT NULL, registrado_en timestamptz NOT NULL,
+  anulado_por uuid, anulado_en timestamptz,            -- deja de sumar, pero queda
   FOREIGN KEY (empresa_id, operacion_id) REFERENCES operaciones (empresa_id, id)
 );
 

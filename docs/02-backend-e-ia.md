@@ -17,7 +17,11 @@ Cada función recibe un contexto `{db, empresaId, actor, ahora}`. Sin empresa no
 | Módulo | Funciones | Regla principal |
 |---|---|---|
 | `reservas` | `reservar`, `liberarVencidas`, `cancelar` | Reserva todo o nada; el choque dice quién ocupa el recurso |
-| `confirmacion` | `registrarPago`, `pedirExcepcion`, `resolverExcepcion` | Confirma al llegar al anticipo o al aprobarse la excepción |
+| `confirmacion` | `registrarPago`, `anularPago`, `pedirExcepcion`, `resolverExcepcion` | Confirma al llegar al anticipo o al aprobarse la excepción. El mismo pago enviado dos veces se guarda una |
+| `cotizacion` | `exigirCuadre`, `vistaCliente`, `aceptar`, `cambiarResponsable` | El total es la suma de las líneas. El cliente acepta una versión exacta |
+| `carta` | `cartaDe`, `guardarEnCarta`, `quitarDeCarta` | Se llena sola al cotizar |
+| `cuaderno` | `loQueViene`, `loQueHayEntre`, `loQueSeDebe`, `buscarEnCuaderno` | Lleva dinero: solo Gerencia y Dirección |
+| `orden` | `ordenDe` | Nunca lleva precios. Un empleado la ve si tiene una tarea en ese evento |
 | `reglas` | `explotar` (pura) | Mismas entradas, mismas tareas |
 | `tareas` | `tomar`, `cerrar`, `reportar`, `destrabar` | Sin evidencia válida no se cierra |
 | `semaforo` | `nivelTarea`, `nivelOperacion` (puras) | Se calcula al leer, nunca se guarda |
@@ -43,6 +47,7 @@ Las pantallas usan acciones del servidor de Next.js. Estas rutas son la misma l�
 | `POST /api/operaciones/:id/versiones` | Gerencia | Publica V N+1 | Al integrar |
 | `POST /api/tareas/:id/cerrar` y `/reportar` | Área | Cierra con evidencia o pide ayuda. Cabecera `Idempotency-Key` | Al integrar |
 | `GET /api/evidencias/:id` | Misma empresa | Foto de evidencia, con sesión | 1 |
+| `GET /api/comprobantes/:id` | Gerencia y Dueño | Foto de un comprobante de pago | 2 |
 | `GET /api/salud` | Público | Estado de la app y la base | 1 |
 | `GET /api/push` | Público | Llave pública para activar avisos. El teléfono se registra con una acción del servidor | 2 |
 | `POST /api/documentos` | Gerencia | Sube una cotización y devuelve el borrador | 3 |

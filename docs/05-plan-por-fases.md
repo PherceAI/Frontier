@@ -26,16 +26,15 @@ Versiones con diff y reconfirmación, vigilante, push, escalamiento, estado del 
 
 **Es la primera versión para un hotel real.** Sugerencia: dos semanas con 3 a 5 eventos, en paralelo a WhatsApp.
 
-## Fase 2b. Centro de mando
+## Fase 2b. Eventos y grupos
 
-Una sola pantalla que coordina a todas las áreas del hotel y del restaurante.
+Todas las áreas del hotel y del restaurante, coordinadas.
 
 - ✅ Eventos y grupos que se hospedan, cada uno con sus propias reglas.
 - ✅ Un grupo confirmado reparte tareas a recepción, habitaciones, limpieza, lavandería, cocina, restaurante, bodega y mantenimiento.
 - ✅ Tareas de segundo grado: micrófono → pilas y prueba de sonido.
 - ✅ Recorrido por etapas, de lo acordado a las tareas, y cobro de cada reserva.
 - ⏳ Reglas y áreas reales del hotel: las define la persona. Hoy hay supuestos razonables en `rubros/hotel-eventos.ts`.
-- ⏳ Órdenes de compra: esperan los ejemplos que usa el hotel.
 
 ## Fase 2c. Comunicación y cumplimiento
 
@@ -47,6 +46,17 @@ La Torre pregunta, espera respuesta, insiste y sube. El ciclo completo está en 
 - ✅ Cambio de turno con relevo, y lista final una hora antes.
 - ✅ Dos eventos completos simulados minuto a minuto (`tests/jornada.test.mts`).
 - ⏳ Tiempos de espera y puntos de cada tarea: los confirma la persona.
+
+## Fase 2d. De la cotización al cobro
+
+El cuaderno, la cotización, la orden de cocina y las tareas salen de los mismos datos.
+
+- ✅ Tanda 1 (en local, sin publicar): cuaderno con buscador, cotización con precios, enlace para que el cliente acepte, pagos con comprobante, responsable y orden de pedido sin precios.
+- ⏳ Tanda 2: lo que cambió, marcado en la orden; «recibido» de cocina; montaje revisado con foto.
+- ⏳ Tanda 3: horario de la semana y reparto según quién trabaja.
+- ⏳ Tanda 4: subir la orden en Excel y cierre del evento.
+
+**Se acepta cuando** un evento real recorre todo sin papel aparte y nadie del equipo pregunta cómo se usa.
 
 ## Fase 3. IA
 

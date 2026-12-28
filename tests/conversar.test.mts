@@ -118,7 +118,8 @@ test('contesta con datos y devuelve un borrador en vez de hacer', async () => {
   assert.equal(turno.dice, '1 persona en turno.');
   assert.deepEqual(turno.lineas.map((l) => l.texto), ['Pepe']);
   assert.match((await di('¿qué falta en bodega?')).dice, /^Bodega tiene 4 cosas abiertas/);
-  assert.equal((await di('¿qué hay hoy?')).dice, 'No hay nada en el calendario hoy.');
+  assert.equal((await di('¿qué hay hoy?')).dice, 'No hay nada en el cuaderno hoy.');
+  assert.equal((await di('¿qué hay en el cuaderno hoy?')).dice, 'No hay nada en el cuaderno hoy.');
   assert.deepEqual((await di('eventos de la semana')).lineas.map((l) => l.texto), ['Congreso Andino']);
   assert.match((await di('¿quién debe?')).dice, /600/);
   const o = await di('Encárgale a Pepe barrer la bodega a las 8 de la noche');

@@ -2,8 +2,8 @@ import Link from 'next/link';
 import type {Franja} from '@/nucleo/consultas.ts';
 import type {Clase} from '@/nucleo/reglas.ts';
 import {faltan, lapso} from '@/lib/fechas.ts';
+import {CalendarBlankIcon, SuitcaseRollingIcon} from './iconos.ts';
 import {Luces} from './luces.tsx';
-import {dibujoDeClase} from './mando/pista.tsx';
 
 interface Props {
   lista: Franja[];
@@ -18,7 +18,7 @@ export const Pases = ({lista, ahora, zona, cantidad, clases}: Props) => (
   <ul className="hoja divide-y divide-linea overflow-hidden">
     {lista.map((f) => {
       const clase = clases.find((c) => c.clave === f.clase);
-      const Dibujo = dibujoDeClase(clase);
+      const Dibujo = clase?.estadia ? SuitcaseRollingIcon : CalendarBlankIcon;
       const problema = f.luces.some((l) => l.trabada && l.estado !== 'verificada');
       const debe = f.fin < ahora && f.pagadoCentavos < f.totalCentavos;
       return (

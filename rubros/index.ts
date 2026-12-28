@@ -1,7 +1,7 @@
 import {ferreteria} from './ferreteria.ts';
 import {hotelEventos} from './hotel-eventos.ts';
 import type {Cruce} from '../nucleo/cruces.ts';
-import type {Rubro} from './tipos.ts';
+import type {Cotiza, Rubro} from './tipos.ts';
 
 export const RUBROS: Record<string, Rubro> = {[hotelEventos.clave]: hotelEventos, [ferreteria.clave]: ferreteria};
 
@@ -17,4 +17,6 @@ export function areasDePuesto(rubro: string, puesto: unknown): string[] {
 export const areaDeFuente = (rubro: string, app: string): string | null => RUBROS[rubro]?.fuentes?.[app]?.area ?? null;
 export const oidoDe = (rubro: string): Record<string, string[]> => RUBROS[rubro]?.oido ?? {};
 export const crucesDe = (rubro: string): Cruce[] => RUBROS[rubro]?.cruces ?? [];
+/** Un negocio que no dijo cómo cotiza también puede: escribe qué es y elige de su carta. */
+export const cotizaDe = (rubro: string): Cotiza => RUBROS[rubro]?.cotiza ?? {motivos: [], menu: {categoria: '', pregunta: ''}, horas: [], montajes: [], detalles: [], repite: {}};
 export const rutinasDeEjemplo = (rubro: string): NonNullable<Rubro['rutinas']> => RUBROS[rubro]?.rutinas ?? [];

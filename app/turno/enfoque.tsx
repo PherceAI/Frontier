@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {IconoArea} from '@/componentes/area.tsx';
 import {Cuenta} from '@/componentes/cuenta.tsx';
@@ -12,7 +13,7 @@ import type {Medida} from '@/lib/puntos.ts';
 import {Companero, Otras, type EnOtra, type Pedido} from './companero.tsx';
 import {Manos, type DatosTarea} from './manos.tsx';
 
-interface Luego {id: string; titulo: string; evento: string; hora: string; areaClave: string}
+interface Luego {id: string; titulo: string; evento: string; orden: string | null; hora: string; areaClave: string}
 interface Logro {texto: string; bien: boolean; sigue?: string}
 const LOGRO_MS = 3000;
 
@@ -76,9 +77,9 @@ export function Enfoque({cabecera, situacion, tareas, luego, otras, pedidos, are
 
   const conVoz = !logro && !todas;
   const hoja = 'mx-auto flex w-full max-w-lg flex-1 flex-col gap-3 px-4 pt-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-none';
-  const fila = (x: {id: string; titulo: string; evento: string; areaClave: string}, detalle: string, tono: string, alTocar?: () => void) => {
+  const fila = (x: {id: string; titulo: string; evento: string; areaClave: string}, detalle: string, tono: string, alTocar?: (() => void) | string | null) => {
     const cuerpo = <><IconoArea clave={x.areaClave} className="size-10" tamano={20} /><span className="min-w-0 flex-1"><span className="block leading-snug font-medium">{x.titulo}</span><span className="block text-[0.8125rem] text-tinta-2">{x.evento}</span><span className={`block text-[0.8125rem] ${tono}`}>{detalle}</span></span>{alTocar && <CaretRightIcon size={15} className="text-tinta-3" aria-hidden />}</>;
-    return <li key={x.id}>{alTocar ? <button type="button" className="flex w-full items-center gap-3.5 py-3.5 text-left" onClick={alTocar}>{cuerpo}</button> : <div className="flex items-center gap-3.5 py-3.5">{cuerpo}</div>}</li>;
+    return <li key={x.id}>{typeof alTocar === 'string' ? <Link href={alTocar} className="flex items-center gap-3.5 py-3.5">{cuerpo}</Link> : alTocar ? <button type="button" className="flex w-full items-center gap-3.5 py-3.5 text-left" onClick={alTocar}>{cuerpo}</button> : <div className="flex items-center gap-3.5 py-3.5">{cuerpo}</div>}</li>;
   };
   const abrir = (id: string) => () => { setElegida(id); alAvanzar(null); setTodas(false); };
   const hayListado = pendientes.length + avisadas.length + deOtros.length + luego.length > 0;
@@ -87,7 +88,7 @@ export function Enfoque({cabecera, situacion, tareas, luego, otras, pedidos, are
       {pendientes.length > 0 && <><h2 className="text-lg">Te {pendientes.length === 1 ? 'toca 1 tarea' : `tocan ${pendientes.length} tareas`}</h2><ul className="mt-1 divide-y divide-linea">{pendientes.map((x) => fila(x, x.cambio ?? (x.devuelta ? x.nota ?? 'Falta un detalle' : x.vencida ? 'Se pasó la hora' : `${x.esMia ? 'Es tuya, hasta' : x.encargo ? `Te la encargó ${x.encargo}, hasta` : 'Nadie la tiene, hasta'} ${x.plazo}`), x.cambio || x.vencida || x.devuelta ? 'font-medium text-naranja-tinta' : 'text-tinta-2', abrir(x.id)))}</ul></>}
       {avisadas.length > 0 && <><h2 className="mt-6 text-lg first:mt-0">Pediste ayuda</h2><ul className="mt-1 divide-y divide-linea">{avisadas.map((x) => fila(x, `${x.bloqueo}. ${x.ayuda ?? ''}`, 'font-medium text-amarillo-tinta', abrir(x.id)))}</ul></>}
       {deOtros.length > 0 && <><h2 className="mt-6 text-lg first:mt-0">Las lleva el equipo</h2><ul className="mt-1 divide-y divide-linea">{deOtros.map((x) => fila(x, `${x.tomadaPor}, hasta ${x.plazo}`, 'text-tinta-2', abrir(x.id)))}</ul></>}
-      {luego.length > 0 && <><h2 className="mt-6 text-lg first:mt-0">Más adelante</h2><ul className="mt-1 divide-y divide-linea">{luego.map((x) => fila(x, `Desde ${x.hora}`, 'text-tinta-2'))}</ul></>}
+      {luego.length > 0 && <><h2 className="mt-6 text-lg first:mt-0">Más adelante</h2><ul className="mt-1 divide-y divide-linea">{luego.map((x) => fila(x, `Desde ${x.hora}`, 'text-tinta-2', x.orden))}</ul></>}
     </div>
   );
 
@@ -137,7 +138,7 @@ export function Enfoque({cabecera, situacion, tareas, luego, otras, pedidos, are
                 </span>
               )}
             </div>
-            <p className="mt-1 leading-snug text-tinta-2">{[t.evento, t.empieza].filter(Boolean).join(', ')}</p>
+            <p className="mt-1 leading-snug text-tinta-2">{[t.evento, t.empieza].filter(Boolean).join(', ')}{t.orden && <>. <Link href={t.orden} className="enlace inline-block py-1">Ver la orden</Link></>}</p>
             <div className="mt-1 -mb-3 flex min-h-11 items-center justify-between gap-3">
               {t.bloqueo ? <span /> : t.vencida ? <span className="pastilla h-8 bg-naranja-suave text-sm text-naranja-tinta">Se pasó la hora</span> : <span className="text-tinta-2">Te quedan <Cuenta hasta={t.venceEn} ahora={ahora} className="ml-1 text-xl text-tinta" /></span>}
               <button type="button" className="quieto -mr-1.5" onClick={() => setTodas(true)}><ListChecksIcon size={18} aria-hidden />{i >= 0 ? `${i + 1} de ${pendientes.length}` : 'Ver todas'}</button>

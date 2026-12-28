@@ -9,9 +9,11 @@ import {falloDeIp, ipFrenada} from '@/lib/auth/clave.ts';
 import {cerrarSesion, iniciarSesion, INICIO_DE, requerir} from '@/lib/auth/cookies.ts';
 import {conectada, modoCentral, nombreCentral, pedirAccion} from '@/lib/central.ts';
 import {getDb} from '@/lib/db/index.ts';
-import type {Perfil} from '@/lib/db/schema.ts';
+import {ctxDeCliente} from '@/lib/auth/enlace-cliente.ts';
+import {totalDe, type Borrador} from '@/lib/cotizar.ts';
+import {MEDIOS, type Perfil} from '@/lib/db/schema.ts';
 import {aCentavos, dinero} from '@/lib/dinero.ts';
-import {aUtc, sumarDias} from '@/lib/fechas.ts';
+import {aUtc, fechaLocal, horario, sumarDias} from '@/lib/fechas.ts';
 import {borrarFoto, guardarFoto} from '@/lib/fotos.ts';
 import {oir, vuelta} from '@/lib/vigilante.ts';
 import {conversar, type Contesta} from '@/nucleo/conversar.ts';
@@ -20,7 +22,10 @@ import {mandar} from '@/nucleo/mandar.ts';
 import {cambiarPiloto} from '@/nucleo/piloto.ts';
 import {crucesDe, oidoDe} from '@/rubros/index.ts';
 import {desuscribir, leerAvisos, suscribir} from '@/nucleo/avisos.ts';
-import {pedirExcepcion, registrarPago, resolverExcepcion} from '@/nucleo/confirmacion.ts';
+import {guardarEnCarta, quitarDeCarta} from '@/nucleo/carta.ts';
+import {aceptar, cambiarResponsable} from '@/nucleo/cotizacion.ts';
+import {loQueHayEntre} from '@/nucleo/cuaderno.ts';
+import {anularPago, pedirExcepcion, registrarPago, resolverExcepcion} from '@/nucleo/confirmacion.ts';
 import {empresaDe, ErrorNucleo, type Ctx} from '@/nucleo/ctx.ts';
 import {cambiarActivo, cambiarAreas, crearEmpleado, crearEnlace, entrarConClave, entrarConPin, marcarTurno, nuevoPin, usarEnlace, type Usuario} from '@/nucleo/personal.ts';
 import {guardarRecurso, quitarRecurso} from '@/nucleo/recursos.ts';
@@ -102,11 +107,14 @@ export async function accionSalir(endpoint: string | null) {
 // ---------- operaciones ----------
 
 const FormularioOperacion = z.object({
-  clase: Texto, titulo: Texto, cliente: Texto, contacto: Texto, fecha: Texto, fechaFin: Texto, desde: Texto, hasta: Texto, cantidad: z.number(),
-  total: Texto, recursoIds: z.array(Id).max(20), montaje: Texto, notas: z.string().max(2000),
-  items: z.array(z.object({descripcion: Texto, cantidad: z.number().int().positive(), categoria: Texto.nullable()})).max(50),
+  clase: Texto, titulo: Texto, cliente: Texto, contacto: Texto, fecha: Texto, fechaFin: Texto, desde: Texto, hasta: Texto, adultos: z.number().int().min(0), ninos: z.number().int().min(0),
+  recursoIds: z.array(Id).max(20), montaje: Texto, detalles: z.record(Texto, Texto), notas: z.string().max(2000), ajusteCentavos: z.number().int().nullable(),
+  items: z.array(z.object({
+    descripcion: Texto, cantidad: z.number().int().positive(), categoria: Texto.nullable(), precioCentavos: z.number().int().min(0).optional(), porPersona: z.boolean().optional(),
+    incluye: z.array(Texto).max(30).optional(), hora: z.string().regex(/^\d\d:\d\d$/).optional(),
+    veces: z.object({n: z.number().int().min(1).max(365), de: z.string().max(20)}).optional(),
+  })).max(50),
 });
-export type FormularioOperacion = z.infer<typeof FormularioOperacion>;
 
 /** Una estadía dice su día de salida. Lo demás, si termina antes de la hora en que empieza, termina al día siguiente (una boda de 19:00 a 02:00). */
 function tramo(f: {fecha: string; desde: string; hasta: string; fechaFin?: string}, zona: string) {
@@ -125,26 +133,40 @@ export async function accionOcupados(fecha: string, desde: string, hasta: string
   return (await ocupacion(ctx, antes, despues, excepto && Id.parse(excepto))).map((o) => ({recursoId: o.recursoId, titulo: o.titulo}));
 }
 
-async function leerFormulario(ctx: Ctx, entrada: FormularioOperacion): Promise<NuevaOperacion> {
+async function leerFormulario(ctx: Ctx, entrada: Borrador): Promise<NuevaOperacion> {
   const f = FormularioOperacion.parse(entrada);
   const e = await empresaDe(ctx);
   const estadia = clasesDe(e.vocabulario).find((c) => c.clave === f.clase)?.estadia;
   const t = tramo(estadia ? f : {...f, fechaFin: ''}, e.zonaHoraria);
   if (!t) throw new ErrorNucleo('Revisa la fecha y las horas.');
-  const totalCentavos = f.total.trim() ? aCentavos(f.total) : 0;
-  if (totalCentavos === null) throw new ErrorNucleo('El valor total no se entiende. Ejemplo: 1200 o 1.200,50');
+  const items = f.items.filter((i) => i.descripcion.trim());
+  const detalles = Object.entries(f.detalles).map(([nombre, valor]) => ({nombre, valor: valor.trim()})).filter((d) => d.valor);
   return {
-    ...t, clase: f.clase, titulo: f.titulo.trim(), cliente: f.cliente.trim(), contacto: f.contacto.trim() || null, cantidad: f.cantidad, totalCentavos,
-    recursoIds: f.recursoIds, montaje: f.montaje.trim() || null, notas: f.notas.trim() || null, items: f.items.filter((i) => i.descripcion.trim()),
+    ...t, clase: f.clase, titulo: f.titulo.trim(), cliente: f.cliente.trim(), contacto: f.contacto.trim() || null, cantidad: f.adultos + f.ninos, ...(f.ninos && {ninos: f.ninos}),
+    // El total lo suma el servidor: nadie lo manda escrito.
+    totalCentavos: totalDe(items, f.ajusteCentavos ?? 0), ...(f.ajusteCentavos !== null && {ajusteCentavos: f.ajusteCentavos}),
+    recursoIds: f.recursoIds, montaje: f.montaje.trim() || null, ...(detalles.length && {detalles}), notas: f.notas.trim() || null, items,
   };
 }
 
-export async function accionReservar(entrada: FormularioOperacion): Promise<Respuesta<{id: string}>> {
+/** Lo que ya hay ese mes, para elegir el día viendo el cuaderno. */
+export async function accionMes(mes: string): Promise<{fecha: string; hasta: string; titulo: string; horas: string; lugar: string; confirmado: boolean}[]> {
+  const ctx = await requerir(...JEFES);
+  const {zonaHoraria: z} = await empresaDe(ctx);
+  const desde = aUtc(`${String(mes)}-01`, '00:00', z);
+  if (!desde) return [];
+  const hasta = aUtc(`${sumarDias(`${mes}-01`, 32).slice(0, 7)}-01`, '00:00', z)!;
+  return (await loQueHayEntre(ctx, desde, hasta)).map((r) => ({
+    fecha: fechaLocal(r.inicio, z), hasta: fechaLocal(new Date(r.fin.getTime() - 1), z), titulo: r.titulo, horas: horario(r.inicio, r.fin, z), lugar: r.recursos.join(' y '), confirmado: r.estado !== 'tentativa',
+  }));
+}
+
+export async function accionReservar(entrada: Borrador): Promise<Respuesta<{id: string}>> {
   return con(JEFES, async (ctx) => ({datos: {id: (await reservar(ctx, await leerFormulario(ctx, entrada))).id}}));
 }
 
 /** Muestra a quién afecta un cambio antes de publicarlo. No guarda nada. */
-export async function accionPrever(id: string, entrada: FormularioOperacion): Promise<Respuesta<{cambios: string[]; areas: Efecto[]}>> {
+export async function accionPrever(id: string, entrada: Borrador): Promise<Respuesta<{cambios: string[]; areas: Efecto[]}>> {
   const ctx = await requerir(...JEFES);
   try {
     return {ok: true, datos: await prever(ctx, Id.parse(id), await leerFormulario(ctx, entrada))};
@@ -153,17 +175,61 @@ export async function accionPrever(id: string, entrada: FormularioOperacion): Pr
   }
 }
 
-export async function accionPublicar(id: string, entrada: FormularioOperacion, motivo: string): Promise<Respuesta<{version: number}>> {
+export async function accionPublicar(id: string, entrada: Borrador, motivo: string): Promise<Respuesta<{version: number}>> {
   return con(JEFES, async (ctx) => ({datos: {version: (await publicarVersion(ctx, Id.parse(id), await leerFormulario(ctx, entrada), Texto.parse(motivo).trim() || null)).version}}));
 }
 
-export async function accionPago(id: string, monto: string, referencia: string): Promise<Respuesta> {
+/** El comprobante se guarda primero: si el pago no entra, la foto se borra. */
+export async function accionPago(f: FormData): Promise<Respuesta> {
   return con(JEFES, async (ctx) => {
-    const centavos = aCentavos(Texto.parse(monto));
-    if (!centavos) throw new ErrorNucleo('Escribe el monto. Ejemplo: 600 o 600,50');
-    const r = await registrarPago(ctx, Id.parse(id), centavos, Texto.parse(referencia).trim() || null);
-    return {mensaje: r.estado === 'tentativa' ? `Pago guardado. Faltan ${dinero(r.faltaCentavos)} del anticipo.` : 'Pago guardado.'};
+    const id = Id.parse(f.get('id'));
+    const centavos = aCentavos(Texto.parse(f.get('monto')));
+    if (!centavos) throw new ErrorNucleo('Escribe cuánto pagó. Ejemplo: 600 o 600,50');
+    const medio = z.enum(MEDIOS).safeParse(f.get('medio'));
+    if (!medio.success) throw new ErrorNucleo('Toca cómo pagó.');
+    const foto = f.get('foto');
+    const guardada = foto instanceof File && foto.size ? await guardarFoto(ctx.empresaId, foto) : undefined;
+    const tirar = () => guardada && borrarFoto(ctx.empresaId, guardada.archivo);
+    try {
+      const r = await registrarPago(ctx, id, centavos, null, {id: Id.parse(f.get('pago')), medio: medio.data, comprobante: guardada});
+      if (r.repetido) await tirar();
+      return {mensaje: r.estado === 'tentativa' ? `Pago guardado. Faltan ${dinero(r.faltaCentavos)} para confirmar.` : 'Pago guardado.'};
+    } catch (e) {
+      await tirar();
+      throw e;
+    }
   });
+}
+
+export async function accionAnularPago(pagoId: string): Promise<Respuesta> {
+  return con(JEFES, async (ctx) => { await anularPago(ctx, Id.parse(pagoId)); return {mensaje: 'Pago anulado. Ya no suma.'}; });
+}
+
+export async function accionResponsable(id: string, usuarioId: string): Promise<Respuesta> {
+  return con(JEFES, async (ctx) => ({mensaje: `Ahora responde ${await cambiarResponsable(ctx, Id.parse(id), Id.parse(usuarioId))}.`}));
+}
+
+const EnCarta = z.object({id: Id.optional(), nombre: z.string().max(120), categoria: Texto.nullable(), precioCentavos: z.number(), porPersona: z.boolean(), incluye: z.array(Texto).max(30)});
+export async function accionGuardarEnCarta(entrada: z.infer<typeof EnCarta>): Promise<Respuesta<{id: string}>> {
+  return con(JEFES, async (ctx) => ({mensaje: 'Guardado.', datos: {id: await guardarEnCarta(ctx, EnCarta.parse(entrada))}}));
+}
+
+export async function accionQuitarDeCarta(id: string): Promise<Respuesta> {
+  return con(JEFES, async (ctx) => { await quitarDeCarta(ctx, Id.parse(id)); return {mensaje: 'Quitado de la lista.'}; });
+}
+
+/** Lo toca el cliente desde su enlace, sin cuenta. El enlace es la llave: solo abre esa cotización. */
+export async function accionAceptar(token: string, version: number): Promise<Respuesta> {
+  try {
+    const ctx = await ctxDeCliente(Texto.parse(token));
+    if (!ctx) throw new ErrorNucleo('Este enlace no es válido. Pide uno nuevo.');
+    await aceptar(ctx.ctx, ctx.id, z.number().int().positive().parse(version));
+    after(vuelta);
+    revalidatePath('/', 'layout');
+    return {ok: true};
+  } catch (e) {
+    return fallo(e);
+  }
 }
 
 export async function accionPedirExcepcion(id: string, motivo: string): Promise<Respuesta> {

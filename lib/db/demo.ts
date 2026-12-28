@@ -1,6 +1,7 @@
 import {eq} from 'drizzle-orm';
 import {hashClave} from '../auth/clave.ts';
 import {aUtc, diaSemana, fechaLocal, sumarDias} from '../fechas.ts';
+import {guardarEnCarta} from '../../nucleo/carta.ts';
 import {pedirExcepcion, registrarPago} from '../../nucleo/confirmacion.ts';
 import type {Ctx} from '../../nucleo/ctx.ts';
 import {instalarRubro} from '../../nucleo/instalar.ts';
@@ -64,6 +65,14 @@ export async function sembrarDemo(db: Db, hoy = new Date()) {
     return id;
   };
   const item = (descripcion: string, categoria: string, cantidad = 1) => ({descripcion, categoria, cantidad});
+
+  const ofrece = (nombre: string, categoria: string, precioCentavos: number, porPersona = false, incluye: string[] = []) => guardarEnCarta(gerencia(9), {nombre, categoria, precioCentavos, porPersona, incluye});
+  await ofrece('Almuerzo ejecutivo', 'alimentacion', 1_250, true, ['Entrada: locro de papa', 'Fuerte: pollo al horno con arroz', 'Ensalada: lechuga y tomate', 'Postre: tres leches', 'Bebida: jugo de mora']);
+  await ofrece('Cena de gala', 'alimentacion', 2_400, true, ['Entrada: ceviche de palmito', 'Fuerte: lomo en salsa de champiñones', 'Guarnición: papas al romero', 'Postre: mousse de maracuyá', 'Bebida: gaseosa', 'Brindis: vino espumante']);
+  await ofrece('Menú de niños', 'alimentacion', 700, true, ['Fuerte: alitas con papas', 'Postre: helado', 'Bebida: jugo']);
+  await ofrece('Micrófono inalámbrico', 'audio', 2_000);
+  await ofrece('Proyector y pantalla', 'video', 3_500);
+  await ofrece('Mantelería con listones', 'manteleria', 150, true);
 
   // En dos horas: la recta final de un evento. Si cae de noche, a las 10:00 de la mañana siguiente.
   const enDosHoras = new Date(Math.ceil(hoy.getTime() / 3_600_000) * 3_600_000 + 2 * 3_600_000);

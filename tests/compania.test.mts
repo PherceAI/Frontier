@@ -11,10 +11,10 @@ const en = (ruta: string, x: Partial<LoQueVe>) => fraseDe(ruta, compania({...nad
 
 test('en cada pantalla comenta lo que hay delante, y donde no sabe nada se calla', () => {
   assert.match(en('/panel', {eventos: [reserva()]})!, /«Boda Salas», .* Lleva 1 de 2 tareas listas\.$/);
-  assert.match(en('/panel', {})!, /agenda está libre/);
+  assert.match(en('/panel', {})!, /cuaderno está libre/);
   assert.match(en('/panel/ordenes', {ordenes: [reserva({luces: [tarea({quien: null})]}), reserva()]})!, /^1 orden todavía no tiene quién la haga/);
   assert.match(en('/panel/ordenes', {ordenes: [reserva({luces: [tarea({activaEn: masHoras(HOY, 3)})]})]})!, /No hay órdenes abiertas/, 'lo que aún no toca no cuenta');
-  assert.match(en('/panel/calendario', {eventos: [reserva({estado: 'tentativa'})]})!, /1 reserva sin confirmar/);
+  assert.match(en('/panel', {eventos: [reserva({estado: 'tentativa'})]})!, /^Hay 1 cotización sin confirmar/);
   assert.equal(en('/panel/equipo', {areas: [{nombre: 'Audio', enTurno: [], luces: [1]}, {nombre: 'Patio', enTurno: [], luces: []}]}), 'Audio tiene tareas y nadie en turno.');
   assert.match(en('/panel/equipo', {personas: [{enTurno: true}, {enTurno: false}]})!, /^1 persona está en turno/);
   assert.equal(en('/panel/otra', {}), null);

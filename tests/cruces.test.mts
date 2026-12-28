@@ -118,7 +118,7 @@ test('contesta con números: los de un área, los de ayer y lo que nota al junta
   assert.match(ayer.dice, /^Ayer en Lavandería/);
   assert.doesNotMatch(ayer.lineas[0].detalle!, /al día/);
   assert.match((await di('¿Cómo va la ropa?')).dice, /Va bien/, 'sin decir cuándo, es lo de ahora');
-  assert.match((await di('¿Qué eventos hay esta semana?')).dice, /calendario/, 'los eventos no son números');
+  assert.match((await di('¿Qué eventos hay esta semana?')).dice, /cuaderno/, 'los eventos no son números');
 });
 
 test('el dinero se escribe con sus centavos, y desde cien sin ellos', () => {

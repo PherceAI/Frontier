@@ -74,7 +74,7 @@ export interface Franja {
 }
 
 const hace = alias(usuarios, 'hace');
-const pagadoDe = sql<number>`(select coalesce(sum(p.monto_centavos), 0)::int from pagos p where p.operacion_id = operaciones.id)`;
+const pagadoDe = sql<number>`(select coalesce(sum(p.monto_centavos), 0)::int from pagos p where p.operacion_id = operaciones.id and p.anulado_en is null)`;
 
 /** Las órdenes sueltas que siguen abiertas, cada una con su única tarea. */
 export const encargosAbiertos = (ctx: Ctx) => franjas(ctx, true);
@@ -131,30 +131,6 @@ export async function franjas(ctx: Ctx, encargos = false): Promise<Franja[]> {
   });
 }
 
-const reporta = alias(usuarios, 'reporta');
-
-/** Lo que está trabado, primero lo que ocurre antes. */
-export function necesitanAyuda(ctx: Ctx) {
-  return ctx.db.select({
-    tareaId: tareas.id, titulo: tareas.titulo, motivo: bloqueos.motivo, reportadoEn: bloqueos.reportadoEn, por: reporta.nombre,
-    contada: tareas.cantidadContada, requerida: tareas.cantidadRequerida, area: areas.nombre, areaClave: areas.clave,
-    operacionId: operaciones.id, operacion: operaciones.titulo, clase: operaciones.clase, inicio: operaciones.inicio,
-  }).from(bloqueos)
-    .innerJoin(tareas, eq(tareas.id, bloqueos.tareaId)).innerJoin(areas, eq(areas.id, tareas.areaId))
-    .innerJoin(operaciones, eq(operaciones.id, tareas.operacionId)).innerJoin(reporta, eq(reporta.id, bloqueos.reportadoPor))
-    .where(and(eq(bloqueos.empresaId, ctx.empresaId), isNull(bloqueos.resueltoEn), eq(tareas.estado, 'bloqueada')))
-    .orderBy(asc(operaciones.inicio), asc(bloqueos.reportadoEn));
-}
-
-/** Áreas con trabajo activo y nadie que haya marcado turno. */
-export function areasSinTurno(ctx: Ctx) {
-  return ctx.db.select({clave: areas.clave, nombre: areas.nombre, pendientes: sql<number>`count(*)::int`}).from(tareas).innerJoin(areas, eq(areas.id, tareas.areaId))
-    .where(and(
-      eq(tareas.empresaId, ctx.empresaId), notInArray(tareas.estado, [...TERMINADAS]), sql`${tareas.activaEn} <= ${ctx.ahora.toISOString()}::timestamptz`,
-      sql`not exists (select 1 from ${usuarioAreas} ua join ${turnos} tu on tu.usuario_id = ua.usuario_id and tu.fin is null where ua.area_id = ${areas.id})`,
-    )).groupBy(areas.id).orderBy(asc(areas.orden));
-}
-
 const lasAreas = (ctx: Ctx) => ctx.db.select().from(areas).where(and(eq(areas.empresaId, ctx.empresaId), eq(areas.activa, true))).orderBy(asc(areas.orden));
 
 /** Alguien a quien se le puede encargar algo. Primero quien está en turno. */
@@ -188,7 +164,7 @@ export async function porCobrar(ctx: Ctx) {
   const filas = await ctx.db.select({
     id: operaciones.id, titulo: operaciones.titulo, cliente: operaciones.cliente, fin: operaciones.fin, via: operaciones.confirmadaVia,
     saldoCentavos: sql<number>`${operaciones.totalCentavos} - coalesce(sum(${pagos.montoCentavos}), 0)::int`,
-  }).from(operaciones).leftJoin(pagos, eq(pagos.operacionId, operaciones.id))
+  }).from(operaciones).leftJoin(pagos, and(eq(pagos.operacionId, operaciones.id), isNull(pagos.anuladoEn)))
     .where(and(eq(operaciones.empresaId, ctx.empresaId), inArray(operaciones.estado, ['confirmada', 'en_ejecucion', 'por_liquidar'])))
     .groupBy(operaciones.id).orderBy(asc(operaciones.fin));
   return filas.filter((f) => f.saldoCentavos > 0);
@@ -196,14 +172,7 @@ export async function porCobrar(ctx: Ctx) {
 
 const cierra = alias(usuarios, 'cierra');
 const revisa = alias(usuarios, 'revisa');
-
-/** Lo que está en la casa sin ocupar un recurso, como un grupo hospedado. Va en el calendario junto a la ocupación. */
-export async function estadias(ctx: Ctx, desde: Date, hasta: Date) {
-  return ctx.db.select({id: operaciones.id, clase: operaciones.clase, titulo: operaciones.titulo, estado: operaciones.estado, inicio: operaciones.inicio, fin: operaciones.fin, cantidad: operaciones.cantidad})
-    .from(operaciones).leftJoin(reservas, eq(reservas.operacionId, operaciones.id))
-    .where(and(eq(operaciones.empresaId, ctx.empresaId), ne(operaciones.clase, ENCARGO), isNull(reservas.id), notInArray(operaciones.estado, ['cancelada', 'expirada']), tentativaVigente(ctx), lt(operaciones.inicio, hasta), gt(operaciones.fin, desde)))
-    .orderBy(asc(operaciones.inicio));
-}
+const cobra = alias(usuarios, 'cobra');
 
 /** Lo último que pasó en toda la casa, lo haya hecho una persona o el sistema solo. */
 export function actividad(ctx: Ctx, cuantos = 6) {
@@ -217,10 +186,11 @@ export function actividad(ctx: Ctx, cuantos = 6) {
 export async function expediente(ctx: Ctx, id: string) {
   const op = await operacionDe(ctx, id);
   const [{politicas, zonaHoraria}, personas] = await Promise.all([empresaDe(ctx), directorio(ctx)]);
-  const [[version], suyos, cobros, pedidos, suyas, fotos, historial] = await Promise.all([
+  const [[version], suyos, cobros, [responde], pedidos, suyas, fotos, historial] = await Promise.all([
     ctx.db.select().from(operacionVersiones).where(and(eq(operacionVersiones.operacionId, id), eq(operacionVersiones.version, op.versionActual))),
     ctx.db.select({nombre: recursos.nombre}).from(reservas).innerJoin(recursos, eq(recursos.id, reservas.recursoId)).where(eq(reservas.operacionId, id)).orderBy(asc(recursos.orden)),
-    ctx.db.select().from(pagos).where(eq(pagos.operacionId, id)).orderBy(asc(pagos.registradoEn)),
+    ctx.db.select({p: pagos, quien: cobra.nombre}).from(pagos).innerJoin(cobra, eq(cobra.id, pagos.registradoPor)).where(eq(pagos.operacionId, id)).orderBy(asc(pagos.registradoEn)),
+    ctx.db.select({id: usuarios.id, nombre: usuarios.nombre}).from(usuarios).where(eq(usuarios.id, op.responsableId ?? op.creadoPor)),
     ctx.db.select().from(excepciones).where(eq(excepciones.operacionId, id)).orderBy(desc(excepciones.solicitadaEn)),
     ctx.db.select({t: tareas, area: areas.nombre, areaClave: areas.clave, cerro: cierra.nombre, quien: hace.nombre, reviso: revisa.nombre, bloqueo: bloqueos.motivo, atendidoEn: bloqueos.atendidoEn}).from(tareas).innerJoin(areas, eq(areas.id, tareas.areaId))
       .leftJoin(cierra, eq(cierra.id, tareas.cerradaPor)).leftJoin(revisa, eq(revisa.id, tareas.revisadaPor)).leftJoin(hace, eq(hace.id, sql`coalesce(${tareas.cerradaPor}, ${tareas.tomadaPor})`)).leftJoin(bloqueos, and(eq(bloqueos.tareaId, tareas.id), isNull(bloqueos.resueltoEn)))
@@ -229,7 +199,7 @@ export async function expediente(ctx: Ctx, id: string) {
     ctx.db.select().from(bitacora).where(and(eq(bitacora.empresaId, ctx.empresaId), eq(bitacora.operacionId, id))).orderBy(desc(bitacora.id)),
   ]);
   return {
-    op, datos: version.datos, recursos: suyos.map((r) => r.nombre), pagos: cobros, pagadoCentavos: cobros.reduce((s, p) => s + p.montoCentavos, 0),
+    op, datos: version.datos, recursos: suyos.map((r) => r.nombre), pagos: cobros.map((c) => ({...c.p, quien: c.quien})), pagadoCentavos: cobros.reduce((s, {p}) => s + (p.anuladoEn ? 0 : p.montoCentavos), 0), responde,
     excepcion: pedidos[0] ?? null, historial, politicas,
     tareas: suyas.map((x) => ({
       ...x.t, area: x.area, areaClave: x.areaClave, cerro: x.cerro, quien: x.quien, reviso: x.reviso, confirmada: x.t.tomadaEn !== null, atendida: x.atendidoEn !== null, bloqueo: x.bloqueo,

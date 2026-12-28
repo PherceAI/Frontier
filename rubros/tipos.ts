@@ -2,6 +2,19 @@ import type {Cruce} from '../nucleo/cruces.ts';
 import type {Politicas, Regla, Vocabulario} from '../nucleo/reglas.ts';
 
 /** Todo lo que cambia entre una industria y otra. El núcleo solo conoce esta forma. */
+/** Cómo se cotiza en este negocio: qué se pregunta y qué se ofrece con un toque. */
+export interface Cotiza {
+  /** Qué es: da el nombre y decide la clase. */
+  motivos: {texto: string; /** Cómo se llama ya apuntado, si es más corto. */ nombre?: string; clase?: string}[];
+  /** Lo que se elige en su propio paso, porque lleva hora y de qué se compone. */
+  menu: {categoria: string; pregunta: string};
+  horas: string[];
+  montajes: string[];
+  detalles: {nombre: string; opciones: string[]}[];
+  /** En una estadía, lo que se cobra cada noche o cada día, por categoría: «noches», «días». */
+  repite: Record<string, string>;
+}
+
 export interface Rubro {
   clave: string;
   vocabulario: Vocabulario;
@@ -18,6 +31,7 @@ export interface Rubro {
   cruces?: Cruce[];
   /** Otras formas de nombrar un área al hablarle a la Torre: «los cuartos» es Habitaciones. */
   oido?: Record<string, string[]>;
+  cotiza?: Cotiza;
   /** Rutinas para empezar con un toque. Ninguna se crea sola. `dias`: 0 es domingo. */
   rutinas?: {titulo: string; area: string; evidencia: 'confirmacion' | 'foto'; puntos: string[]; dias: number[]; desde: string; hasta: string}[];
 }

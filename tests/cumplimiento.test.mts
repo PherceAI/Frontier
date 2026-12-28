@@ -2,9 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {eq} from 'drizzle-orm';
 import {evidencias, tareas} from '../lib/db/schema.ts';
-import {cumplimiento, expediente, miTurno} from '../nucleo/consultas.ts';
+import {cumplimiento, expediente, franjas, gente, miTurno} from '../nucleo/consultas.ts';
 import {respondida} from '../nucleo/cumplimiento.ts';
-import {mando} from '../nucleo/mando.ts';
 import {marcarTurno} from '../nucleo/personal.ts';
 import {aprobar, asignar, atender, cerrar, destrabar, devolver, reportar, responder, tomar} from '../nucleo/tareas.ts';
 import {recordar, revisar} from '../nucleo/vigilante.ts';
@@ -329,16 +328,15 @@ test('se pueden tomar varias de un toque; las que ya tiene otro se quedan con é
 
 test('quien coordina ve quién la tiene, quién calla, qué foto falta mirar y a quién puede mover', async () => {
   const {id, t, gerencia, pepe, ana, vasos, a, pasa, persona} = await unaSola();
-  const luz = async (h: number, clave = 'menaje.vasos') => (await mando(a(gerencia, h))).vuelos[0].luces.find((l) => l.clave === clave)!;
+  const luz = async (h: number, clave = 'menaje.vasos') => (await franjas(a(gerencia, h)))[0].luces.find((l) => l.clave === clave)!;
   await pasa(-72);
   assert.deepEqual([(await luz(-71)).callada, (await luz(-70)).callada], [false, true]);
-  assert.match((await mando(a(gerencia, -70))).vuelos[0].motivo!, /nadie responde por «Contar vasos»/);
+  assert.match((await franjas(a(gerencia, -70)))[0].motivo!, /nadie responde por «Contar vasos»/);
   await asignar(a(gerencia, -69.9), vasos, ana.actor.id!);
   assert.deepEqual([(await luz(-69.8)).quien, (await luz(-69.8)).confirmada, (await luz(-69.8)).callada], ['Ana', false, false]);
   await tomar(a(ana, -69.7), vasos);
   assert.deepEqual([(await luz(-69.6)).confirmada, (await luz(-69.6)).respuestaEn], [true, a(ana, -69.7).ahora]);
-  const {gente} = await mando(a(gerencia, -69.6));
-  assert.deepEqual(gente.map((p) => [p.nombre, p.enTurno, p.areas]), [['Ana', false, ['bodega']], ['Pepe', true, ['bodega']]]);
+  assert.deepEqual((await gente(a(gerencia, -69.6))).map((p) => [p.nombre, p.enTurno, p.areas]), [['Ana', false, ['bodega']], ['Pepe', true, ['bodega']]]);
   const mario = await persona('Mario', 'empleado', 'montaje');
   await cerrar(a(mario, -2), (await t('salon.montaje')).id, {foto: FOTO});
   assert.equal((await luz(-2, 'salon.montaje')).porRevisar, true);

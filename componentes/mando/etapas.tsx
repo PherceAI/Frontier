@@ -1,6 +1,7 @@
 import {ETAPAS, type Etapa} from '@/nucleo/etapas.ts';
 import {Estado} from '../estado.tsx';
-import {avanceDe} from './mapa.tsx';
+
+const avanceDe = (luces: {estado: string}[]) => (luces.length ? luces.filter((l) => l.estado === 'verificada').length / luces.length : 0);
 
 const NOMBRE: Record<Etapa, string> = {apartado: 'Apartado', preparando: 'Preparando', listo: 'Listo', en_curso: 'En curso', cobrado: 'Cobrado'};
 

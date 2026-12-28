@@ -28,7 +28,11 @@ Todas comparten la forma: la letra, los espacios, las piezas y el compañero. **
 |---|---|---|
 | Dueño y Gerencia (`/torre`) | ¿Cómo va el hotel y qué me necesita? | Torre lo dice en una frase; el mapa muestra cada área, y lo que espera una decisión está guardado a un toque |
 | Gerencia (`/panel/ordenes`) | ¿Qué pedí y en qué quedó? | Órdenes abiertas, rutinas y terminadas, con buscador y páginas |
-| Gerencia (`/panel`) | ¿Cómo van los eventos? | Los próximos días, el recorrido de cada reserva y sus áreas |
+| Gerencia (`/panel`, el Cuaderno) | ¿Qué hay y qué día? | Los eventos por día, cada uno con una sola etiqueta: sin confirmar, debe tanto o pagado |
+| Gerencia (`/panel/cotizar`) | Una por pantalla: qué es, quién, qué día… | Botones grandes con las respuestas de siempre. Escribir es la excepción |
+| Gerencia (`/panel/eventos/…`) | ¿Qué hago ahora con este evento? | Una frase y un botón. Lo demás, guardado |
+| Cliente (`/c/…`) | ¿Qué estoy aceptando? | La cotización completa y un botón. Sin cuenta y sin nada de Torre |
+| Cocina y salones (`/orden/…`) | ¿Qué preparo? | La hoja de siempre, con letra grande y sin precios. Se imprime tal cual |
 | Empleado (`/turno`) | ¿Qué hago ahora? | Una sola tarea a la vez, con su teclado, su cámara o un botón grande |
 
 ## Lo pendiente está guardado
@@ -39,6 +43,14 @@ Vale para todas las aplicaciones (27 de diciembre de 2026). **Al entrar se ve la
 - La frase dice lo más importante; no recita la lista.
 - Lo que es trabajo de la persona no se guarda: sus tareas del turno, los turnos de hoy, la cuenta del día.
 - Las ideas para preguntarle salen al tocar el campo, no antes.
+
+## Una pregunta a la vez
+Lo pidió la persona el 28 de diciembre de 2026: «no va a servir de nada el mejor código del mundo» si el personal se marea.
+- **Una pregunta por pantalla**, dicha como la diría alguien: «¿Qué van a comer?», no «Alimentos y bebidas».
+- **Tocar antes que escribir.** Las respuestas de siempre son botones; «Otra» abre el campo. Si basta con tocar, la pantalla avanza sola y no hay «Siguiente».
+- **Nada se pierde:** se puede salir y volver a la mitad. Al final se ve todo junto y se toca lo que haya que corregir.
+- **Cada cosa tiene un paso que sigue**, con un botón. Lo que no se usa a diario va en un renglón cerrado que dice lo importante («0 de 13 listas»).
+- Donde se está llenando algo, Torre no aparece en la esquina ni está el menú de abajo (`conCalma`, en `componentes/menu.tsx`).
 
 ## Las cuatro ideas
 
@@ -90,10 +102,9 @@ Instrument Sans. El título de la pantalla en peso 400 y grande (27 px en el tel
 | `Companero` | `turno/companero.tsx` | En qué puede ayudar Torre a quien está trabajando |
 | `Orden` | `orden.tsx` | Encargarle algo a alguien, o pedirlo a otra área |
 | `Luces`, `Barra` | `luces.tsx`, `medidor.tsx` | Un punto por tarea; el dinero recibido y lo cumplido |
-| `Foco`, `Etapas`, `Pista`, `Mapa` | `mando/` | Lo próximo, el recorrido Apartado → Cobrado, los 10 días y una tarjeta por área |
-| `Actividad` | `actividad.tsx` | Lo último que pasó. Lo que hizo el sistema solo lleva su logo |
-
-En el mando todo está conectado: al elegir una reserva, el resto del tablero muestra solo lo suyo y las áreas que no participan se apagan.
+| `Etapas` | `mando/etapas.tsx` | El recorrido Apartado → Cobrado de un evento |
+| `Renglon`, `Mes` | `renglon.tsx`, `mes.tsx` | Un evento en el cuaderno; el mes, con un punto en los días que tienen algo |
+| `Contador`, `FichaCarta` | `contador.tsx`, `ficha-carta.tsx` | Cuántos, con más y menos; un menú o un extra con su precio y lo que trae |
 
 ## Gráficos
 - Primero la frase, después el dibujo. El gráfico muestra lo que la frase ya dijo.

@@ -1,6 +1,6 @@
 # Torre de Control
 
-Avisa antes de que un evento falle. Al confirmar un evento o un grupo, cada área recibe sola sus tareas con hora y prueba de cumplimiento. El empleado las cierra o pide ayuda, Gerencia coordina todo desde el centro de mando y el Dueño ve si puede estar tranquilo.
+Avisa antes de que un evento falle. Al confirmar un evento o un grupo, cada área recibe sola sus tareas con hora y prueba de cumplimiento. El empleado las cierra o pide ayuda, Gerencia cotiza, cobra y sigue cada evento en un solo cuaderno, y el Dueño ve si puede estar tranquilo.
 
 ## Arrancar
 
@@ -30,7 +30,7 @@ No compiles con `npm run dev` abierto: comparten la carpeta `.next`.
 nucleo/       reglas y transacciones; no conoce la industria ni usa IA
 rubros/       configuración por industria (hotel de eventos; ferretería como prueba)
 lib/          base de datos, sesión, fechas, dinero y fotos
-app/          /entrar  /turno (Empleado)  /panel (Gerencia)  /torre (Dueño)
+app/          /entrar  /turno (Empleado)  /panel (Gerencia)  /torre (Dueño)  /c (el cliente)  /orden (la hoja de cocina)
 componentes/  piezas de interfaz
 docs/         los 5 entregables técnicos y el ciclo de cumplimiento
 ```
@@ -44,7 +44,7 @@ La empresa se crea sola la primera vez, con lo que digan las variables: así nin
 | Variable | Para qué |
 |---|---|
 | `EMPRESA_NOMBRE` | El nombre. Sin ella no se crea nada |
-| `EMPRESA_RECURSOS` | Los espacios y su capacidad: `Salón Uno: 80; Patio`. Después se cambian en Calendario → Salones |
+| `EMPRESA_RECURSOS` | Los espacios y su capacidad: `Salón Uno: 80; Patio`. Después se cambian en Cuaderno → Salones |
 | `EMPRESA_AREAS` | Qué áreas existen: `recepcion, cocina, bodega`. Si falta una, quién hace lo suyo: `audio>mantenimiento` |
 | `CENTRAL_URL` | La app central desde la que se entra. Sin ella, la Torre funciona sola |
 | `CENTRAL_NOMBRE`, `CENTRAL_MODO` | Cómo la conoce la gente, y si las dos entradas conviven (`convivir`, `avisar` o `solo`) |

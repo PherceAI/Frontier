@@ -1,3 +1,4 @@
+import {cuantoDe} from '../lib/cotizar.ts';
 import {z} from 'zod';
 import {plazoDespierto} from './cumplimiento.ts';
 
@@ -102,7 +103,8 @@ export interface EntradaReglas {
   cantidad: number;
   recursos: string[];
   montaje: string | null;
-  items: {descripcion: string; cantidad: number; categoria: string | null}[];
+  detalles?: {nombre: string; valor: string}[];
+  items: {descripcion: string; cantidad: number; categoria: string | null; hora?: string; veces?: {n: number; de: string}}[];
   via: 'anticipo' | 'excepcion';
 }
 
@@ -117,6 +119,8 @@ export interface Derivado {
   unidad: string | null;
   critica: boolean;
   sensibleA: string[];
+  /** Si nace de algo acordado, de qué tipo: lo que cambie en lo demás no le toca. */
+  categoria: string | null;
   puntos: string[];
   activaEn: Date;
   venceEn: Date;
@@ -142,7 +146,9 @@ export function explotar(e: EntradaReglas, reglas: Regla[], ahora: Date, zona?: 
   return reglas.filter((r) => cumple(r.condicion, e)).flatMap((r) => {
     const c = r.condicion;
     const items = (c.tipo === 'item' ? e.items.filter((i) => i.categoria === c.categoria) : e.items)
-      .map((i) => (i.cantidad > 1 ? `${i.cantidad} × ${i.descripcion}` : i.descripcion)).join(', ');
+      .map((i) => `${cuantoDe(i)}${i.hora ? ` (a las ${i.hora})` : ''}`).join(', ');
+    // Quien monta tiene que ver el color sin ir a buscarlo.
+    const detalles = (e.detalles ?? []).map((d) => ` ${d.nombre}: ${d.valor}.`).join('');
     return r.tareas.map((cruda): Derivado => {
       const t = PlantillaTarea.parse(cruda);
       const requerida = t.evidencia === 'numero' ? Math.ceil(e.cantidad * t.factor!) : null;
@@ -161,8 +167,8 @@ export function explotar(e: EntradaReglas, reglas: Regla[], ahora: Date, zona?: 
       const activaEn = new Date(Math.max(activa, ahora.getTime()));
       const venceEn = zona ? plazoDespierto(new Date(vence), activaEn, e.inicio, zona) : new Date(vence);
       return {
-        clave: `${r.clave}.${t.clave}`, area: t.area, titulo: llenar(t.titulo), detalle: t.detalle ? llenar(t.detalle) : null,
-        evidencia: t.evidencia, cantidadRequerida: requerida, unidad: t.unidad ?? null, critica: t.critica, sensibleA: t.sensibleA, puntos: t.puntos.map(llenar),
+        clave: `${r.clave}.${t.clave}`, area: t.area, titulo: llenar(t.titulo), detalle: `${t.detalle ? llenar(t.detalle) : ''}${t.sensibleA.includes('montaje') ? detalles : ''}`.trim() || null,
+        evidencia: t.evidencia, cantidadRequerida: requerida, unidad: t.unidad ?? null, critica: t.critica, sensibleA: t.sensibleA, categoria: c.tipo === 'item' ? c.categoria : null, puntos: t.puntos.map(llenar),
         activaEn, venceEn, margenCorto: activa < ahora.getTime(),
       };
     });

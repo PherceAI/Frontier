@@ -164,7 +164,7 @@ export function entender(texto: string, o: Oido): Entendido {
   if (/^(gracias|muchas gracias|perfecto|excelente|genial|buen trabajo|bien hecho)/.test(t)) return {tipo: 'gracias'};
   if (/(que|como) (puedes|sabes|haces|me ayudas)|^ayuda$|quien eres|para que sirves/.test(t)) return {tipo: 'puede'};
   // «¿Cómo va la ropa esta semana?» pide números; «¿cómo va la ropa?», lo de ahora.
-  if (!/evento|reserva|grupo|agenda|calendario/.test(t) && (/numeros|cifras|promedio|tendencia|compara|cruza|lo normal|lo de siempre|que (notas|has notado|ves|has visto|encontraste|descubriste)/.test(t) || (area && /ayer|semana|ultimos dias|este mes/.test(t)))) return {tipo: 'numeros', areaId: area?.id ?? null, ayer: /ayer/.test(t)};
+  if (!/evento|reserva|grupo|agenda|calendario|cuaderno|cotizacion/.test(t) && (/numeros|cifras|promedio|tendencia|compara|cruza|lo normal|lo de siempre|que (notas|has notado|ves|has visto|encontraste|descubriste)/.test(t) || (area && /ayer|semana|ultimos dias|este mes/.test(t)))) return {tipo: 'numeros', areaId: area?.id ?? null, ayer: /ayer/.test(t)};
   if (/en turno|trabajando|quien(es)? (hay|esta|estan|vino|vinieron)|equipo (hoy|ahora|presente)|personal/.test(t)) return {tipo: 'turno', areaId: area?.id ?? null};
   if (/debemos|(cuant[oa]|que) (plata|dinero) (hay|tenemos)|cuanto (vale|valen|cuesta|hay invertido|hay guardado)|proveedores/.test(t)) return {tipo: 'dinero', areaId: area && !/debemos|proveedores/.test(t) ? area.id : null, debe: /debemos|proveedores/.test(t)};
   if (/cobr|debe[n]?(?![a-z])|deuda|saldo|dinero|por pagar/.test(t)) return {tipo: 'cobro'};
@@ -175,7 +175,7 @@ export function entender(texto: string, o: Oido): Entendido {
   const fuente = o.fuentes.find((f) => palabra(llano(f.nombre)).test(t) || palabra(f.clave).test(t));
   if (fuente) return {tipo: 'fuente', clave: fuente.clave};
   if (/falta|pendiente|atras|vencid|abiert|por hacer|problema|trabad|ayuda|urgente/.test(t)) return {tipo: 'falta', areaId: null};
-  if (/evento|reserva|grupo|agenda|calendario|salon|que hay/.test(t)) {
+  if (/evento|reserva|grupo|agenda|calendario|cuaderno|cotizacion|salon|que hay/.test(t)) {
     const manana = /pasado manana/.test(t) ? 2 : /manana/.test(t) ? 1 : 0;
     return {tipo: 'eventos', desde: manana, dias: manana ? 1 : /semana/.test(t) ? 7 : /mes/.test(t) ? 31 : /hoy/.test(t) ? 1 : 7};
   }

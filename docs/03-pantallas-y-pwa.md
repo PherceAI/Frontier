@@ -8,13 +8,18 @@
 
 /turno             EMPLEADO   Mi Turno Hoy
 
-/panel             GERENCIA   Centro de mando: lo próximo, los días que vienen, todas las áreas y lo que hay que resolver
-/panel/calendario             Semana por salón; los grupos cruzan los días que se quedan
-/panel/nuevo                  Formulario guiado con vista previa de tareas
-/panel/eventos/[id]           Expediente: estado, pagos, tareas por área, historial
-/panel/eventos/[id]/cambiar   Cambiar algo y ver a quién afecta antes de publicar
+/panel             GERENCIA   Cuaderno: los eventos por día, el mes y el buscador
+/panel/cotizar                Una pregunta por pantalla, hasta el total
+/panel/eventos/[id]           Qué sigue, el dinero, lo acordado y cómo va el equipo
+/panel/eventos/[id]/cambiar   El mismo recorrido, y quién se entera antes de guardar
+/panel/precios                Los menús y extras con su precio
+/panel/espacios               Los salones y cuántos entran
+/panel/ordenes                Lo que se le encarga a alguien, y las rutinas
 /panel/equipo                 Personas, áreas, PIN y enlaces
 /panel/ajustes     (Fase 4)   Reglas, políticas y recursos
+
+/orden/[id]        EMPLEADO   La orden de pedido, sin precios, para el grupo o para imprimir
+/c/[token]         CLIENTE    La cotización, para aceptarla. Sin cuenta
 
 /torre             DUEÑO      Lo próximo, decisiones, avance y quién debe
 /torre/salud       (Fase 4)   Áreas con más bloqueos y fallos que se repiten
@@ -22,20 +27,21 @@
 
 Cada perfil entra directo a su pantalla. El Dueño también puede abrir el panel; Gerencia no aprueba excepciones salvo que la política lo permita.
 
-## Centro de mando
+## Del cuaderno al cobro
 
-Todo está conectado. Al elegir una reserva, el avance, el cobro y las áreas muestran solo lo suyo; al lado se ve lo acordado con el cliente y qué tareas salieron de cada cosa. Al elegir un área se ven sus tareas y quién está.
+Se escribe una vez, al cotizar. Lo demás son vistas de lo mismo.
 
 | Se quiere saber | Dónde se ve |
 |---|---|
-| En qué va una reserva | Apartado → Preparando → Listo → En curso → Cobrado |
-| Qué se acordó y quién lo hace | «Lo acordado»: cada cosa con sus tareas y su área. Si nadie la tiene, dice «Sin encargado» |
-| Qué está frenado | «Por resolver», de lo más urgente a lo menos: ayudas, atrasos, tareas sin respuesta y fotos por mirar. Cada una se resuelve ahí mismo |
-| Quién responde por cada tarea | Su nombre y hace cuánto contestó. Se le pasa a otra persona con un toque |
-| Quién no ha pagado | «Por cobrar» y, en Dirección, «Quién debe» |
-| Qué ha pasado | «Actividad», con lo que hizo cada persona y lo que hizo el sistema solo |
+| Qué hay ese día | Cuaderno: la lista por día o el mes. Un salón ocupado sale apagado y dice por quién |
+| Dónde quedó una cotización | El buscador: por cliente, celular o número. También las vencidas y las canceladas |
+| Cuánto debe | La etiqueta de cada evento. Los que ya pasaron y deben van guardados al final |
+| Qué hacer ahora | Arriba del evento, una frase y un botón: enviarla, cobrar el anticipo, mandar la orden |
+| Qué incluye el menú | La orden de pedido: plato por plato y a qué hora se sirve |
+| Quién responde | «Responde», en el evento y al pie de la orden. Por defecto, quien cotizó |
+| Quién lo hace y cómo va | «Cómo va el equipo»: cada área con sus tareas |
 
-La idea visual es una: lo lleno está hecho y lo rayado falta. El detalle está en `DESIGN.md`.
+Al cambiar algo se lee antes de guardar quién se entera: a quien ya empezó se le avisa; quien todavía no empieza lo verá cambiado cuando le toque.
 
 ## Torre, la presencia que acompaña
 
@@ -77,21 +83,11 @@ Las tareas futuras van en la lista, sin botones. Una prueba de sonido no se pued
 
 ## Gerencia
 
-**Inicio.** La línea de 72 horas: un carril por evento, cada pieza donde vence. Después lo que está trabado, con quién lo reportó y respuestas listas («Compramos los 8»). Al lado, quién está en turno en cada área. Al final, los eventos como pases de abordar.
+**Cotizar.** Qué es, quién, qué día, a qué hora, cuántos, dónde, qué van a comer, qué más necesitan, cómo se deja y qué no hay que olvidar. Al final, todo junto con el total. Se guarda y el lugar queda apartado 48 horas. Las tareas se crean al confirmar, no antes.
 
-**Nuevo evento.** Una sola página:
-1. Qué, para quién, cuándo y cuántas personas.
-2. Salones. Los ocupados en ese horario aparecen desactivados y dicen por qué evento.
-3. Ítems con su categoría, montaje y valor total.
-4. A la derecha, en vivo, las tareas que se van a crear, agrupadas por área.
-
-El botón dice **Reservar 48 horas**. Las tareas se crean al confirmar, no antes.
-
-**Expediente.** Arriba, qué falta para confirmar: «Faltan $600 del anticipo», con **Registrar pago** y **Pedir excepción**. Después, tareas por área con quién cerró cada una, sus fotos y el historial completo.
+**Un evento.** Arriba, lo que sigue: «Aceptó. Falta el anticipo: $600», con **Registrar un pago** (cuánto, cómo y la foto). Lo acordado, el equipo con sus fotos y todo lo que pasó van guardados. **Confirmar sin anticipo** está en «Más opciones».
 
 **Equipo.** Alta en una línea: nombre, usuario o teléfono y área. El PIN se genera solo y se muestra una vez, junto al enlace para enviar por WhatsApp. Dar de baja es un botón con confirmación.
-
-**Cambios.** Se edita el expediente y, antes de publicar, se ve el impacto por área: quién revisa otra vez, qué se suma, qué ya no hace falta y quién sigue igual y no recibe nada.
 
 **Revisión de documentos (Fase 3).** Documento a la izquierda, datos a la derecha, con los dudosos marcados.
 

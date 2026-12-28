@@ -139,6 +139,14 @@
   .pildora:disabled { opacity: 0.6; }
   @media (hover: hover) { .pildora:hover:not(:disabled, [aria-pressed='true']) { background: var(--color-suave); } }
   @media (pointer: coarse) { .pildora { min-height: 2.75rem; } }
+  /* Un día del mes. Con algo apuntado lleva un punto. */
+  .dia { position: relative; display: grid; place-items: center; width: 100%; min-height: 2.875rem; border-radius: 8px; font-size: 1rem; }
+  .dia > i { position: absolute; bottom: 0.3125rem; width: 0.3125rem; height: 0.3125rem; border-radius: 50%; }
+  .dia > i[data-hay] { background: currentColor; }
+  .dia[aria-current='date'] { font-weight: 600; color: var(--color-marca-2); }
+  .dia[data-elegido] { background: var(--color-tinta); color: #fff; }
+  .dia:disabled { opacity: 0.55; }
+  @media (hover: hover) { .dia:not([data-elegido], :disabled):hover { background: var(--color-suave); } }
   .pastilla { display: inline-flex; align-items: center; gap: 0.375rem; height: 1.625rem; padding: 0 0.5625rem; border-radius: 6px; font-size: 0.8125rem; font-weight: 500; white-space: nowrap; }
   .entra { animation: aparece 180ms ease both; }
   .ficha { background: var(--color-suave); color: var(--color-tinta-2); }
@@ -162,23 +170,6 @@
   .celda[data-ajeno] > * { opacity: 0.6; }
   .celda[aria-pressed='true'] { border-color: var(--color-tinta); box-shadow: inset 0 0 0 1px var(--color-tinta); }
   @media (hover: hover) { .celda:not([aria-pressed='true'], [data-luz='naranja'], [data-luz='rojo']):hover { background: var(--color-suave); } }
-
-  /* Una reserva en el tiempo: el relleno dice cuánto está listo. */
-  .tramo {
-    position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: 0.4375rem; min-width: 0; height: 100%; padding: 0 0.5rem; border-radius: 8px;
-    background: #f0f0f0; color: var(--color-tinta); font-size: 0.8125rem; font-weight: 500; text-align: left; transition: box-shadow 140ms ease;
-  }
-  .tramo .lleno { position: absolute; inset: 0 auto 0 0; z-index: -1; background: #d9d9d9; transition: width 400ms var(--ease-salida); }
-  .tramo-apartado { background: transparent; outline: 1.5px dashed var(--color-apagado); outline-offset: -1.5px; }
-  .tramo-terminado { background: var(--color-suave); color: var(--color-tinta-2); }
-  .tramo-terminado .lleno { background: transparent; }
-  .vuelo[aria-pressed='true'] .tramo { box-shadow: 0 0 0 2px var(--color-papel), 0 0 0 4px var(--color-tinta); }
-  @media (hover: hover) { .vuelo:not([aria-pressed='true']):hover .tramo { box-shadow: 0 0 0 1.5px var(--color-apagado); } }
-  /* De lo acordado sale una línea hacia lo que obliga a hacer. */
-  .rama { position: relative; padding-left: 1.125rem; }
-  .rama::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; border-left: 1px solid var(--color-linea-2); }
-  .rama:last-child::before { bottom: 50%; }
-  .rama::after { content: ''; position: absolute; top: 50%; left: 0; width: 0.625rem; border-top: 1px solid var(--color-linea-2); }
 
   /* Encendido o apagado, para el turno y para el piloto. */
   .interruptor { position: relative; flex-shrink: 0; width: 3.25rem; height: 1.875rem; border-radius: 99px; background: var(--color-apagado); transition: background-color 160ms ease; }
@@ -255,7 +246,7 @@
   .guardado { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2.75rem; padding: 0 0.75rem 0 0.875rem; border: 1px solid color-mix(in oklab, currentColor 42%, transparent); border-radius: 8px; font-size: 0.9375rem; font-weight: 500; }
   .guardado:hover { border-color: currentColor; }
   .guardado > svg { transition: rotate 180ms var(--ease-salida); }
-  .guardado[aria-expanded='true'] > svg { rotate: 180deg; }
+  .guardado[aria-expanded='true'] > svg, details[open] > .guardado > svg { rotate: 180deg; }
   .llega { animation: llega 420ms var(--ease-salida) both; }
 }
 
@@ -281,4 +272,14 @@
   [data-dentro] .cabeza :is(.cabeza-marca, nav) { display: none; }
   [data-dentro] .cabeza-in { height: auto; padding: 0; }
   [data-dentro] .cabeza .boton-icono:not(dialog *) { background: none; color: inherit; }
+}
+
+/* La orden de pedido en papel: solo la hoja, en negro y sin adornos. */
+@media print {
+  @page { margin: 14mm; }
+  html, body { background: #fff; }
+  .no-papel, .cabeza, nav { display: none !important; }
+  .papel { border: 0; border-radius: 0; padding: 0; font-size: 13pt; }
+  .papel :is(dt, p, footer) { color: #000; }
+  .papel section { break-inside: avoid; }
 }

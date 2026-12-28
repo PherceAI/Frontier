@@ -65,6 +65,17 @@ export const hotelEventos: Rubro = {
     {clave: 'mobiliario', nombre: 'Mobiliario', sinonimos: ['mesas', 'sillas', 'tarima']},
     {clave: 'otro', nombre: 'Otro', sinonimos: []},
   ],
+  cotiza: {
+    motivos: [
+      {texto: 'Boda'}, {texto: 'Cumpleaños'}, {texto: 'Bautizo'}, {texto: 'Graduación'}, {texto: 'Almuerzo'}, {texto: 'Cena'}, {texto: 'Reunión'}, {texto: 'Capacitación'}, {texto: 'Congreso'},
+      {texto: 'Grupo que se hospeda', nombre: 'Grupo', clase: 'grupo'},
+    ],
+    menu: {categoria: 'alimentacion', pregunta: '¿Qué van a comer?'},
+    horas: ['08:00', '10:00', '13:00', '16:00', '19:00', '20:00'],
+    montajes: ['Mesas redondas', 'En U', 'Auditorio', 'Escuela', 'Mesa imperial', 'De pie'],
+    detalles: [{nombre: 'Color de listones', opciones: ['Blanco', 'Dorado', 'Amarillo', 'Azul', 'Rojo', 'Vino', 'Verde', 'Rosado', 'Negro']}],
+    repite: {hospedaje: 'noches', alimentacion: 'días'},
+  },
   puestos: {
     Recepcionista: ['recepcion'], Botones: ['recepcion'], Cocina: ['cocina'], 'Despacho de alimentos': ['cocina'], Mesero: ['restaurante'], Bar: ['restaurante'],
     'Camarera de pisos': ['habitaciones'], 'Limpieza de áreas': ['limpieza'], Lavandería: ['lavanderia'], Bodeguero: ['bodega'], 'Pagos y proveedores': ['cobranza'], Mantenimiento: ['mantenimiento'],

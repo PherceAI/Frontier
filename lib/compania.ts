@@ -42,11 +42,10 @@ export function compania({ahora, zona, eventos, ordenes, areas, personas}: LoQue
   const solas = areas.filter((a) => a.luces.length && !a.enTurno.length).map((a) => a.nombre);
   return {
     pantallas: {
-      '/panel': sigue ? `Lo próximo es «${sigue.titulo}», ${cuando(sigue.inicio, ahora, zona)}. ${sigue.luces.length ? `Lleva ${listas(sigue)} de ${sigue.luces.length} tareas listas.` : ''}`.trim() : enCasa ? `Hay ${cuantas(enCasa, 'reserva', 'reservas')} en la casa y nada nuevo por empezar.` : 'La agenda está libre. Cuando reserves algo, lo sigo desde aquí.',
+      '/panel': porConfirmar ? `${porConfirmar === 1 ? 'Hay 1 cotización' : `Hay ${porConfirmar} cotizaciones`} sin confirmar. Llama antes de que ${porConfirmar === 1 ? 'se venza' : 'se venzan'}.` : sigue ? `Lo próximo es «${sigue.titulo}», ${cuando(sigue.inicio, ahora, zona)}. ${sigue.luces.length ? `Lleva ${listas(sigue)} de ${sigue.luces.length} tareas listas.` : ''}`.trim() : enCasa ? `Hay ${cuantas(enCasa, 'evento', 'eventos')} en la casa y nada nuevo por empezar.` : 'El cuaderno está libre. Lo que cotices, lo sigo desde aquí.',
       '/panel/ordenes': !toca.length ? 'No hay órdenes abiertas. Si necesitas algo, pídemelo y busco quién lo haga.' : sinNadie ? `${sinNadie === 1 ? '1 orden todavía no tiene' : `${sinNadie} órdenes todavía no tienen`} quién la${sinNadie === 1 ? '' : 's'} haga.` : `${cuantas(toca.length, 'orden abierta, y ya tiene', 'órdenes abiertas, y todas tienen')} encargado.`,
-      '/panel/calendario': porConfirmar ? porConfirmar === 1 ? 'Hay 1 reserva sin confirmar. Es la de borde punteado.' : `Hay ${porConfirmar} reservas sin confirmar. Son las de borde punteado.` : 'Toca un día libre para reservar. Yo cuido que nada se cruce.',
       '/panel/equipo': solas.length ? `${enumerar(solas, 3)} ${solas.length === 1 ? 'tiene' : 'tienen'} tareas y nadie en turno.` : estan ? `${cuantas(estan, 'persona está', 'personas están')} en turno. Donde hay trabajo, hay alguien.` : 'Nadie ha marcado su turno todavía.',
-      '/panel/nuevo': 'Llena lo que sepas. Al confirmar, reparto las tareas a cada área.',
+      '/panel/precios': 'Con esta lista, cotizar es solo tocar. Los menús que escribas al cotizar llegan aquí solos.',
       '/panel/espacios': 'Con estos lugares cuido que dos reservas no se crucen.',
     },
     reservas: Object.fromEntries(eventos.map((e) => [e.id, deReserva(e, ahora)])),

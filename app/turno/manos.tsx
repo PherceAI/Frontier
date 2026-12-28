@@ -5,6 +5,7 @@ import {accionCerrar, accionReportar, accionResponder, accionTomar, type Respues
 import {BackspaceIcon, CameraIcon, CheckIcon, HandPalmIcon, LifebuoyIcon} from '@/componentes/iconos.ts';
 import {Aviso} from '@/componentes/ui.tsx';
 import {usarAccion} from '@/componentes/usar-accion.ts';
+import {achicar} from '@/lib/achicar.ts';
 import {guiaConteo, guiaPuntos} from '@/lib/guia.ts';
 import type {Medida} from '@/lib/puntos.ts';
 
@@ -13,6 +14,8 @@ export interface DatosTarea {
   titulo: string;
   detalle: string | null;
   evento: string;
+  /** El evento completo en una hoja, si la tarea es de uno. */
+  orden: string | null;
   empieza: string;
   plazo: string;
   venceEn: Date;
@@ -48,21 +51,6 @@ export interface DatosTarea {
 }
 
 const MOTIVOS = ['Falta material', 'Algo está dañado', 'No alcanzo a tiempo'];
-
-/** Achica la foto en el teléfono: sube rápido aunque haya poca señal. */
-async function achicar(f: File): Promise<Blob> {
-  try {
-    const img = await createImageBitmap(f);
-    const escala = Math.min(1, 1600 / Math.max(img.width, img.height));
-    const c = document.createElement('canvas');
-    c.width = Math.round(img.width * escala);
-    c.height = Math.round(img.height * escala);
-    c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
-    return await new Promise((ok) => c.toBlob((b) => ok(b ?? f), 'image/jpeg', 0.8));
-  } catch {
-    return f;
-  }
-}
 
 /** Lo que la persona toca. Primero dice que se encarga; después cuenta, toma la foto, confirma cada punto o pide ayuda. */
 export function Manos({t, juntas, alGuardar, alAvanzar}: {t: DatosTarea; juntas: string[]; alGuardar: (texto: string, bien: boolean) => void; /** Torre comenta lo que la persona va haciendo. Nulo: vuelve a lo suyo. */ alAvanzar: (texto: string | null, medida?: Medida | null) => void}) {

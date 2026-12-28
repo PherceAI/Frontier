@@ -22,7 +22,9 @@ Un coordinador inteligente que siempre está pendiente de la operación. Acompa�
 
 Una línea de una cotización («micrófono», «150 personas») se convierte sola en tareas con hora, área y prueba de cumplimiento. El sistema vigila esas tareas; no espera a que alguien se acuerde. Llega hasta el segundo grado: si hay micrófono, alguien revisa las pilas.
 
-Un solo lugar coordina a todas las áreas a la vez y responde quién hace qué, qué se acordó con el cliente y cuánto falta por cobrar.
+Un solo lugar coordina a todas las áreas a la vez y responde quién hace qué, qué se acordó con el cliente y cuánto falta por cobrar. **Se escribe una vez, al cotizar:** el cuaderno, lo que acepta el cliente, la orden de cocina y las tareas son vistas de los mismos datos.
+
+Lo grande va por dentro. Quien la usa ve una pregunta a la vez y un solo botón: si una pantalla marea, nadie la adopta, por bueno que sea el código.
 
 Es el **ente central** de una empresa que trabaja con aplicaciones pequeñas, una por área. Cada aplicación hace bien lo suyo y le cuenta a Torre cómo va; Torre junta todo, lo muestra al momento y lo convierte en órdenes con responsable. Quien manda siente que está en la sala de control; quien trabaja, que tiene a alguien al lado.
 

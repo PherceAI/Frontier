@@ -46,14 +46,14 @@ export default async function Turno() {
         otras={loMioEnOtras(fuentes, yo!)} areas={areas.map(({id, clave, nombre}) => ({id, clave, nombre}))}
         pedidos={pedidos.map((p) => ({id: p.id, titulo: p.titulo, area: p.area, areaClave: p.areaClave, plazo: hora(p.venceEn), estado: p.estado === 'bloqueada' ? `${p.area} pidió ayuda` : p.quien ? (p.confirmada ? `Lo tiene ${p.quien.split(' ')[0]}` : `Se lo pasé a ${p.quien.split(' ')[0]}`) : `Buscando quién en ${p.area}`}))}
         tareas={t.activas.map((x) => ({
-          id: x.t.id, titulo: x.t.titulo, detalle: x.t.detalle, evento: paraQue(x), empieza: esEncargo(x) ? '' : hora(x.inicio), plazo: hora(x.t.venceEn), venceEn: x.t.venceEn, areaClave: x.areaClave,
+          id: x.t.id, titulo: x.t.titulo, detalle: x.t.detalle, evento: paraQue(x), orden: esEncargo(x) ? null : `/orden/${x.t.operacionId}`, empieza: esEncargo(x) ? '' : hora(x.inicio), plazo: hora(x.t.venceEn), venceEn: x.t.venceEn, areaClave: x.areaClave,
           vencida: ctx.ahora > x.t.venceEn, margenCorto: x.t.margenCorto, evidencia: x.t.evidencia, requerida: x.t.cantidadRequerida, unidad: x.t.unidad,
           contada: x.t.cantidadContada, bloqueo: x.bloqueo, nota: x.t.nota, cambio: x.t.cambio,
           grupo: `${x.t.operacionId}:${x.t.areaId}`, area: x.area, puntos: x.t.puntos, relevo: x.t.relevo, devuelta: x.t.estado === 'reconfirmar' && !x.t.cambio,
           tomadaPor: x.tomo, esMia: x.t.tomadaPor === yo && x.t.tomadaEn !== null, deOtro: x.deOtro, encargo: x.t.tomadaPor === yo && !x.t.tomadaEn ? x.encargo?.split(' ')[0] ?? 'Gerencia' : null,
           pregunta: x.t.tomadaPor === yo && x.t.tomadaEn !== null && !respondida(x.t), ayuda: x.atiende ? `${x.atiende.split(' ')[0]} lo está viendo` : x.avisadoEn ? `Gerencia lo sabe ${ctx.ahora.getTime() - x.avisadoEn.getTime() < 60_000 ? 'desde ahora' : `desde ${faltan(x.avisadoEn, ctx.ahora)}`}` : null,
         }))}
-        luego={[...t.proximas].sort((a, b) => a.t.activaEn.getTime() - b.t.activaEn.getTime()).map((x) => ({id: x.t.id, titulo: x.t.titulo, evento: paraQue(x), hora: hora(x.t.activaEn), areaClave: x.areaClave}))}
+        luego={[...t.proximas].sort((a, b) => a.t.activaEn.getTime() - b.t.activaEn.getTime()).map((x) => ({id: x.t.id, titulo: x.t.titulo, evento: paraQue(x), orden: esEncargo(x) ? null : `/orden/${x.t.operacionId}`, hora: hora(x.t.activaEn), areaClave: x.areaClave}))}
       />
     </div>
   );

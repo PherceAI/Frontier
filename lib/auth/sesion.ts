@@ -18,7 +18,7 @@ function secreto(): string {
   return (global.__torreSecreto ??= randomBytes(32).toString('hex'));
 }
 
-const firmar = (cuerpo: string) => createHmac('sha256', secreto()).update(cuerpo).digest('base64url');
+export const firmar = (cuerpo: string) => createHmac('sha256', secreto()).update(cuerpo).digest('base64url');
 
 export function firmarToken(u: {id: string; sesionVersion: number}, ahora: Date): string {
   const t: Token = {uid: u.id, v: u.sesionVersion, iat: ahora.getTime()};

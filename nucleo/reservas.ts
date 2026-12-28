@@ -4,6 +4,7 @@ import {enumerar} from '../lib/cambios.ts';
 import {avisar, directorio} from './avisos.ts';
 import {registrar} from './bitacora.ts';
 import {comoTorre, empresaDe, enTransaccion, ErrorNucleo, exigirPerfil, idActor, operacionDe, type Ctx, type Operacion} from './ctx.ts';
+import {exigirCuadre} from './cotizacion.ts';
 import {clasesDe, PRINCIPAL} from './reglas.ts';
 
 export interface NuevaOperacion {
@@ -14,9 +15,12 @@ export interface NuevaOperacion {
   inicio: Date;
   fin: Date;
   cantidad: number;
+  ninos?: number;
   totalCentavos: number;
+  ajusteCentavos?: number;
   recursoIds: string[];
   montaje: string | null;
+  detalles?: DatosVersion['detalles'];
   notas: string | null;
   items: DatosVersion['items'];
 }
@@ -82,6 +86,8 @@ export async function validar(tx: Ctx, n: NuevaOperacion, {politicas, vocabulari
   if (!n.titulo.trim() || !n.cliente.trim()) throw new ErrorNucleo('Escribe el nombre y el cliente.');
   if (!ids.length && !clase.sinRecurso) throw new ErrorNucleo('Elige al menos un espacio o recurso.');
   if (!Number.isInteger(n.cantidad) || n.cantidad < 1) throw new ErrorNucleo('La cantidad debe ser un número mayor a cero.');
+  if (n.ninos !== undefined && (!Number.isInteger(n.ninos) || n.ninos < 0 || n.ninos > n.cantidad)) throw new ErrorNucleo('Revisa cuántos son niños.');
+  exigirCuadre(n);
   if (n.inicio <= tx.ahora) throw new ErrorNucleo('Esa fecha ya pasó.');
   if (n.fin <= n.inicio) throw new ErrorNucleo('Tiene que terminar después de empezar.');
   const elegidos = !ids.length ? [] : await tx.db.select().from(recursos)
@@ -122,7 +128,7 @@ export async function reservar(ctx: Ctx, n: NuevaOperacion): Promise<{id: string
     const {titulo, cliente, contacto, inicio, fin, cantidad, totalCentavos} = n;
     const [op] = await tx.db.insert(operaciones).values({
       empresaId: tx.empresaId, numero: siguiente, clase: n.clase ?? PRINCIPAL, titulo, cliente, contacto, inicio, fin, cantidad, totalCentavos,
-      estado: 'tentativa', expiraEn: vencimiento(tx.ahora, politicas.tentativaHoras, inicio), creadoPor, creadoEn: tx.ahora,
+      estado: 'tentativa', expiraEn: vencimiento(tx.ahora, politicas.tentativaHoras, inicio), responsableId: creadoPor, creadoPor, creadoEn: tx.ahora,
     }).returning();
     if (elegidos.length) await tx.db.insert(reservas).values(elegidos.map((r) => ({empresaId: tx.empresaId, operacionId: op.id, recursoId: r.id, desde, hasta})));
     await tx.db.insert(operacionVersiones).values({
