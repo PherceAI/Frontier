@@ -51,7 +51,7 @@ La Torre pregunta, espera respuesta, insiste y sube. El ciclo completo está en 
 
 El cuaderno, la cotización, la orden de cocina y las tareas salen de los mismos datos.
 
-- ✅ Tanda 1 (en local, sin publicar): cuaderno con buscador, cotización con precios, enlace para que el cliente acepte, pagos con comprobante, responsable y orden de pedido sin precios.
+- ✅ Tanda 1 (publicada el 28 de diciembre de 2026): cuaderno con buscador, cotización con precios, enlace para que el cliente acepte, pagos con comprobante, responsable y orden de pedido sin precios.
 - ⏳ Tanda 2: lo que cambió, marcado en la orden; «recibido» de cocina; montaje revisado con foto.
 - ⏳ Tanda 3: horario de la semana y reparto según quién trabaja.
 - ⏳ Tanda 4: subir la orden en Excel y cierre del evento.
